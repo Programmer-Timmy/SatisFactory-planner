@@ -329,7 +329,23 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                 <Crumbs items={[['Factories', '/factories'], [factory.name]]} />
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="font-display text-3xl font-semibold">{factory.name}</h1>
+                        {canEdit ? (
+                            <input
+                                key={factory.name}
+                                defaultValue={factory.name}
+                                maxLength={100}
+                                aria-label="Factory name"
+                                onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                                onBlur={(event) => {
+                                    const name = event.target.value.trim();
+                                    if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
+                                    else event.target.value = factory.name;
+                                }}
+                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-24 rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                            />
+                        ) : (
+                            <h1 className="font-display text-3xl font-semibold">{factory.name}</h1>
+                        )}
                         <Members names={members.filter((member) => member.accepted).map((member) => member.name)} />
                     </div>
                     <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">

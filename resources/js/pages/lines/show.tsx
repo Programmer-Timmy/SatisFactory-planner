@@ -392,7 +392,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                             value={name}
                             onChange={(event) => setName(event.target.value)}
                             aria-label="Line name"
-                            className="font-display hover:bg-muted focus:bg-muted rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                            className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-24 rounded-sm bg-transparent text-3xl font-semibold outline-none"
                         />
                         <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
                             {state === 'saved' && (
