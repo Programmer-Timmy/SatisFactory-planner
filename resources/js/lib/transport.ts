@@ -1,3 +1,5 @@
+import type { GameLookup } from '@/hooks/use-game-data';
+
 const BELT_TIERS: [number, number][] = [
     [60, 1],
     [120, 2],
@@ -20,3 +22,5 @@ export function transport(rate: number, fluid: boolean): { count: number; name: 
         ? { count: 1, name: `Belt Mk.${tier[1]}`, className: `Desc_ConveyorBeltMk${tier[1]}_C` }
         : { count: Math.ceil(rate / 1200), name: 'Belt Mk.6', className: 'Desc_ConveyorBeltMk6_C' };
 }
+
+export const isFluid = (game: GameLookup, itemId: number) => ['RF_LIQUID', 'RF_GAS'].includes(game.item.get(itemId)?.form ?? '');

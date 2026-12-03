@@ -4,6 +4,7 @@ import { LineDiagram } from '@/components/game/line-diagram';
 import { LinePowerDialog } from '@/components/game/line-power-dialog';
 import { Field, NumberField } from '@/components/game/number-field';
 import { RecipeSelect } from '@/components/game/recipe-select';
+import { StepsTable } from '@/components/game/steps-table';
 import { Crumbs, Label, Num, Panel, PanelHeader } from '@/components/panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -16,11 +17,11 @@ import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import { fillChain, newStep, producersOf, stepForItem, toCalcLine } from '@/lib/lines';
-import { transport } from '@/lib/transport';
+import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
-import { Check, ChevronDown, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
+import { Check, ChevronDown, LayoutGrid, List, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
@@ -54,8 +55,6 @@ function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: numbe
 
     return item ? <img src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
 }
-
-const isFluid = (game: GameLookup, itemId: number) => ['RF_LIQUID', 'RF_GAS'].includes(game.item.get(itemId)?.form ?? '');
 
 function StepCard({
     game,
@@ -251,6 +250,21 @@ export default function Show({ factory, line, otherLines }: Props) {
     const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
     const [tracking, setTracking] = useState(false);
     const [confirmFill, setConfirmFill] = useState(false);
+    const [compact, setCompact] = useState(() => {
+        try {
+            return localStorage.getItem('line-view') === 'table';
+        } catch {
+            return false;
+        }
+    });
+    const chooseView = (table: boolean) => {
+        setCompact(table);
+        try {
+            localStorage.setItem('line-view', table ? 'table' : 'cards');
+        } catch {
+            /* the choice just is not remembered */
+        }
+    };
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [state, setState] = useState<SaveState>('saved');
@@ -626,36 +640,63 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             ({steps.length})
                                         </span>
                                     </h2>
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        onClick={() =>
-                                            setCollapsed(collapsed.size === steps.length ? new Set() : new Set(steps.map((step) => step.uid)))
-                                        }
-                                    >
-                                        {collapsed.size === steps.length && steps.length > 0 ? 'Expand all' : 'Collapse all'}
-                                    </Button>
+                                    <div className="flex items-center gap-1">
+                                        <Button
+                                            variant={compact ? 'ghost' : 'secondary'}
+                                            size="icon-sm"
+                                            aria-label="Show as cards"
+                                            aria-pressed={!compact}
+                                            onClick={() => chooseView(false)}
+                                        >
+                                            <LayoutGrid />
+                                        </Button>
+                                        <Button
+                                            variant={compact ? 'secondary' : 'ghost'}
+                                            size="icon-sm"
+                                            aria-label="Show as table"
+                                            aria-pressed={compact}
+                                            onClick={() => chooseView(true)}
+                                        >
+                                            <List />
+                                        </Button>
+                                        {!compact && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() =>
+                                                    setCollapsed(collapsed.size === steps.length ? new Set() : new Set(steps.map((step) => step.uid)))
+                                                }
+                                            >
+                                                {collapsed.size === steps.length && steps.length > 0 ? 'Expand all' : 'Collapse all'}
+                                            </Button>
+                                        )}
+                                    </div>
                                 </div>
-                                {steps.map((step, index) => (
-                                    <StepCard
-                                        key={step.uid}
-                                        game={game}
-                                        step={step}
-                                        result={result.steps[index]}
-                                        tracking={tracking}
-                                        isGoal={
-                                            result.steps[index].left > 0 && goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)
-                                        }
-                                        collapsed={collapsed.has(step.uid)}
-                                        onToggle={() =>
-                                            setCollapsed((set) =>
-                                                set.has(step.uid) ? new Set([...set].filter((id) => id !== step.uid)) : new Set(set).add(step.uid),
-                                            )
-                                        }
-                                        onChange={(patch) => updateStep(step.uid, patch)}
-                                        onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
-                                    />
-                                ))}
+                                {compact && <StepsTable game={game} steps={steps} results={result.steps} />}
+                                {!compact &&
+                                    steps.map((step, index) => (
+                                        <StepCard
+                                            key={step.uid}
+                                            game={game}
+                                            step={step}
+                                            result={result.steps[index]}
+                                            tracking={tracking}
+                                            isGoal={
+                                                result.steps[index].left > 0 &&
+                                                goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)
+                                            }
+                                            collapsed={collapsed.has(step.uid)}
+                                            onToggle={() =>
+                                                setCollapsed((set) =>
+                                                    set.has(step.uid)
+                                                        ? new Set([...set].filter((id) => id !== step.uid))
+                                                        : new Set(set).add(step.uid),
+                                                )
+                                            }
+                                            onChange={(patch) => updateStep(step.uid, patch)}
+                                            onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
+                                        />
+                                    ))}
                                 <RecipeSelect game={game} onSelect={addStep}>
                                     <Button
                                         variant="outline"
