@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Satisfactory Planner Mockup</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: app shell with top bar, then a two-column work area (inputs aside, production steps main). Angular, panel-based, numbers in mono. */
+:root {
+  --bg: #eceef2;
+  --surface: #ffffff;
+  --surface-2: #f4f5f8;
+  --fg: #1d2026;
+  --muted: #5c6370;
+  --border: #d4d8df;
+  --primary: #ff8a47;
+  --primary-fg: #1d1e22;
+  --primary-ink: #b3531a;
+  --secondary: #5f668c;
+  --secondary-fg: #f4f5f8;
+  --good: #2f8a4f;
+  --warn: #b7800f;
+  --danger: #d24848;
+  --hazard-a: #ffb11f;
+  --hazard-b: #1d2026;
+  --shadow: 0 1px 2px rgb(20 24 32 / 0.06);
+  --font-body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --radius: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #15171b;
+    --surface: #1d2025;
+    --surface-2: #252930;
+    --fg: #eceef1;
+    --muted: #9aa1ac;
+    --border: #353a42;
+    --primary: #ff8a47;
+    --primary-fg: #1a1b1e;
+    --primary-ink: #ffa46d;
+    --secondary: #7a82ad;
+    --secondary-fg: #15171b;
+    --good: #5cc283;
+    --warn: #e7b443;
+    --danger: #f07070;
+    --hazard-a: #ffb11f;
+    --hazard-b: #15171b;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #15171b;
+  --surface: #1d2025;
+  --surface-2: #252930;
+  --fg: #eceef1;
+  --muted: #9aa1ac;
+  --border: #353a42;
+  --primary: #ff8a47;
+  --primary-fg: #1a1b1e;
+  --primary-ink: #ffa46d;
+  --secondary: #7a82ad;
+  --secondary-fg: #15171b;
+  --good: #5cc283;
+  --warn: #e7b443;
+  --danger: #f07070;
+  --hazard-a: #ffb11f;
+  --hazard-b: #15171b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.45;
+}
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: 0.01em; }
+h1 { font-size: 1.9rem; line-height: 1.1; }
+h2 { font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.06em; }
+p { margin: 0; }
+a { color: inherit; }
+button, input, select { font: inherit; color: inherit; }
+img.icon { width: 28px; height: 28px; object-fit: contain; flex: none; }
+img.icon.sm { width: 20px; height: 20px; }
+img.icon.lg { width: 36px; height: 36px; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 0.92em; }
+.unit { color: var(--muted); font-size: 0.82em; margin-left: 2px; }
+.muted { color: var(--muted); }
+.label {
+  font-family: var(--font-head);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+.wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+/* Top bar */
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.topbar {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 5;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar .wrap { display: flex; align-items: center; gap: 24px; padding-block: 10px; }
+.brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; letter-spacing: 0.02em; white-space: nowrap; }
+.brand-mark { width: 26px; height: 26px; background: var(--primary); color: var(--primary-fg); display: grid; place-items: center; font-size: 0.8rem; clip-path: polygon(0 0, 100% 0, 100% 70%, 70% 100%, 0 100%); }
+.nav { display: flex; gap: 4px; flex: 1; min-width: 0; }
+.nav a { text-decoration: none; padding: 6px 10px; border-radius: var(--radius); color: var(--muted); font-weight: 500; white-space: nowrap; }
+.nav a:hover { color: var(--fg); background: var(--surface-2); }
+.nav a.active { color: var(--fg); box-shadow: inset 0 -2px 0 var(--primary); }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--secondary); color: var(--secondary-fg); display: grid; place-items: center; font-weight: 600; font-size: 0.85rem; flex: none; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); color: var(--fg);
+  font-weight: 500; cursor: pointer; white-space: nowrap; text-decoration: none;
+}
+.btn:hover { background: var(--surface-2); }
+.btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-fg); font-weight: 600; }
+.btn.primary:hover { filter: brightness(1.06); }
+.btn.ghost { border-color: transparent; background: transparent; }
+.btn.ghost:hover { background: var(--surface-2); }
+.btn.sm { height: 28px; padding: 0 9px; font-size: 0.88rem; }
+.btn.icon-only { width: 34px; padding: 0; }
+.btn svg { width: 16px; height: 16px; }
+
+/* Mockup switcher */
+.switcher { background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.switcher .wrap { display: flex; align-items: center; gap: 12px; padding-block: 8px; overflow-x: auto; }
+.switcher .tabs { display: flex; gap: 4px; }
+.switcher a { text-decoration: none; padding: 4px 10px; border-radius: var(--radius); font-size: 0.9rem; white-space: nowrap; color: var(--muted); }
+.switcher a[aria-current="page"] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow); font-weight: 600; }
+
+main { padding-block: 24px 48px; }
+.crumbs { display: flex; gap: 6px; flex-wrap: wrap; font-size: 0.9rem; color: var(--muted); margin-bottom: 8px; }
+.crumbs a { text-decoration: none; }
+.crumbs a:hover { color: var(--fg); text-decoration: underline; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+.page-head .title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.panel-body { padding: 14px; }
+
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 999px; font-size: 0.8rem; font-weight: 600; background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); white-space: nowrap; }
+.chip.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 35%, transparent); background: color-mix(in srgb, var(--good) 10%, transparent); }
+.chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.chip.role { color: var(--secondary); border-color: color-mix(in srgb, var(--secondary) 40%, transparent); background: color-mix(in srgb, var(--secondary) 10%, transparent); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+
+/* Meter */
+.meter { height: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 1px; overflow: hidden; }
+.meter > span { display: block; height: 100%; background: var(--good); }
+.meter.warn > span { background: var(--warn); }
+.meter.primary > span { background: var(--primary); }
+
+/* Views */
+.view[hidden] { display: none !important; }
+
+/* Factories */
+.invite { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 16px; border-left: 3px solid var(--secondary); }
+.invite p { flex: 1; min-width: 200px; }
+.factory-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+.factory-card { display: flex; flex-direction: column; text-decoration: none; transition: border-color .15s; }
+.factory-card:hover { border-color: var(--primary); }
+.factory-card .panel-body { display: grid; gap: 14px; }
+.fc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.fc-top h3 { font-size: 1.35rem; }
+.fc-outputs { display: flex; gap: 6px; }
+.fc-outputs img { background: var(--surface-2); border: 1px solid var(--border); padding: 3px; width: 34px; height: 34px; }
+.fc-power { display: grid; gap: 4px; }
+.fc-power .row { display: flex; justify-content: space-between; font-size: 0.9rem; }
+.fc-foot { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-top: 1px solid var(--border); font-size: 0.88rem; color: var(--muted); }
+.members { display: flex; }
+.members .avatar { width: 24px; height: 24px; font-size: 0.7rem; border: 2px solid var(--surface); margin-left: -6px; }
+.members .avatar:first-child { margin-left: 0; }
+.members .avatar.b { background: var(--primary); color: var(--primary-fg); }
+.members .avatar.c { background: var(--good); color: var(--surface); }
+.new-card { display: grid; place-items: center; min-height: 200px; border: 1px dashed var(--border); border-radius: var(--radius); color: var(--muted); text-decoration: none; font-weight: 600; gap: 6px; background: transparent; cursor: pointer; }
+.new-card:hover { border-color: var(--primary); color: var(--primary-ink); }
+.hidden-toggle { margin-top: 20px; }
+
+/* Factory overview */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; margin-bottom: 16px; }
+.stat { padding: 14px; display: grid; gap: 8px; }
+.stat .value { font-family: var(--font-num); font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.stat .value .unit { font-size: 0.6em; }
+.overview { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+th { text-align: left; padding: 8px 14px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover td { background: var(--surface-2); }
+td.r, th.r { text-align: right; }
+.line-name { display: flex; align-items: center; gap: 10px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.line-name:hover { color: var(--primary-ink); }
+.status { color: var(--good); }
+.status.off { color: var(--muted); }
+.outs { display: flex; gap: 10px; flex-wrap: wrap; }
+.out { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.progress-cell { display: flex; align-items: center; gap: 8px; min-width: 120px; }
+.progress-cell .meter { flex: 1; }
+tr.inactive td { color: var(--muted); }
+tr.inactive img { opacity: 0.5; }
+.surplus { list-style: none; margin: 0; padding: 0; }
+.surplus li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--border); }
+.surplus li:last-child { border-bottom: 0; }
+.surplus small { display: block; color: var(--muted); font-size: 0.82rem; }
+
+/* Editor */
+.save-state { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 0.88rem; }
+.save-state svg { width: 14px; height: 14px; color: var(--good); }
+.goal { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 16px; }
+.goal .label { margin-right: 4px; }
+.goal-item { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.goal .spacer { flex: 1; }
+.editor { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.inputs { display: grid; gap: 0; }
+.input-item { padding: 12px 14px; border-bottom: 1px solid var(--border); display: grid; gap: 10px; }
+.input-item:last-child { border-bottom: 0; }
+.input-top { display: flex; align-items: center; gap: 10px; }
+.input-top .name { font-weight: 600; flex: 1; min-width: 0; }
+.source { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.88rem; padding: 6px 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.unresolved {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  font-size: 0.88rem; padding: 6px 8px 6px 14px; border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--warn) 50%, transparent);
+  background: color-mix(in srgb, var(--warn) 10%, transparent);
+  position: relative;
+}
+.unresolved::before {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+  background: repeating-linear-gradient(-45deg, var(--hazard-a) 0 5px, var(--hazard-b) 5px 10px);
+}
+.unresolved strong { color: var(--warn); }
+.inputs-foot { padding: 12px 14px; border-top: 1px solid var(--border); }
+
+.steps-head, .step-main {
+  display: grid;
+  grid-template-columns: minmax(200px, 2fr) 112px minmax(176px, 1.3fr) 92px 52px minmax(150px, 1.3fr) 34px;
+  gap: 12px;
+  align-items: center;
+}
+.steps-head { padding: 8px 14px; border-bottom: 1px solid var(--border); }
+.step { border-bottom: 1px solid var(--border); position: relative; }
+.step:last-of-type { border-bottom: 0; }
+.step-main { padding: 12px 14px; }
+.step.final { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.step .m-label { display: none; }
+.recipe { position: relative; min-width: 0; }
+.recipe-btn {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--surface); cursor: pointer;
+}
+.recipe-btn:hover { border-color: var(--muted); }
+.recipe-btn .txt { min-width: 0; flex: 1; }
+.recipe-btn .txt b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recipe-btn .txt span { display: block; font-size: 0.8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recipe-btn svg { width: 14px; height: 14px; color: var(--muted); flex: none; }
+.menu {
+  position: absolute; z-index: 4; top: calc(100% + 4px); left: 0; width: min(380px, 86vw);
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.menu input { width: 100%; border: 0; border-bottom: 1px solid var(--border); padding: 10px 12px; background: transparent; outline: none; }
+.menu ul { list-style: none; margin: 0; padding: 4px; max-height: 280px; overflow-y: auto; }
+.menu li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: var(--radius); cursor: pointer; }
+.menu li:hover, .menu li[aria-selected="true"] { background: var(--surface-2); }
+.menu li small { display: block; color: var(--muted); font-size: 0.8rem; }
+.menu .group { padding: 8px 8px 4px; }
+.alt { font-family: var(--font-head); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--secondary); border: 1px solid currentColor; padding: 0 5px; border-radius: 1px; }
+.field {
+  display: flex; align-items: center; height: 34px;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+.field:focus-within { border-color: var(--primary); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 30%, transparent); }
+.field input { width: 100%; min-width: 0; border: 0; background: transparent; padding: 0 8px; outline: none; font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
+.field .suffix { padding-right: 8px; color: var(--muted); font-size: 0.82rem; }
+.machines { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.machines > span { white-space: nowrap; }
+.machines b { font-family: var(--font-num); font-weight: 500; }
+.machines small { display: block; color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.toggle { display: block; position: relative; width: 38px; height: 22px; flex: none; }
+.toggle input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+.toggle span { position: absolute; inset: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; transition: background .15s; pointer-events: none; }
+.toggle span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.toggle input:checked + span { background: color-mix(in srgb, var(--secondary) 30%, transparent); border-color: var(--secondary); }
+.toggle input:checked + span::after { transform: translateX(16px); background: var(--secondary); }
+.toggle input:focus-visible + span { outline: 2px solid var(--primary); outline-offset: 2px; }
+.flow { display: grid; gap: 2px; font-size: 0.88rem; }
+.flow div { display: flex; justify-content: space-between; gap: 8px; }
+.flow .export { font-weight: 600; }
+.flow .export .num { color: var(--primary-ink); }
+.flow .zero .num { color: var(--muted); }
+.ingredients { padding: 0 14px 12px calc(14px + 46px); display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); margin-top: -4px; }
+.ingredients span { display: inline-flex; align-items: center; gap: 5px; }
+.add-step { margin: 12px 14px 14px; width: calc(100% - 28px); height: 44px; border-style: dashed; color: var(--muted); }
+.add-step:hover { color: var(--primary-ink); border-color: var(--primary); }
+.summary { display: flex; flex-wrap: wrap; gap: 8px 28px; padding: 12px 14px; border-top: 1px solid var(--border); background: var(--surface-2); }
+.summary div { display: grid; gap: 2px; }
+.summary b { font-family: var(--font-num); font-weight: 500; }
+
+.note { margin-top: 28px; padding: 12px 14px; font-size: 0.9rem; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius); max-width: 75ch; }
+
+@media (max-width: 1100px) {
+  .editor { grid-template-columns: 1fr; }
+  .overview { grid-template-columns: 1fr; }
+  .steps-head { display: none; }
+  .step-main { grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+  .step-main > .recipe { grid-column: 1 / -1; }
+  .step-main > .flow { grid-column: 1 / -1; }
+  .step-main > .del { position: absolute; top: 12px; right: 14px; }
+  .step-main > .recipe { padding-right: 44px; }
+  .step .m-label { display: block; margin-bottom: 4px; }
+  .ingredients { padding-left: 14px; margin-top: 0; }
+}
+@media (max-width: 720px) {
+  .nav { display: none; }
+  .topbar .wrap { justify-content: space-between; }
+  h1 { font-size: 1.6rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#factories"><span class="brand-mark">SP</span>Satisfactory Planner</a>
+    <nav class="nav" aria-label="Main">
+      <a href="#factories" data-nav="factories">Factories</a>
+      <a href="#factories">Helpful links</a>
+      <a href="#factories">Changelog</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn ghost icon-only" id="theme-btn" type="button" aria-label="Switch theme">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+      <span class="avatar" aria-label="Your account">T</span>
+    </div>
+  </div>
+</header>
+
+<div class="switcher">
+  <div class="wrap">
+    <span class="label">Mockup screen</span>
+    <div class="tabs">
+      <a href="#factories" data-tab="factories">Factories</a>
+      <a href="#factory" data-tab="factory">Factory overview</a>
+      <a href="#line" data-tab="line">Production line editor</a>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+
+  <!-- FACTORIES -->
+  <section class="view" id="view-factories">
+    <div class="page-head">
+      <div>
+        <h1>Factories</h1>
+        <p class="muted">Each factory holds the production lines and power plants of one playthrough.</p>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="#factory">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New factory
+        </a>
+      </div>
+    </div>
+
+    <div class="panel invite">
+      <span class="avatar" style="background:var(--primary);color:var(--primary-fg)">K</span>
+      <p><b>Kiko</b> invited you to <b>Dune outpost</b> as <span class="chip role">Engineer</span></p>
+      <div class="actions">
+        <button class="btn sm primary" type="button">Accept</button>
+        <button class="btn sm" type="button">Decline</button>
+      </div>
+    </div>
+
+    <div class="factory-grid">
+      <a class="panel factory-card" href="#factory">
+        <div class="panel-body">
+          <div class="fc-top">
+            <div>
+              <h3>Northern Forest base</h3>
+              <p class="muted">5 production lines, 4 running</p>
+            </div>
+            <span class="chip role">Owner</span>
+          </div>
+          <div class="fc-outputs" aria-label="Main outputs">
+            <img src="../../public/image/items/desc-ironplatereinforced-c_64.png" alt="Reinforced Iron Plate">
+            <img src="../../public/image/items/desc-rotor-c_64.png" alt="Rotor">
+            <img src="../../public/image/items/desc-cable-c_64.png" alt="Cable">
+            <img src="../../public/image/items/desc-ironingot-c_64.png" alt="Iron Ingot">
+          </div>
+          <div class="fc-power">
+            <div class="row"><span class="label">Power</span><span><span class="num">178.2</span><span class="unit">/ 450 MW</span></span></div>
+            <div class="meter"><span style="width:39.6%"></span></div>
+          </div>
+        </div>
+        <div class="fc-foot">
+          <div class="members"><span class="avatar">T</span><span class="avatar b">K</span><span class="avatar c">R</span></div>
+          <span>Edited 12 min ago</span>
+        </div>
+      </a>
+
+      <a class="panel factory-card" href="#factory">
+        <div class="panel-body">
+          <div class="fc-top">
+            <div>
+              <h3>Grass Fields start</h3>
+              <p class="muted">8 production lines, 8 running</p>
+            </div>
+            <span class="chip role">Owner</span>
+          </div>
+          <div class="fc-outputs" aria-label="Main outputs">
+            <img src="../../public/image/items/desc-modularframe-c_64.png" alt="Modular Frame">
+            <img src="../../public/image/items/desc-steelingot-c_64.png" alt="Steel Ingot">
+            <img src="../../public/image/items/desc-wire-c_64.png" alt="Wire">
+          </div>
+          <div class="fc-power">
+            <div class="row"><span class="label">Power</span><span><span class="chip warn"><span class="dot"></span>94% used</span> <span class="num">396</span><span class="unit">/ 420 MW</span></span></div>
+            <div class="meter warn"><span style="width:94.3%"></span></div>
+          </div>
+        </div>
+        <div class="fc-foot">
+          <div class="members"><span class="avatar">T</span></div>
+          <span>Edited 3 days ago</span>
+        </div>
+      </a>
+
+      <a class="panel factory-card" href="#factory">
+        <div class="panel-body">
+          <div class="fc-top">
+            <div>
+              <h3>Dune outpost</h3>
+              <p class="muted">3 production lines, shared by Kiko</p>
+            </div>
+            <span class="chip role">Engineer</span>
+          </div>
+          <div class="fc-outputs" aria-label="Main outputs">
+            <img src="../../public/image/items/desc-copperingot-c_64.png" alt="Copper Ingot">
+            <img src="../../public/image/items/desc-wire-c_64.png" alt="Wire">
+          </div>
+          <div class="fc-power">
+            <div class="row"><span class="label">Power</span><span><span class="num">96</span><span class="unit">/ 300 MW</span></span></div>
+            <div class="meter"><span style="width:32%"></span></div>
+          </div>
+        </div>
+        <div class="fc-foot">
+          <div class="members"><span class="avatar b">K</span><span class="avatar">T</span></div>
+          <span>Edited yesterday</span>
+        </div>
+      </a>
+
+      <button class="new-card" type="button">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        New factory
+      </button>
+    </div>
+
+    <div class="hidden-toggle">
+      <button class="btn ghost sm" type="button">Show 1 hidden factory</button>
+    </div>
+  </section>
+
+  <!-- FACTORY OVERVIEW -->
+  <section class="view" id="view-factory" hidden>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#factories">Factories</a><span>/</span><span>Northern Forest base</span></nav>
+    <div class="page-head">
+      <div class="title-row">
+        <h1>Northern Forest base</h1>
+        <div class="members"><span class="avatar">T</span><span class="avatar b">K</span><span class="avatar c">R</span></div>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button">Members</button>
+        <button class="btn" type="button">Power plants</button>
+        <a class="btn primary" href="#line">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          New production line
+        </a>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="panel stat">
+        <span class="label">Power used</span>
+        <span class="value">178.2<span class="unit"> / 450 MW</span></span>
+        <div class="meter"><span style="width:39.6%"></span></div>
+      </div>
+      <div class="panel stat">
+        <span class="label">Power plants</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <img class="icon lg" src="../../public/image/items/desc-generatorcoal-c_64.png" alt="">
+          <span class="value">6<span class="unit"> × Coal Generator</span></span>
+        </div>
+      </div>
+      <div class="panel stat">
+        <span class="label">Built in game</span>
+        <span class="value">72<span class="unit"> % of all steps</span></span>
+        <div class="meter primary"><span style="width:72%"></span></div>
+      </div>
+    </div>
+
+    <div class="overview">
+      <div class="panel">
+        <div class="panel-head"><h2>Production lines</h2><span class="muted">5 lines</span></div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr><th><span class="label">Line</span></th><th><span class="label">Produces</span></th><th class="r"><span class="label">Power</span></th><th><span class="label">Built</span></th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><a class="line-name" href="#line"><span class="status" title="Running"><span class="dot"></span></span>Iron Ingots</a></td>
+                <td><div class="outs"><span class="out"><img class="icon sm" src="../../public/image/items/desc-ironingot-c_64.png" alt=""><span class="num">210</span><span class="unit">/min</span></span></div></td>
+                <td class="r"><span class="num">28.0</span><span class="unit">MW</span></td>
+                <td><div class="progress-cell"><div class="meter"><span style="width:100%"></span></div><span class="num">100%</span></div></td>
+              </tr>
+              <tr>
+                <td><a class="line-name" href="#line"><span class="status" title="Running"><span class="dot"></span></span>Reinforced Iron Plates</a></td>
+                <td><div class="outs"><span class="out"><img class="icon sm" src="../../public/image/items/desc-ironplatereinforced-c_64.png" alt=""><span class="num">12</span><span class="unit">/min</span></span></div></td>
+                <td class="r"><span class="num">70.2</span><span class="unit">MW</span></td>
+                <td><div class="progress-cell"><div class="meter primary"><span style="width:40%"></span></div><span class="num">40%</span></div></td>
+              </tr>
+              <tr>
+                <td><a class="line-name" href="#line"><span class="status" title="Running"><span class="dot"></span></span>Copper &amp; Wire</a></td>
+                <td><div class="outs"><span class="out"><img class="icon sm" src="../../public/image/items/desc-wire-c_64.png" alt=""><span class="num">60</span><span class="unit">/min</span></span><span class="out"><img class="icon sm" src="../../public/image/items/desc-cable-c_64.png" alt=""><span class="num">30</span><span class="unit">/min</span></span></div></td>
+                <td class="r"><span class="num">36.0</span><span class="unit">MW</span></td>
+                <td><div class="progress-cell"><div class="meter"><span style="width:100%"></span></div><span class="num">100%</span></div></td>
+              </tr>
+              <tr>
+                <td><a class="line-name" href="#line"><span class="status" title="Running"><span class="dot"></span></span>Rotors</a></td>
+                <td><div class="outs"><span class="out"><img class="icon sm" src="../../public/image/items/desc-rotor-c_64.png" alt=""><span class="num">6</span><span class="unit">/min</span></span></div></td>
+                <td class="r"><span class="num">44.0</span><span class="unit">MW</span></td>
+                <td><div class="progress-cell"><div class="meter primary"><span style="width:75%"></span></div><span class="num">75%</span></div></td>
+              </tr>
+              <tr class="inactive">
+                <td><a class="line-name" href="#line"><span class="status off" title="Not running"><span class="dot"></span></span>Modular Frames <span class="chip">Draft</span></a></td>
+                <td><div class="outs"><span class="out"><img class="icon sm" src="../../public/image/items/desc-modularframe-c_64.png" alt=""><span class="num">4</span><span class="unit">/min</span></span></div></td>
+                <td class="r"><span class="num">0.0</span><span class="unit">MW</span></td>
+                <td><div class="progress-cell"><div class="meter"><span style="width:0%"></span></div><span class="num">0%</span></div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>Left over</h2></div>
+        <p class="muted" style="padding:10px 14px 0;font-size:.88rem">Output that no other line uses yet. Other lines can import it.</p>
+        <ul class="surplus">
+          <li><img class="icon" src="../../public/image/items/desc-ironingot-c_64.png" alt=""><span>Iron Ingot<small>from Iron Ingots</small></span><span><span class="num">90</span><span class="unit">/min</span></span></li>
+          <li><img class="icon" src="../../public/image/items/desc-ironplatereinforced-c_64.png" alt=""><span>Reinforced Iron Plate<small>from Reinforced Iron Plates</small></span><span><span class="num">12</span><span class="unit">/min</span></span></li>
+          <li><img class="icon" src="../../public/image/items/desc-wire-c_64.png" alt=""><span>Wire<small>from Copper &amp; Wire</small></span><span><span class="num">60</span><span class="unit">/min</span></span></li>
+          <li><img class="icon" src="../../public/image/items/desc-cable-c_64.png" alt=""><span>Cable<small>from Copper &amp; Wire</small></span><span><span class="num">30</span><span class="unit">/min</span></span></li>
+          <li><img class="icon" src="../../public/image/items/desc-rotor-c_64.png" alt=""><span>Rotor<small>from Rotors</small></span><span><span class="num">6</span><span class="unit">/min</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTION LINE EDITOR -->
+  <section class="view" id="view-line" hidden>
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="#factories">Factories</a><span>/</span><a href="#factory">Northern Forest base</a><span>/</span><span>Reinforced Iron Plates</span></nav>
+    <div class="page-head">
+      <div class="title-row">
+        <h1>Reinforced Iron Plates</h1>
+        <span class="chip good"><span class="dot"></span>Running</span>
+        <span class="save-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>All changes saved</span>
+      </div>
+      <div class="actions">
+        <button class="btn" type="button">Diagram</button>
+        <button class="btn" type="button">Checklist <span class="num muted">2/5</span></button>
+        <button class="btn" type="button">Power <span class="num muted">70.2 MW</span></button>
+        <button class="btn icon-only" type="button" aria-label="More actions">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel goal">
+      <span class="label">Goal</span>
+      <span class="goal-item"><img class="icon" src="../../public/image/items/desc-ironplatereinforced-c_64.png" alt="">Reinforced Iron Plate</span>
+      <div class="field" style="width:120px"><input id="goal-rate" value="12" inputmode="decimal" aria-label="Goal per minute"><span class="suffix">/min</span></div>
+      <span class="spacer"></span>
+      <button class="btn" type="button">Fill in the full chain</button>
+    </div>
+
+    <div class="editor">
+      <aside class="panel">
+        <div class="panel-head"><h2>Inputs</h2><span class="muted" style="font-size:.88rem">calculated</span></div>
+        <div class="inputs">
+          <div class="input-item">
+            <div class="input-top">
+              <img class="icon" src="../../public/image/items/desc-ironingot-c_64.png" alt="">
+              <span class="name">Iron Ingot</span>
+              <span><span class="num">144</span><span class="unit">/min</span></span>
+            </div>
+            <div class="source">
+              <span>From <b>Iron Ingots</b></span>
+              <span><span class="num">120</span><span class="unit">/min</span></span>
+            </div>
+            <div class="unresolved">
+              <span><strong class="num">24</strong><span class="unit">/min</span> has no source yet</span>
+              <span class="actions">
+                <button class="btn sm" type="button">Add recipe</button>
+                <button class="btn sm" type="button">Pick line</button>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="inputs-foot muted" style="font-size:.85rem">Inputs come from the steps on the right. You never type them in.</div>
+      </aside>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Production steps</h2>
+          <button class="btn ghost sm" type="button">Collapse all</button>
+        </div>
+        <div class="steps-head" aria-hidden="true">
+          <span class="label">Recipe</span>
+          <span class="label">Output</span>
+          <span class="label">Machines</span>
+          <span class="label">Clock</span>
+          <span class="label" title="Somersloop doubles the output">Sloop</span>
+          <span class="label">Where it goes</span>
+          <span></span>
+        </div>
+
+        <div class="step final">
+          <div class="step-main">
+            <div class="recipe">
+              <button class="recipe-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <img class="icon" src="../../public/image/items/desc-ironplatereinforced-c_64.png" alt="">
+                <span class="txt"><b>Reinforced Iron Plate</b><span>Assembler · 5/min each</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div><span class="label m-label">Output</span><div class="field"><input id="rate-1" value="12" inputmode="decimal" aria-label="Output per minute"><span class="suffix">/min</span></div></div>
+            <div class="machines"><img class="icon" src="../../public/image/items/desc-assemblermk1-c_64.png" alt=""><span><b>2.4</b> × Assembler<small>or 3 at 80%</small></span></div>
+            <div><span class="label m-label">Clock</span><div class="field"><input id="clock-1" value="100" inputmode="decimal" aria-label="Clock speed"><span class="suffix">%</span></div></div>
+            <div><span class="label m-label">Sloop</span><label class="toggle"><input type="checkbox" id="sloop-1" aria-label="Use Somersloop"><span></span></label></div>
+            <div class="flow">
+              <div class="zero"><span>Used here</span><span><span class="num">0</span><span class="unit">/min</span></span></div>
+              <div class="export"><span>Left over</span><span><span class="num">12</span><span class="unit">/min</span></span></div>
+            </div>
+            <button class="btn ghost icon-only del" type="button" aria-label="Remove step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          </div>
+          <div class="ingredients"><span>Needs</span><span><img class="icon sm" src="../../public/image/items/desc-ironplate-c_64.png" alt=""><span class="num">72</span>/min Iron Plate</span><span><img class="icon sm" src="../../public/image/items/desc-ironscrew-c_64.png" alt=""><span class="num">144</span>/min Screw</span></div>
+        </div>
+
+        <div class="step">
+          <div class="step-main">
+            <div class="recipe">
+              <button class="recipe-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <img class="icon" src="../../public/image/items/desc-ironplate-c_64.png" alt="">
+                <span class="txt"><b>Iron Plate</b><span>Constructor · 20/min each</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div><span class="label m-label">Output</span><div class="field"><input id="rate-2" value="72" inputmode="decimal" aria-label="Output per minute"><span class="suffix">/min</span></div></div>
+            <div class="machines"><img class="icon" src="../../public/image/items/desc-constructormk1-c_64.png" alt=""><span><b>3.6</b> × Constructor<small>or 4 at 90%</small></span></div>
+            <div><span class="label m-label">Clock</span><div class="field"><input id="clock-2" value="100" inputmode="decimal" aria-label="Clock speed"><span class="suffix">%</span></div></div>
+            <div><span class="label m-label">Sloop</span><label class="toggle"><input type="checkbox" id="sloop-2" aria-label="Use Somersloop"><span></span></label></div>
+            <div class="flow">
+              <div><span>Used here</span><span><span class="num">72</span><span class="unit">/min</span></span></div>
+              <div class="export zero"><span>Left over</span><span><span class="num">0</span><span class="unit">/min</span></span></div>
+            </div>
+            <button class="btn ghost icon-only del" type="button" aria-label="Remove step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          </div>
+          <div class="ingredients"><span>Needs</span><span><img class="icon sm" src="../../public/image/items/desc-ironingot-c_64.png" alt=""><span class="num">108</span>/min Iron Ingot</span></div>
+        </div>
+
+        <div class="step">
+          <div class="step-main">
+            <div class="recipe">
+              <button class="recipe-btn" type="button" aria-haspopup="listbox" aria-expanded="true" id="screw-btn">
+                <img class="icon" src="../../public/image/items/desc-ironscrew-c_64.png" alt="">
+                <span class="txt"><b>Screw</b><span>Constructor · 40/min each</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="menu" id="screw-menu" role="listbox" aria-label="Recipes for Screw">
+                <input id="recipe-search" placeholder="Search recipe or item" aria-label="Search recipes" value="screw">
+                <ul>
+                  <li class="group"><span class="label" style="grid-column:1/-1">Makes Screw</span></li>
+                  <li role="option" aria-selected="true"><img class="icon" src="../../public/image/items/desc-ironscrew-c_64.png" alt=""><span>Screw<small>10 Iron Rod → 40 Screw · Constructor</small></span><span></span></li>
+                  <li role="option"><img class="icon" src="../../public/image/items/desc-ironscrew-c_64.png" alt=""><span>Cast Screw<small>12.5 Iron Ingot → 50 Screw · Constructor</small></span><span class="alt">Alt</span></li>
+                  <li role="option"><img class="icon" src="../../public/image/items/desc-ironscrew-c_64.png" alt=""><span>Steel Screw<small>5 Steel Beam → 260 Screw · Constructor</small></span><span class="alt">Alt</span></li>
+                  <li class="group"><span class="label" style="grid-column:1/-1">Uses Screw</span></li>
+                  <li role="option"><img class="icon" src="../../public/image/items/desc-ironplatereinforced-c_64.png" alt=""><span>Reinforced Iron Plate<small>30 Iron Plate + 60 Screw → 5 · Assembler</small></span><span></span></li>
+                  <li role="option"><img class="icon" src="../../public/image/items/desc-rotor-c_64.png" alt=""><span>Rotor<small>20 Iron Rod + 100 Screw → 4 · Assembler</small></span><span></span></li>
+                </ul>
+              </div>
+            </div>
+            <div><span class="label m-label">Output</span><div class="field"><input id="rate-3" value="144" inputmode="decimal" aria-label="Output per minute"><span class="suffix">/min</span></div></div>
+            <div class="machines"><img class="icon" src="../../public/image/items/desc-constructormk1-c_64.png" alt=""><span><b>3.6</b> × Constructor<small>or 4 at 90%</small></span></div>
+            <div><span class="label m-label">Clock</span><div class="field"><input id="clock-3" value="100" inputmode="decimal" aria-label="Clock speed"><span class="suffix">%</span></div></div>
+            <div><span class="label m-label">Sloop</span><label class="toggle"><input type="checkbox" id="sloop-3" aria-label="Use Somersloop"><span></span></label></div>
+            <div class="flow">
+              <div><span>Used here</span><span><span class="num">144</span><span class="unit">/min</span></span></div>
+              <div class="export zero"><span>Left over</span><span><span class="num">0</span><span class="unit">/min</span></span></div>
+            </div>
+            <button class="btn ghost icon-only del" type="button" aria-label="Remove step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          </div>
+          <div class="ingredients"><span>Needs</span><span><img class="icon sm" src="../../public/image/items/desc-ironrod-c_64.png" alt=""><span class="num">36</span>/min Iron Rod</span></div>
+        </div>
+
+        <div class="step">
+          <div class="step-main">
+            <div class="recipe">
+              <button class="recipe-btn" type="button" aria-haspopup="listbox" aria-expanded="false">
+                <img class="icon" src="../../public/image/items/desc-ironrod-c_64.png" alt="">
+                <span class="txt"><b>Iron Rod</b><span>Constructor · 15/min each</span></span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+            </div>
+            <div><span class="label m-label">Output</span><div class="field"><input id="rate-4" value="36" inputmode="decimal" aria-label="Output per minute"><span class="suffix">/min</span></div></div>
+            <div class="machines"><img class="icon" src="../../public/image/items/desc-constructormk1-c_64.png" alt=""><span><b>2.4</b> × Constructor<small>or 3 at 80%</small></span></div>
+            <div><span class="label m-label">Clock</span><div class="field"><input id="clock-4" value="100" inputmode="decimal" aria-label="Clock speed"><span class="suffix">%</span></div></div>
+            <div><span class="label m-label">Sloop</span><label class="toggle"><input type="checkbox" id="sloop-4" aria-label="Use Somersloop"><span></span></label></div>
+            <div class="flow">
+              <div><span>Used here</span><span><span class="num">36</span><span class="unit">/min</span></span></div>
+              <div class="export zero"><span>Left over</span><span><span class="num">0</span><span class="unit">/min</span></span></div>
+            </div>
+            <button class="btn ghost icon-only del" type="button" aria-label="Remove step"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
+          </div>
+          <div class="ingredients"><span>Needs</span><span><img class="icon sm" src="../../public/image/items/desc-ironingot-c_64.png" alt=""><span class="num">36</span>/min Iron Ingot</span></div>
+        </div>
+
+        <button class="btn add-step" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          Add step
+        </button>
+
+        <div class="summary">
+          <div><span class="label">Machines</span><b>14</b></div>
+          <div><span class="label">Power</span><b>70.2 MW</b></div>
+          <div><span class="label">Input</span><b>144 /min</b></div>
+          <div><span class="label">Left over</span><b>12 /min</b></div>
+        </div>
+      </div>
+    </div>
+
+    <p class="note">Mockup with example data. Everything under "Inputs", "Machines", "Used here", "Left over" and the summary is calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.</p>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  var views = ['factories', 'factory', 'line'];
+  function show() {
+    var name = (location.hash || '').replace('#', '');
+    if (views.indexOf(name) === -1) name = 'line';
+    views.forEach(function (v) {
+      document.getElementById('view-' + v).hidden = v !== name;
+    });
+    document.querySelectorAll('[data-tab]').forEach(function (a) {
+      if (a.getAttribute('data-tab') === name) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('[data-nav]').forEach(function (a) {
+      a.classList.add('active');
+    });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', show);
+  show();
+
+  var root = document.documentElement;
+  document.getElementById('theme-btn').addEventListener('click', function () {
+    var dark = root.getAttribute('data-theme')
+      ? root.getAttribute('data-theme') === 'dark'
+      : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    root.setAttribute('data-theme', dark ? 'light' : 'dark');
+  });
+
+  var btn = document.getElementById('screw-btn');
+  var menu = document.getElementById('screw-menu');
+  btn.addEventListener('click', function () {
+    menu.hidden = !menu.hidden;
+    btn.setAttribute('aria-expanded', String(!menu.hidden));
+  });
+  document.addEventListener('mousedown', function (e) {
+    if (!menu.hidden && !menu.contains(e.target) && !btn.contains(e.target)) {
+      menu.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+  menu.querySelectorAll('[role="option"]').forEach(function (li) {
+    li.addEventListener('click', function () {
+      menu.querySelectorAll('[role="option"]').forEach(function (o) { o.setAttribute('aria-selected', 'false'); });
+      li.setAttribute('aria-selected', 'true');
+    });
+  });
+})();
+</script>
+</html>
