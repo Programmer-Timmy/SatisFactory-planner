@@ -343,13 +343,13 @@ function FactoryView() {
 
 /* ---------- Production line editor ---------- */
 
-type Step = { icon: string; name: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; needs: [string, number, string][] }
+type Step = { icon: string; name: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; belt: string; built: boolean; tested: boolean; needs: [string, number, string][] }
 
 const steps: Step[] = [
-  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
-  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, power: 13.9, built: true, tested: true, needs: [["ironingot", 108, "Iron Ingot"]] },
-  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, power: 13.9, built: false, tested: false, needs: [["ironrod", 36, "Iron Rod"]] },
-  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, power: 8.9, built: true, tested: false, needs: [["ironingot", 36, "Iron Ingot"]] },
+  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, belt: "Mk.1", built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
+  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, power: 13.9, belt: "Mk.2", built: true, tested: true, needs: [["ironingot", 108, "Iron Ingot"]] },
+  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, power: 13.9, belt: "Mk.3", built: false, tested: false, needs: [["ironrod", 36, "Iron Rod"]] },
+  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, power: 8.9, belt: "Mk.1", built: true, tested: false, needs: [["ironingot", 36, "Iron Ingot"]] },
 ]
 
 const screwRecipes = [
@@ -421,7 +421,9 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function StepCard({ step, index }: { step: Step; index: number }) {
+const BELTS: Record<string, number> = { "Mk.1": 60, "Mk.2": 120, "Mk.3": 270 }
+
+function StepCard({ step, index, tracking }: { step: Step; index: number; tracking: boolean }) {
   const [collapsed, setCollapsed] = useState(false)
   return (
     <Panel className={cn(index === 0 && "border-primary/50")}>
@@ -431,6 +433,12 @@ function StepCard({ step, index }: { step: Step; index: number }) {
         </Button>
         <div className="min-w-0 flex-1"><RecipeSelect step={step} /></div>
         <div className="w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
+        {tracking && (
+          <span className="flex shrink-0 items-center gap-3 rounded-sm border bg-muted px-2.5 py-1.5 text-sm">
+            <label className="flex items-center gap-1.5"><Checkbox id={`built-${index}`} defaultChecked={step.built} />Built</label>
+            <label className="flex items-center gap-1.5"><Checkbox id={`tested-${index}`} defaultChecked={step.tested} />Tested</label>
+          </span>
+        )}
         <Button variant="ghost" size="icon" aria-label="Remove step"><Trash2 /></Button>
       </div>
 
@@ -462,11 +470,8 @@ function StepCard({ step, index }: { step: Step; index: number }) {
               <Field label="Power">
                 <Num value={step.power.toFixed(1)} unit="MW" />
               </Field>
-              <Field label="In game">
-                <span className="grid gap-1 text-sm">
-                  <label className="flex items-center gap-2"><Checkbox id={`built-${index}`} defaultChecked={step.built} />Built</label>
-                  <label className="flex items-center gap-2"><Checkbox id={`tested-${index}`} defaultChecked={step.tested} />Tested</label>
-                </span>
+              <Field label="Belt needed">
+                <span className="flex items-baseline gap-1.5"><b className="font-semibold">{step.belt}</b><span className="text-sm text-muted-foreground">up to {BELTS[step.belt]}/min</span></span>
               </Field>
             </div>
           </div>
@@ -489,6 +494,7 @@ function StepCard({ step, index }: { step: Step; index: number }) {
 }
 
 function LineView() {
+  const [tracking, setTracking] = useState(false)
   return (
     <section>
       <Crumbs items={[["Factories", "#factories"], ["Northern Forest base", "#factory"], ["Reinforced Iron Plates"]]} />
@@ -499,7 +505,7 @@ function LineView() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline">Diagram</Button>
-          <Button variant="outline">Checklist <span className="font-mono text-muted-foreground">2/4</span></Button>
+          <Button variant={tracking ? "secondary" : "outline"} aria-pressed={tracking} onClick={() => setTracking(!tracking)}><Check />Track building <span className="font-mono text-muted-foreground">2/4</span></Button>
           <Button variant="outline">Power <span className="font-mono text-muted-foreground">70.2 MW</span></Button>
           <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
         </div>
@@ -543,7 +549,7 @@ function LineView() {
             <h2 className="font-display text-lg font-semibold uppercase tracking-[0.06em]">Production steps</h2>
             <Button variant="ghost" size="sm">Collapse all</Button>
           </div>
-          {steps.map((s, i) => <StepCard key={s.name} step={s} index={i} />)}
+          {steps.map((s, i) => <StepCard key={s.name} step={s} index={i} tracking={tracking} />)}
           <Button variant="outline" className="h-11 w-full border-dashed text-muted-foreground hover:border-primary hover:text-ink"><Plus />Add step</Button>
           <Panel className="flex-row flex-wrap gap-x-7 gap-y-2 bg-muted px-3.5 py-3">
             {[["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Export", "12 /min"]].map(([k, v]) => (
