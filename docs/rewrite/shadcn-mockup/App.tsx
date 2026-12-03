@@ -932,14 +932,11 @@ function BigLineView() {
         <Panel>
           <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
           <ul>
-            {bigInputs.map(([ic, name, rate, fluid]) => (
-              <li key={ic} className="grid gap-1 border-b px-3.5 py-2.5 last:border-b-0">
-                <span className="flex items-center gap-2.5">
-                  <img src={icon(ic)} alt="" className="size-7" />
-                  <span className="flex-1 font-semibold">{name}</span>
-                  <Num value={fmt(rate)} unit="/min" />
-                </span>
-                <span className="pl-[38px] text-muted-foreground"><Transport rate={rate} fluid={fluid} /></span>
+            {bigInputs.map(([ic, name, rate]) => (
+              <li key={ic} className="flex items-center gap-2.5 border-b px-3.5 py-2.5 last:border-b-0">
+                <img src={icon(ic)} alt="" className="size-7" />
+                <span className="flex-1 font-semibold">{name}</span>
+                <Num value={fmt(rate)} unit="/min" />
               </li>
             ))}
           </ul>
