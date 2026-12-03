@@ -756,19 +756,13 @@ const bigGroups: BigGroup[] = [
   { item: "Nitric Acid", icon: "nitricacid", fluid: true, steps: [{ recipe: "Nitric Acid", ...BLENDER, per: 30, rate: 375 }] },
 ]
 
-type Extractor = { name: string; icon: string; per: number }
-const WATER_EXTRACTOR: Extractor = { name: "Water Extractor", icon: "waterpump", per: 120 }
-const OIL_EXTRACTOR: Extractor = { name: "Oil Extractor", icon: "oilpump", per: 120 }
-const WELL_EXTRACTOR: Extractor = { name: "Resource Well Extractor", icon: "frackingextractor", per: 60 }
-const MINER: Extractor = { name: "Miner Mk.3", icon: "minermk3", per: 240 }
-
-const bigInputs: [string, string, number, boolean, Extractor][] = [
-  ["water", "Water", 8120.7, true, WATER_EXTRACTOR],
-  ["liquidoil", "Crude Oil", 2550, true, OIL_EXTRACTOR],
-  ["nitrogengas", "Nitrogen Gas", 1500, true, WELL_EXTRACTOR],
-  ["sulfur", "Sulfur", 1380, false, MINER],
-  ["coal", "Coal", 1380, false, MINER],
-  ["oreiron", "Iron Ore", 780, false, MINER],
+const bigInputs: [string, string, number, boolean][] = [
+  ["water", "Water", 8120.7, true],
+  ["liquidoil", "Crude Oil", 2550, true],
+  ["nitrogengas", "Nitrogen Gas", 1500, true],
+  ["sulfur", "Sulfur", 1380, false],
+  ["coal", "Coal", 1380, false],
+  ["oreiron", "Iron Ore", 780, false],
 ]
 
 const bigExports: [string, string, number][] = [
@@ -937,30 +931,17 @@ function BigLineView() {
       <>
         <Panel>
           <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
-          <div className="flex items-center justify-between gap-2 border-b bg-muted px-3.5 py-2 text-sm text-muted-foreground">
-            <span>Normal nodes · Miner Mk.3 · 100%</span>
-            <Button variant="link" size="sm" className="h-auto p-0 text-ink">Change</Button>
-          </div>
           <ul>
-            {bigInputs.map(([ic, name, rate, , ex]) => {
-              const exact = rate / ex.per
-              return (
-                <li key={ic} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
-                  <span className="flex items-center gap-2.5">
-                    <img src={icon(ic)} alt="" className="size-7" />
-                    <span className="flex-1 font-semibold">{name}</span>
-                    <Num value={fmt(rate)} unit="/min" />
-                  </span>
-                  <span className="flex items-center gap-2 pl-[38px] text-sm">
-                    <img src={icon(ex.icon)} alt="" className="size-6 shrink-0" />
-                    <span className="leading-tight">
-                      <b className="font-mono font-medium">{Math.ceil(exact - 1e-9)}</b> × {ex.name}
-                      <small className="block text-[0.75rem] text-muted-foreground">{fmt(exact)} needed · {ex.per}/min each</small>
-                    </span>
-                  </span>
-                </li>
-              )
-            })}
+            {bigInputs.map(([ic, name, rate, fluid]) => (
+              <li key={ic} className="grid gap-1 border-b px-3.5 py-2.5 last:border-b-0">
+                <span className="flex items-center gap-2.5">
+                  <img src={icon(ic)} alt="" className="size-7" />
+                  <span className="flex-1 font-semibold">{name}</span>
+                  <Num value={fmt(rate)} unit="/min" />
+                </span>
+                <span className="pl-[38px] text-muted-foreground"><Transport rate={rate} fluid={fluid} /></span>
+              </li>
+            ))}
           </ul>
         </Panel>
         <Panel>
