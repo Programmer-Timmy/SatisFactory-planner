@@ -8,13 +8,13 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Switch } from "@/components/ui/switch"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
-import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { cn } from "@/lib/utils"
 
-type View = "factories" | "factory" | "line" | "big"
+type View = "factories" | "factory" | "line"
 
 const icon = (name: string) => `icons/desc-${name}-c_64.png`
 
@@ -39,10 +39,11 @@ function Panel({ className, ...props }: React.ComponentProps<typeof Card>) {
   return <Card className={cn("gap-0 rounded-sm py-0 shadow-xs", className)} {...props} />
 }
 
-function PanelHeader({ title, action }: { title: string; action?: ReactNode }) {
+function PanelHeader({ title, action, description }: { title: string; action?: ReactNode; description?: string }) {
   return (
-    <CardHeader className="items-center border-b px-3.5 py-2.5 [.border-b]:pb-2.5">
+    <CardHeader className="items-center gap-1 border-b px-3.5 py-2.5 [.border-b]:pb-2.5">
       <CardTitle className="font-display text-lg font-semibold uppercase tracking-[0.06em]">{title}</CardTitle>
+      {description && <CardDescription className="text-sm">{description}</CardDescription>}
       {action && <CardAction className="self-center">{action}</CardAction>}
     </CardHeader>
   )
@@ -152,11 +153,11 @@ function FactoriesView() {
 /* ---------- Factory overview ---------- */
 
 const lines = [
-  { name: "Iron Ingots", outs: [["ironingot", 210]], power: 28.0, built: 100 },
-  { name: "Reinforced Iron Plates", outs: [["ironplatereinforced", 12]], power: 70.2, built: 40 },
-  { name: "Copper & Wire", outs: [["wire", 60], ["cable", 30]], power: 36.0, built: 100 },
-  { name: "Rotors", outs: [["rotor", 6]], power: 44.0, built: 75 },
-  { name: "Modular Frames", outs: [["modularframe", 4]], power: 0, built: 0, off: true },
+  { name: "Iron Ingots", outs: [["ironingot", 210]], power: 28.0, built: 100, steps: 3, builtSteps: 3, tested: 3 },
+  { name: "Reinforced Iron Plates", outs: [["ironplatereinforced", 12]], power: 70.2, built: 40, steps: 5, builtSteps: 2, tested: 1 },
+  { name: "Copper & Wire", outs: [["wire", 60], ["cable", 30]], power: 36.0, built: 100, steps: 4, builtSteps: 4, tested: 4 },
+  { name: "Rotors", outs: [["rotor", 6]], power: 44.0, built: 75, steps: 4, builtSteps: 3, tested: 2 },
+  { name: "Modular Frames", outs: [["modularframe", 4]], power: 0, built: 0, steps: 4, builtSteps: 0, tested: 0, off: true },
 ] as const
 
 const leftovers = [
@@ -219,8 +220,45 @@ function PowerPanel() {
   )
 }
 
+function BuiltPanel() {
+  const running = lines.filter((l) => !("off" in l))
+  const total = running.reduce((sum, l) => sum + l.steps, 0)
+  const built = running.reduce((sum, l) => sum + l.builtSteps, 0)
+  const tested = running.reduce((sum, l) => sum + l.tested, 0)
+  const todo = running.filter((l) => l.builtSteps < l.steps)
+  return (
+    <Panel>
+      <PanelHeader title="Built in game" action={<Num value={`${built}/${total}`} unit="steps" />} />
+      <div className="grid gap-3 p-3.5">
+        {[["Built", built], ["Tested", tested]].map(([label, n]) => (
+          <div key={label as string} className="grid gap-1">
+            <div className="flex items-center justify-between text-sm"><span>{label}</span><Num value={`${Math.round(((n as number) / total) * 100)}%`} /></div>
+            <Meter value={((n as number) / total) * 100} tone={label === "Built" ? "primary" : "good"} />
+          </div>
+        ))}
+      </div>
+      {todo.length > 0 && (
+        <div className="border-t">
+          <p className="px-3.5 pt-2.5"><Label>Still to build</Label></p>
+          <ul className="pb-1">
+            {todo.map((l) => (
+              <li key={l.name}>
+                <a href="#line" className="flex items-center gap-2.5 px-3.5 py-1.5 text-sm hover:bg-muted">
+                  <img src={icon(l.outs[0][0])} alt="" className="size-6" />
+                  <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                  <span className="text-muted-foreground">{l.steps - l.builtSteps} of {l.steps} steps</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </Panel>
+  )
+}
+
 function FactoryView() {
-  const [layout, setLayout] = useState<"table" | "cards">("table")
+  const [layout, setLayout] = useState<"table" | "cards">("cards")
   return (
     <section>
       <Crumbs items={[["Factories", "#factories"], ["Northern Forest base"]]} />
@@ -240,8 +278,8 @@ function FactoryView() {
         <Panel>
           <PanelHeader title="Production lines" action={
             <div className="flex items-center gap-1">
-              <Button variant={layout === "table" ? "secondary" : "ghost"} size="icon-sm" aria-label="Show as table" aria-pressed={layout === "table"} onClick={() => setLayout("table")}><List /></Button>
               <Button variant={layout === "cards" ? "secondary" : "ghost"} size="icon-sm" aria-label="Show as cards" aria-pressed={layout === "cards"} onClick={() => setLayout("cards")}><LayoutGrid /></Button>
+              <Button variant={layout === "table" ? "secondary" : "ghost"} size="icon-sm" aria-label="Show as table" aria-pressed={layout === "table"} onClick={() => setLayout("table")}><List /></Button>
             </div>
           } />
           {layout === "cards" ? (
@@ -319,13 +357,9 @@ function FactoryView() {
 
         <div className="grid min-w-0 gap-4">
           <PowerPanel />
-          <Panel>
-            <PanelHeader title="Built in game" action={<Num value="72%" />} />
-            <div className="p-3.5"><Meter value={72} tone="primary" /></div>
-          </Panel>
+          <BuiltPanel />
         <Panel>
-          <PanelHeader title="Left over" />
-          <p className="px-3.5 pt-2.5 text-sm text-muted-foreground">Output that no other line uses yet. Other lines can import it.</p>
+          <PanelHeader title="Left over" description="Output that no other line uses yet. Other lines can import it." />
           <ul>
             {leftovers.map(([ic, item, from, n]) => (
               <li key={ic} className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0">
@@ -345,13 +379,6 @@ function FactoryView() {
 /* ---------- Production line editor ---------- */
 
 type Step = { icon: string; name: string; recipe?: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; fluid?: boolean; byproduct?: [string, string, number, number, number]; needs: [string, number, string, boolean?][] }
-
-const steps: Step[] = [
-  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
-  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, power: 13.9, built: true, tested: true, needs: [["ironingot", 108, "Iron Ingot"]] },
-  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, power: 13.9, built: false, tested: false, needs: [["ironrod", 36, "Iron Rod"]] },
-  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, power: 8.9, built: true, tested: false, needs: [["ironingot", 36, "Iron Ingot"]] },
-]
 
 const screwRecipes = [
   { group: "Makes Screw", items: [
@@ -512,109 +539,6 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
   )
 }
 
-type DiagramNode = { id: string; x: number; y: number; icon: string; title: string; sub: string; kind?: "input" | "export" | "missing"; building?: string; build?: string; power?: string }
-
-const NODE_W = 196
-const NODE_H = 100
-const COL = 290
-
-const diagramNodes: DiagramNode[] = [
-  { id: "ingot", x: 0, y: 118, icon: "ironingot", title: "Iron Ingot · 144/min", sub: "24/min missing", kind: "missing" },
-  { id: "plate", x: COL, y: 16, icon: "ironplate", title: "Iron Plate", sub: "72/min", building: "constructormk1", build: "4 × Constructor @ 90%", power: "13.9 MW" },
-  { id: "rod", x: COL, y: 220, icon: "ironrod", title: "Iron Rod", sub: "36/min", building: "constructormk1", build: "3 × Constructor @ 80%", power: "8.9 MW" },
-  { id: "screw", x: COL * 2, y: 220, icon: "ironscrew", title: "Screw", sub: "144/min", building: "constructormk1", build: "4 × Constructor @ 90%", power: "13.9 MW" },
-  { id: "rip", x: COL * 3, y: 118, icon: "ironplatereinforced", title: "Reinforced Iron Plate", sub: "12/min", building: "assemblermk1", build: "3 × Assembler @ 80%", power: "33.5 MW" },
-  { id: "export", x: COL * 4, y: 118, icon: "ironplatereinforced", title: "Export", sub: "12/min left over", kind: "export" },
-]
-
-const diagramEdges: [string, string, string][] = [
-  ["ingot", "plate", "108/min"],
-  ["ingot", "rod", "36/min"],
-  ["rod", "screw", "36/min"],
-  ["plate", "rip", "72/min"],
-  ["screw", "rip", "144/min"],
-  ["rip", "export", "12/min"],
-]
-
-function LineDiagram() {
-  const byId = Object.fromEntries(diagramNodes.map((n) => [n.id, n]))
-  const width = COL * 4 + NODE_W
-  const height = 336
-  return (
-    <div className="overflow-x-auto rounded-sm border bg-muted">
-      <div className="relative" style={{ width, height }}>
-        <svg className="absolute inset-0" width={width} height={height} aria-hidden>
-          {diagramEdges.map(([from, to]) => {
-            const a = byId[from], b = byId[to]
-            const x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2
-            const mx = (x1 + x2) / 2
-            const warn = false
-            return (
-              <g key={from + to}>
-                <path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} fill="none" strokeWidth={2}
-                      stroke={warn ? "var(--warn)" : "var(--muted-foreground)"} strokeDasharray={warn ? "5 4" : undefined} />
-                <circle cx={x2} cy={y2} r={3.5} fill={warn ? "var(--warn)" : "var(--muted-foreground)"} />
-              </g>
-            )
-          })}
-        </svg>
-        {diagramEdges.map(([from, to, label]) => {
-          const a = byId[from], b = byId[to]
-          const x = (a.x + NODE_W + b.x) / 2, y = (a.y + b.y) / 2 + NODE_H / 2
-          return (
-            <span key={`l-${from}${to}`} title={`${a.title}: ${label}`} className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-sm border bg-card py-0.5 pl-1 pr-1.5 font-mono text-xs" style={{ left: x, top: y }}>
-              <img src={icon(a.icon)} alt={a.title} className="size-4" />
-              {label}
-            </span>
-          )
-        })}
-        {diagramNodes.map((n) => (
-          <div key={n.id} className={cn("absolute grid content-center gap-1.5 rounded-sm border bg-card px-2.5 shadow-xs",
-            n.kind === "export" && "border-primary",
-            n.kind === "missing" && "border-dashed border-warn bg-warn/10")}
-               style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}>
-            <div className="flex items-center gap-2">
-              <img src={icon(n.icon)} alt="" className="size-7 shrink-0" />
-              <span className="min-w-0 leading-tight">
-                <b className="block truncate text-sm font-semibold">{n.title}</b>
-                <span className="block truncate font-mono text-xs text-muted-foreground">{n.sub}</span>
-              </span>
-            </div>
-            {n.building && (
-              <div className="flex items-center gap-2 border-t pt-1.5">
-                <img src={icon(n.building)} alt="" className="size-6 shrink-0" />
-                <span className="min-w-0 leading-tight">
-                  <b className="block truncate text-xs font-semibold">{n.build}</b>
-                  <span className="block truncate font-mono text-xs text-muted-foreground">{n.power}</span>
-                </span>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-function DiagramButton() {
-  return (
-    <Dialog>
-      <DialogTrigger asChild><Button variant="outline">Diagram</Button></DialogTrigger>
-      <DialogContent className="rounded-sm sm:max-w-[min(1240px,95vw)]">
-        <DialogHeader>
-          <DialogTitle className="font-display text-xl font-semibold uppercase tracking-[0.06em]">Reinforced Iron Plates</DialogTitle>
-          <DialogDescription>How items flow through this line, per minute. Calculated from the steps.</DialogDescription>
-        </DialogHeader>
-        <LineDiagram />
-        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] border-2 border-dashed border-warn" />Input partly without source</span>
-          <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] border-2 border-primary" />Export</span>
-        </div>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 type LineData = {
   title: string
   goals: [string, string, number][]
@@ -711,42 +635,6 @@ function LineView({ line }: { line: LineData }) {
       <p className="mt-7 max-w-[75ch] rounded-sm border border-dashed px-3.5 py-3 text-sm text-muted-foreground">{line.note}</p>
     </section>
   )
-}
-
-const smallLine: LineData = {
-  title: "Reinforced Iron Plates",
-  goals: [["ironplatereinforced", "Reinforced Iron Plate", 12]],
-  tracked: "2/4",
-  power: "70.2 MW",
-  steps,
-  totals: [["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Export", "12 /min"]],
-  diagram: <DiagramButton />,
-  inputs: (
-    <Panel>
-      <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
-      <div className="grid gap-2.5 p-3.5">
-        <div className="flex items-center gap-2.5">
-          <img src={icon("ironingot")} alt="" className="size-7" />
-          <span className="flex-1 font-semibold">Iron Ingot</span>
-          <Num value={144} unit="/min" />
-        </div>
-        <div className="flex items-center justify-between gap-2 rounded-sm border bg-muted px-2 py-1.5 text-sm">
-          <span>From <b>Iron Ingots</b></span>
-          <Num value={120} unit="/min" />
-        </div>
-        <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-sm border border-warn/50 bg-warn/10 py-1.5 pl-3.5 pr-2 text-sm">
-          <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-[repeating-linear-gradient(-45deg,var(--hazard)_0_5px,var(--background)_5px_10px)]" />
-          <span><b className="font-mono text-warn">24</b><span className="text-[0.82em] text-muted-foreground">/min</span> has no source yet</span>
-          <span className="flex gap-2">
-            <Button size="sm" variant="outline" className="h-7">Add recipe</Button>
-            <Button size="sm" variant="outline" className="h-7">Pick line</Button>
-          </span>
-        </div>
-      </div>
-      <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Calculated from your production steps. You never type them in.</p>
-    </Panel>
-  ),
-  note: "Mockup with example data, built with shadcn/ui components. Inputs, machines, local usage, export and the summary are calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.",
 }
 
 /* ---------- Big line: Rocket Fuel ---------- */
@@ -993,7 +881,7 @@ function BigLineView() {
 
 function readView(): View {
   const h = window.location.hash.replace("#", "")
-  return h === "factories" || h === "factory" || h === "big" ? h : "line"
+  return h === "factories" || h === "factory" ? h : "line"
 }
 
 export default function App() {
@@ -1016,7 +904,7 @@ export default function App() {
 
   const toggleTheme = () => document.documentElement.setAttribute("data-theme", dark ? "light" : "dark")
 
-  const tabs: [View, string][] = [["factories", "Factories"], ["factory", "Factory overview"], ["line", "Production line editor"], ["big", "Big line"]]
+  const tabs: [View, string][] = [["factories", "Factories"], ["factory", "Factory overview"], ["line", "Production line editor"]]
   const gutter = "px-[max(16px,env(safe-area-inset-left,0px))]"
 
   return (
@@ -1056,8 +944,7 @@ export default function App() {
       <main className={cn("mx-auto max-w-[1280px] pb-12 pt-6", gutter)}>
         {view === "factories" && <FactoriesView />}
         {view === "factory" && <FactoryView />}
-        {view === "line" && <LineView line={smallLine} />}
-        {view === "big" && <BigLineView />}
+        {view === "line" && <BigLineView />}
       </main>
     </>
   )
