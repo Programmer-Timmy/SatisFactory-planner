@@ -355,7 +355,7 @@ function FactoryView() {
           )}
         </Panel>
 
-        <div className="grid min-w-0 gap-4">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
           <PowerPanel />
           <BuiltPanel />
         <Panel>
@@ -472,9 +472,9 @@ function NumberField({ id, value, suffix, label }: { id: string; value: number; 
   )
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
   return (
-    <div className="grid min-w-0 content-start gap-1">
+    <div className={cn("grid min-w-0 content-start gap-1", className)}>
       <Label>{label}</Label>
       {children}
     </div>
@@ -485,13 +485,13 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
   const [collapsed, setCollapsed] = useState(false)
   return (
     <Panel>
-      <div className="flex items-center gap-2 px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
         <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand step" : "Collapse step"} onClick={() => setCollapsed(!collapsed)}>
           <ChevronDown className={cn("transition-transform", !collapsed && "rotate-180")} />
         </Button>
-        <div className="min-w-0 flex-1"><RecipeSelect step={step} /></div>
+        <div className="min-w-[220px] flex-1"><RecipeSelect step={step} /></div>
         {goal && <Badge variant="outline" className="shrink-0 rounded-full border-primary/50 bg-primary/10 text-ink">Goal</Badge>}
-        <div className="w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
+        <div className="ml-auto w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
         {tracking && (
           <span className="flex shrink-0 items-center gap-3 rounded-sm border bg-muted px-2.5 py-1.5 text-sm">
             <label className="flex items-center gap-1.5"><Checkbox id={`built-${index}`} defaultChecked={step.built} />Built</label>
@@ -504,8 +504,8 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
       {collapsed ? null : (
         <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
           <div className="grid content-start gap-3">
-            <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3">
-              <Field label="Output">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+              <Field label="Output" className="col-span-2 sm:col-span-1">
                 <span className="flex items-center gap-2 font-semibold"><img src={icon(step.icon)} alt="" className="size-7" />{step.name}</span>
               </Field>
               <Field label="Local usage / min">
@@ -516,7 +516,7 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
               </Field>
               {step.byproduct && (
                 <>
-                  <Field label="By-product">
+                  <Field label="By-product" className="col-span-2 sm:col-span-1">
                     <span className="flex items-center gap-2 font-semibold"><img src={icon(step.byproduct[0])} alt="" className="size-7" />{step.byproduct[1]}<span className="font-mono text-sm font-normal text-muted-foreground">{fmt(step.byproduct[2])}/min</span></span>
                   </Field>
                   <Field label="Local usage / min">
@@ -528,8 +528,8 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
                 </>
               )}
             </div>
-            <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3 border-t pt-3">
-              <Field label="Needs / min">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr] border-t pt-3">
+              <Field label="Needs / min" className="col-span-2 sm:col-span-1">
                 <span className="grid gap-1">
                   {step.needs.map(([ic, n, name]) => (
                     <span key={ic} className="inline-flex items-center gap-1.5 text-sm">
@@ -641,10 +641,10 @@ function LineView({ line }: { line: LineData }) {
         </div>}
       </Panel>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-4">{line.inputs}</div>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{line.inputs}</div>
 
-        <div className="grid min-w-0 gap-3">
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold uppercase tracking-[0.06em]">Production steps <span className="font-sans text-sm font-normal normal-case tracking-normal text-muted-foreground">({line.steps.length})</span></h2>
             <div className="flex items-center gap-1">
