@@ -13,7 +13,7 @@ function RecipeVisual({ game, recipe }: { game: GameLookup; recipe: GameRecipe }
 
         return (
             <span key={itemId} className="inline-flex items-center gap-0.5" title={item?.name}>
-                {item && <img src={iconUrl(item.class_name)} alt={item.name} className="size-6" />}
+                {item && <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} className="size-6" />}
                 <span className="text-muted-foreground font-mono text-xs">{fmt(rate)}</span>
             </span>
         );
@@ -23,7 +23,9 @@ function RecipeVisual({ game, recipe }: { game: GameLookup; recipe: GameRecipe }
         <span className="mt-1 flex flex-wrap items-center gap-1.5">
             {recipe.ingredients.map((line) => part(line.item_id, line.rate))}
             <span className="text-muted-foreground text-xs">→</span>
-            {building && <img src={buildingIconUrl(building.class_name)} alt={building.name} title={building.name} className="size-6" />}
+            {building && (
+                <img loading="lazy" src={buildingIconUrl(building.class_name)} alt={building.name} title={building.name} className="size-6" />
+            )}
             <span className="text-muted-foreground text-xs">→</span>
             {recipe.products.map((line) => part(line.item_id, line.rate))}
         </span>
@@ -128,7 +130,7 @@ export function RecipeSelect({
             <PopoverTrigger asChild>
                 {children ?? (
                     <button className="bg-card hover:border-muted-foreground flex h-9 w-full min-w-0 items-center gap-2 rounded-sm border px-2 text-left">
-                        {productItem && <img src={iconUrl(productItem.class_name)} alt="" className="size-6 shrink-0" />}
+                        {productItem && <img loading="lazy" src={iconUrl(productItem.class_name)} alt="" className="size-6 shrink-0" />}
                         <span className="min-w-0 flex-1 truncate">
                             <b className="font-semibold">{current?.name}</b>
                             <span className="text-muted-foreground text-[0.8rem]">

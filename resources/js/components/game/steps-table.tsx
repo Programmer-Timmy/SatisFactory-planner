@@ -17,7 +17,7 @@ function Belt({ game, itemId, rate }: { game: GameLookup; itemId: number; rate: 
 
     return (
         <span className="flex min-w-0 items-center gap-1.5 text-sm">
-            <img src={iconUrl(belt.className)} alt="" className="size-6 shrink-0" />
+            <img loading="lazy" src={iconUrl(belt.className)} alt="" className="size-6 shrink-0" />
             <span className="truncate">
                 {belt.count > 1 && <b className="font-mono font-medium">{belt.count} × </b>}
                 {belt.name}
@@ -47,7 +47,7 @@ function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; in
     const cells = (
         <>
             <span className={cn('col-span-2 flex min-w-0 items-center gap-2.5 xl:col-span-1', indent && 'pl-9')}>
-                {!indent && item && <img src={iconUrl(item.class_name)} alt="" className="size-7 shrink-0" />}
+                {!indent && item && <img loading="lazy" src={iconUrl(item.class_name)} alt="" className="size-7 shrink-0" />}
                 <span className="min-w-0 leading-tight">
                     <b className={cn('block truncate', indent ? 'text-sm font-medium' : 'font-semibold')}>{indent ? recipe?.name : item?.name}</b>
                     {!indent && (
@@ -57,7 +57,7 @@ function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; in
                     )}
                     {!grouped && byproduct && (
                         <span className="text-muted-foreground flex items-center gap-1 text-[0.8rem]">
-                            + <img src={iconUrl(byproduct.class_name)} alt="" className="size-4" />
+                            + <img loading="lazy" src={iconUrl(byproduct.class_name)} alt="" className="size-4" />
                             {fmt(first.result.byproduct?.rate ?? 0)}/min {byproduct.name}
                         </span>
                     )}
@@ -68,7 +68,7 @@ function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; in
             </span>
             <Num className="xl:text-right" value={fmt(rate)} unit="/min" />
             <span className="flex min-w-0 items-center gap-1.5 text-sm">
-                {building && <img src={buildingIconUrl(building.class_name)} alt="" className="size-6 shrink-0" />}
+                {building && <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-6 shrink-0" />}
                 <span className="leading-tight">
                     <b className="font-mono font-medium">{fmt(machines)}</b> × {building?.name}
                     {!Number.isInteger(Number(machines.toFixed(6))) && (

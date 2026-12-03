@@ -38,7 +38,7 @@ const series = (index: number) => `var(--series-${(index % 4) + 1})`;
 function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
     const item = game.item.get(itemId);
 
-    return item ? <img src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+    return item ? <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
 }
 
 function PowerPanel({
@@ -92,7 +92,7 @@ function PowerPanel({
 
                     return building ? (
                         <div key={plant.id} className="flex items-center gap-2.5 border-t pt-3 text-sm">
-                            <img src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
+                            <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
                             <span className="flex-1">
                                 {plant.count} × {building.name}
                             </span>

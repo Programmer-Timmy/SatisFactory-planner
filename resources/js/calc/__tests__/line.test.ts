@@ -76,4 +76,14 @@ describe('calculateLine', () => {
 
         expect(result.power).toBeCloseTo(60);
     });
+
+    it('reports where every item comes from and goes to', () => {
+        const result = calculateLine(line([step(3, 20), step(4, 20)]), data);
+
+        expect(result.flows).toContainEqual({ from: null, to: 0, itemId: OIL, rate: 30 });
+        expect(result.flows).toContainEqual({ from: 0, to: 1, itemId: RESIDUE, rate: 10 });
+        expect(result.flows).toContainEqual({ from: null, to: 1, itemId: RESIDUE, rate: 20 });
+        expect(result.flows).toContainEqual({ from: 0, to: null, itemId: PLASTIC, rate: 20 });
+        expect(result.flows).toContainEqual({ from: 1, to: null, itemId: FUEL, rate: 20 });
+    });
 });

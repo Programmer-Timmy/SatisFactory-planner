@@ -73,8 +73,16 @@ export interface StepResult {
     byproduct: { itemId: number; rate: number; used: number; left: number } | null;
 }
 
+export interface Flow {
+    from: number | null;
+    to: number | null;
+    itemId: number;
+    rate: number;
+}
+
 export interface LineResult {
     steps: StepResult[];
+    flows: Flow[];
     imports: ItemRate[];
     exports: ItemRate[];
     power: number;

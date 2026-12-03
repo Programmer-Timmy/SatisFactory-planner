@@ -48,7 +48,7 @@ export function LinePowerDialog({
                     {stepRows.map((row) => (
                         <div key={row.key} className="flex items-center justify-between gap-3 py-0.5 text-sm">
                             <span className="flex min-w-0 items-center gap-2">
-                                <img src={buildingIconUrl(row.buildingClass)} alt="" className="size-7 shrink-0" />
+                                <img loading="lazy" src={buildingIconUrl(row.buildingClass)} alt="" className="size-7 shrink-0" />
                                 <span className="truncate">
                                     {row.name}{' '}
                                     <span className="text-muted-foreground">
@@ -62,7 +62,12 @@ export function LinePowerDialog({
                 </div>
                 {rows.map((row) => (
                     <div key={row.uid} className="flex flex-wrap items-center gap-2">
-                        <img src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')} alt="" className="size-8 shrink-0" />
+                        <img
+                            loading="lazy"
+                            src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')}
+                            alt=""
+                            className="size-8 shrink-0"
+                        />
                         <select
                             className="bg-card h-9 min-w-44 flex-1 rounded-sm border px-2 text-sm"
                             aria-label="Building"
@@ -79,6 +84,7 @@ export function LinePowerDialog({
                             <NumberField
                                 value={row.count}
                                 onChange={(count) => update(row.uid, { count: Math.floor(count) })}
+                                min={1}
                                 suffix="×"
                                 label="Count"
                             />
@@ -86,7 +92,9 @@ export function LinePowerDialog({
                         <div className="w-32">
                             <NumberField
                                 value={row.clock_speed}
-                                onChange={(clock_speed) => update(row.uid, { clock_speed: Math.min(Math.max(clock_speed, 1), 250) })}
+                                onChange={(clock_speed) => update(row.uid, { clock_speed })}
+                                min={1}
+                                max={250}
                                 suffix="% clock"
                                 label="Clock speed"
                             />

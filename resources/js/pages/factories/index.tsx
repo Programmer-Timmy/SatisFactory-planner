@@ -60,6 +60,7 @@ function FactoryCard({ factory, game }: { factory: FactorySummary; game: GameLoo
                         {game &&
                             outputs.map((itemId) => (
                                 <img
+                                    loading="lazy"
                                     key={itemId}
                                     src={iconUrl(game.item.get(itemId)!.class_name)}
                                     alt={game.item.get(itemId)!.name}

@@ -7,7 +7,7 @@ export function ItemChip({ game, itemId, rate }: { game: GameLookup; itemId: num
 
     return (
         <span className="inline-flex items-center gap-1.5">
-            <img src={iconUrl(item.class_name)} alt="" className="size-5" />
+            <img loading="lazy" src={iconUrl(item.class_name)} alt="" className="size-5" />
             <span>{item.name}</span>
             {rate !== undefined && <span className="text-muted-foreground font-mono">{fmt(rate)}/min</span>}
         </span>

@@ -27,7 +27,12 @@ export function PowerPlantsEditor({
         <div className="space-y-2">
             {rows.map((row, index) => (
                 <div key={row.id ?? `new-${index}`} className="flex flex-wrap items-center gap-2">
-                    <img src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')} alt="" className="size-8 shrink-0" />
+                    <img
+                        loading="lazy"
+                        src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')}
+                        alt=""
+                        className="size-8 shrink-0"
+                    />
                     <select
                         disabled={!canEdit}
                         className="bg-background h-9 min-w-48 rounded-md border px-2"
@@ -46,7 +51,7 @@ export function PowerPlantsEditor({
                         type="number"
                         min={1}
                         value={row.count}
-                        onChange={(event) => update(index, { count: Number(event.target.value) })}
+                        onChange={(event) => update(index, { count: Math.max(1, Math.floor(Number(event.target.value))) })}
                     />
                     <span className="text-muted-foreground text-sm">x</span>
                     <Input
@@ -57,7 +62,7 @@ export function PowerPlantsEditor({
                         max={250}
                         step="any"
                         value={row.clock_speed}
-                        onChange={(event) => update(index, { clock_speed: Number(event.target.value) })}
+                        onChange={(event) => update(index, { clock_speed: Math.min(Math.max(Number(event.target.value), 1), 250) })}
                     />
                     <span className="text-muted-foreground text-sm">% clock</span>
                     {canEdit && (

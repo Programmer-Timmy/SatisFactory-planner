@@ -1,4 +1,4 @@
-import type { BuildPlan, GameData, GameRecipe, ItemRate, Line, LineResult, Step, StepResult } from './types';
+import type { BuildPlan, Flow, GameData, GameRecipe, ItemRate, Line, LineResult, Step, StepResult } from './types';
 
 export const POWER_EXPONENT = 1.321928;
 export const SOMERSLOOP_POWER_MULTIPLIER = 4;
@@ -40,6 +40,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
     const mainUsed = steps.map(() => 0);
     const byproductUsed = steps.map(() => 0);
     const missing = new Map<number, number>();
+    const flows: Flow[] = [];
 
     const needs = steps.map(({ step, recipe }) => {
         if (!recipe || !recipe.products[0] || recipe.products[0].rate <= 0) {
@@ -50,7 +51,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         return recipe.ingredients.map((ingredient) => ({ itemId: ingredient.item_id, rate: ingredient.rate * scale }));
     });
 
-    needs.forEach((stepNeeds) => {
+    needs.forEach((stepNeeds, consumer) => {
         for (const need of stepNeeds) {
             let remaining = need.rate;
 
@@ -60,6 +61,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
                 mainLeft[j] -= take;
                 mainUsed[j] += take;
                 remaining -= take;
+                if (take > EPSILON) flows.push({ from: j, to: consumer, itemId: need.itemId, rate: take });
             }
             for (let j = 0; j < steps.length && remaining > EPSILON; j++) {
                 if (steps[j].recipe?.products[1]?.item_id !== need.itemId) continue;
@@ -67,9 +69,11 @@ export function calculateLine(line: Line, data: GameData): LineResult {
                 byproductLeft[j] -= take;
                 byproductUsed[j] += take;
                 remaining -= take;
+                if (take > EPSILON) flows.push({ from: j, to: consumer, itemId: need.itemId, rate: take });
             }
             if (remaining > EPSILON) {
                 missing.set(need.itemId, (missing.get(need.itemId) ?? 0) + remaining);
+                flows.push({ from: null, to: consumer, itemId: need.itemId, rate: remaining });
             }
         }
     });
@@ -101,9 +105,13 @@ export function calculateLine(line: Line, data: GameData): LineResult {
     const exports = new Map<number, number>();
     results.forEach((result, index) => {
         const main = steps[index].recipe?.products[0];
-        if (main && result.left > 0) exports.set(main.item_id, (exports.get(main.item_id) ?? 0) + result.left);
+        if (main && result.left > 0) {
+            exports.set(main.item_id, (exports.get(main.item_id) ?? 0) + result.left);
+            flows.push({ from: index, to: null, itemId: main.item_id, rate: result.left });
+        }
         if (result.byproduct && result.byproduct.left > 0) {
             exports.set(result.byproduct.itemId, (exports.get(result.byproduct.itemId) ?? 0) + result.byproduct.left);
+            flows.push({ from: index, to: null, itemId: result.byproduct.itemId, rate: result.byproduct.left });
         }
     });
 
@@ -117,6 +125,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
 
     return {
         steps: results,
+        flows,
         imports: toList(missing),
         exports: toList(exports),
         power: results.reduce((sum, result) => sum + result.power, 0) + extra,

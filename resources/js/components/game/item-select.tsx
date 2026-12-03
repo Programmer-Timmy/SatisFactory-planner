@@ -25,7 +25,7 @@ export function ItemSelect({ game, onSelect, children }: { game: GameLookup; onS
                                 }}
                                 className="gap-2.5 rounded-sm"
                             >
-                                <img src={iconUrl(item.class_name)} alt="" className="size-6" />
+                                <img loading="lazy" src={iconUrl(item.class_name)} alt="" className="size-6" />
                                 {item.name}
                             </CommandItem>
                         ))}

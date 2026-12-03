@@ -53,7 +53,7 @@ const withoutId = <T extends { id?: number }>(row: T) => omit(row, 'id');
 function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
     const item = game.item.get(itemId);
 
-    return item ? <img src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+    return item ? <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
 }
 
 function StepCard({
@@ -189,7 +189,7 @@ function StepCard({
                             </Field>
                             <Field label={fluid ? 'Output pipe' : 'Output belt'}>
                                 <span className="flex items-center gap-2">
-                                    <img src={iconUrl(belt.className)} alt="" className="size-7" />
+                                    <img loading="lazy" src={iconUrl(belt.className)} alt="" className="size-7" />
                                     <span className="text-sm leading-tight">
                                         <b className="font-semibold">
                                             {belt.count > 1 ? `${belt.count} × ` : ''}
@@ -205,7 +205,7 @@ function StepCard({
                     <div className="bg-muted flex flex-col justify-between gap-2.5 rounded-sm border p-3">
                         <Label>Machines</Label>
                         <div className="flex items-center gap-2.5">
-                            {building && <img src={buildingIconUrl(building.class_name)} alt="" className="size-11 shrink-0" />}
+                            {building && <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-11 shrink-0" />}
                             <span className="min-w-0 leading-tight">
                                 <span className="block">
                                     <b className="font-mono text-xl font-medium">{count}</b> <span className="text-sm">× {building?.name}</span>
@@ -216,7 +216,9 @@ function StepCard({
                         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
                             <NumberField
                                 value={Number(step.clock_speed)}
-                                onChange={(clock_speed) => onChange({ clock_speed: Math.min(Math.max(clock_speed, 1), 250) })}
+                                onChange={(clock_speed) => onChange({ clock_speed })}
+                                min={1}
+                                max={250}
                                 suffix="% clock"
                                 label="Clock speed"
                             />
