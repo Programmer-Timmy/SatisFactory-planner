@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Check, ChevronDown, LayoutGrid, List, Moon, MoreHorizontal, Plus, Sun, Trash2 } from "lucide-react"
+import { Check, ChevronDown, LayoutGrid, List, Moon, MoreHorizontal, Plus, Sun, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -422,15 +422,16 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-function StepCard({ step, index, tracking }: { step: Step; index: number; tracking: boolean }) {
+function StepCard({ step, index, tracking, goal }: { step: Step; index: number; tracking: boolean; goal: boolean }) {
   const [collapsed, setCollapsed] = useState(false)
   return (
-    <Panel className={cn(index === 0 && "border-primary/50")}>
+    <Panel>
       <div className="flex items-center gap-2 px-3.5 py-2.5">
         <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand step" : "Collapse step"} onClick={() => setCollapsed(!collapsed)}>
           <ChevronDown className={cn("transition-transform", !collapsed && "rotate-180")} />
         </Button>
         <div className="min-w-0 flex-1"><RecipeSelect step={step} /></div>
+        {goal && <Badge variant="outline" className="shrink-0 rounded-full border-primary/50 bg-primary/10 text-ink">Goal</Badge>}
         <div className="w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
         {tracking && (
           <span className="flex shrink-0 items-center gap-3 rounded-sm border bg-muted px-2.5 py-1.5 text-sm">
@@ -616,7 +617,7 @@ function DiagramButton() {
 
 type LineData = {
   title: string
-  goal: [string, string, number]
+  goals: [string, string, number][]
   tracked: string
   power: string
   steps: Step[]
@@ -646,10 +647,17 @@ function LineView({ line }: { line: LineData }) {
         </div>
       </div>
 
-      <Panel className="mb-4 flex-row flex-wrap items-center gap-3 px-3.5 py-2.5">
-        <Label>Goal</Label>
-        <span className="flex items-center gap-2 font-semibold"><img src={icon(line.goal[0])} alt="" className="size-7" />{line.goal[1]}</span>
-        <div className="w-[130px]"><NumberField id="goal" value={line.goal[2]} suffix="/min" label="Goal per minute" /></div>
+      <Panel className="mb-4 flex-row flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-2.5">
+        <Label>{line.goals.length > 1 ? "Goals" : "Goal"}</Label>
+        {line.goals.map(([ic, name, rate], i) => (
+          <span key={ic} className="flex items-center gap-2">
+            <img src={icon(ic)} alt="" className="size-7" />
+            <span className="font-semibold">{name}</span>
+            <div className="w-[124px]"><NumberField id={`goal-${i}`} value={rate} suffix="/min" label={`Goal for ${name} per minute`} /></div>
+            {line.goals.length > 1 && <Button variant="ghost" size="icon-sm" aria-label={`Remove goal ${name}`}><X /></Button>}
+          </span>
+        ))}
+        <Button variant="ghost" size="sm" className="text-muted-foreground"><Plus />Add goal</Button>
         <span className="flex-1" />
         <Button variant="outline">Fill in the full chain</Button>
       </Panel>
@@ -670,7 +678,7 @@ function LineView({ line }: { line: LineData }) {
               <Button variant="ghost" size="sm">Collapse all</Button>
             </div>
           </div>
-          {compact && line.compact ? line.compact : line.steps.map((s, i) => <StepCard key={i} step={s} index={i} tracking={tracking} />)}
+          {compact && line.compact ? line.compact : line.steps.map((s, i) => <StepCard key={i} step={s} index={i} tracking={tracking} goal={s.left > 0 && line.goals.some(([, name]) => name === s.name)} />)}
           <Button variant="outline" className="h-11 w-full border-dashed text-muted-foreground hover:border-primary hover:text-ink"><Plus />Add step</Button>
           <Panel className="flex-row flex-wrap gap-x-7 gap-y-2 bg-muted px-3.5 py-3">
             {line.totals.map(([k, v]) => (
@@ -687,7 +695,7 @@ function LineView({ line }: { line: LineData }) {
 
 const smallLine: LineData = {
   title: "Reinforced Iron Plates",
-  goal: ["ironplatereinforced", "Reinforced Iron Plate", 12],
+  goals: [["ironplatereinforced", "Reinforced Iron Plate", 12]],
   tracked: "2/4",
   power: "70.2 MW",
   steps,
@@ -900,7 +908,7 @@ function BigLineView() {
   const power = bigSteps.reduce((sum, st) => sum + st.power, 0)
   const line: LineData = {
     title: "Rocket Fuel",
-    goal: ["rocketfuel", "Rocket Fuel", 3630],
+    goals: [["rocketfuel", "Rocket Fuel", 3630], ["plastic", "Plastic", 2713.6], ["rubber", "Rubber", 1122.8], ["ironingot", "Iron Ingot", 1261.1], ["circuitboard", "Circuit Board", 112.5]],
     tracked: "18/18",
     power: `${fmt(power / 1000)} GW`,
     steps: bigSteps,

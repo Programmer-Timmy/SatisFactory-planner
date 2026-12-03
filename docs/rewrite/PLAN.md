@@ -67,7 +67,8 @@ User data:
 | `users` | Laravel default + `google_id`, `is_admin`, `wants_updates` | `users` (the mixed `verified` column becomes `email_verified_at`) |
 | `factories` | `id`, `owner_id`, `name`, `image_path`, timestamps | `game_saves` without `total_power_production` |
 | `factory_members` | `factory_id`, `user_id`, `role`, `invited_by`, `accepted_at`, `hidden_at`, `last_visited_at`, `layout` | `users_has_game_saves` |
-| `production_lines` | `id`, `factory_id`, `name`, `is_active`, `goal_item_id`, `goal_rate`, `position`, timestamps | `production_lines` without `power_consumbtion` |
+| `production_lines` | `id`, `factory_id`, `name`, `is_active`, `position`, timestamps | `production_lines` without `power_consumbtion` |
+| `line_goals` | `production_line_id`, `item_id`, `rate`, `position` | new: a line can have several goals |
 | `production_steps` | `id`, `production_line_id`, `recipe_id`, `rate`, `clock_speed`, `use_somersloop`, `is_built`, `is_tested`, `position` | `production` + `production_settings` + `checklist` |
 | `line_imports` | `importing_line_id`, `exporting_line_id`, `item_id`, `rate` | `production_line_import_sources` without `assigned_amount` |
 | `line_extra_power` | `production_line_id`, `building_id`, `count`, `clock_speed` | the hand-added rows in `power` (`user = 1`) |
@@ -183,7 +184,7 @@ Each phase ends with something that runs on a staging subdomain.
 
 These came out of the usage review. They are cheap to add once the new editor exists.
 
-- A goal per line ("12 Reinforced Iron Plate per minute") and a "Fill in the full chain" button that keeps adding the default recipe for every input until only raw resources are left.
+- One or more goals per line ("12 Reinforced Iron Plate per minute") and a "Fill in the full chain" button that keeps adding the default recipe for every input until only raw resources are left.
 - Public pages (home, links, changelog) indexable by search engines, with a sitemap.
 - Try the planner without an account, and save it to an account later.
 
