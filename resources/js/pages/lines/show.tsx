@@ -1,4 +1,4 @@
-import { calculateLine, machinePower, type GameData, type LineResult } from '@/calc';
+import { calculateLine, type GameData, type LineResult } from '@/calc';
 import { ItemSelect } from '@/components/game/item-select';
 import { LineDiagram } from '@/components/game/line-diagram';
 import { LinePowerDialog } from '@/components/game/line-power-dialog';
@@ -298,6 +298,13 @@ export default function Show({ factory, line, otherLines }: Props) {
     }, [contentKey]);
 
     useEffect(() => {
+        if (state !== 'dirty') return;
+        const timer = setTimeout(save, 2500);
+
+        return () => clearTimeout(timer);
+    }, [state, contentKey, save]);
+
+    useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
                 event.preventDefault();
@@ -357,9 +364,6 @@ export default function Show({ factory, line, otherLines }: Props) {
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
     const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
-    const extraPowerTotal = game
-        ? extraPower.reduce((sum, row) => sum + row.count * machinePower(game.building.get(row.building_id)?.power_used ?? 0, row.clock_speed), 0)
-        : 0;
     const builtCount = steps.filter((step) => step.is_built).length;
 
     return (
@@ -418,7 +422,22 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         <span className="hidden sm:inline">Diagram</span>
                                     </Button>
                                 </LineDiagram>
-                                <LinePowerDialog game={game} stepsPower={result.power - extraPowerTotal} rows={extraPower} onChange={setExtraPower}>
+                                <LinePowerDialog
+                                    game={game}
+                                    stepRows={steps.map((step, i) => {
+                                        const recipe = game.recipe.get(step.recipe_id);
+
+                                        return {
+                                            key: step.uid,
+                                            name: recipe?.name ?? '',
+                                            building: (recipe && game.building.get(recipe.building_id)?.name) ?? '',
+                                            count: result.steps[i].build.full + (result.steps[i].build.partialClock !== null ? 1 : 0),
+                                            power: result.steps[i].power,
+                                        };
+                                    })}
+                                    rows={extraPower}
+                                    onChange={setExtraPower}
+                                >
                                     <Button variant="outline" aria-label="Power" className="flex-1 sm:flex-none">
                                         <Zap />
                                         <span className="font-mono">{fmt(result.power)} MW</span>

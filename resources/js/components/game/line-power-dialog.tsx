@@ -12,13 +12,13 @@ type Row = ExtraPowerRow & { uid: string };
 
 export function LinePowerDialog({
     game,
-    stepsPower,
+    stepRows,
     rows,
     onChange,
     children,
 }: {
     game: GameLookup;
-    stepsPower: number;
+    stepRows: { key: string; name: string; building: string; count: number; power: number }[];
     rows: Row[];
     onChange: (rows: Row[]) => void;
     children: ReactNode;
@@ -26,6 +26,7 @@ export function LinePowerDialog({
     const consumers = game.data.buildings.filter((building) => building.power_used > 0);
     const rowPower = (row: Row) => row.count * machinePower(game.building.get(row.building_id)?.power_used ?? 0, row.clock_speed);
     const update = (uid: string, patch: Partial<Row>) => onChange(rows.map((row) => (row.uid === uid ? { ...row, ...patch } : row)));
+    const stepsPower = stepRows.reduce((sum, row) => sum + row.power, 0);
     const total = stepsPower + rows.reduce((sum, row) => sum + rowPower(row), 0);
 
     return (
@@ -38,9 +39,23 @@ export function LinePowerDialog({
                         Production steps are counted automatically. Add other machines of this line here, like storage or a train station.
                     </DialogDescription>
                 </DialogHeader>
-                <div className="flex justify-between border-b pb-2 text-sm">
-                    <span>Production steps</span>
-                    <span className="font-mono">{fmt(stepsPower)} MW</span>
+                <div className="max-h-60 overflow-auto border-b pb-2">
+                    <div className="text-muted-foreground mb-1 flex justify-between text-xs tracking-wider uppercase">
+                        <span>Production steps</span>
+                        <span className="font-mono">{fmt(stepsPower)} MW</span>
+                    </div>
+                    {stepRows.length === 0 && <p className="text-muted-foreground text-sm">No production steps yet.</p>}
+                    {stepRows.map((row) => (
+                        <div key={row.key} className="flex items-center justify-between gap-3 py-0.5 text-sm">
+                            <span className="min-w-0 truncate">
+                                {row.name}{' '}
+                                <span className="text-muted-foreground">
+                                    · {row.count} × {row.building}
+                                </span>
+                            </span>
+                            <span className="font-mono whitespace-nowrap">{fmt(row.power)} MW</span>
+                        </div>
+                    ))}
                 </div>
                 {rows.map((row) => (
                     <div key={row.uid} className="flex flex-wrap items-center gap-2">
