@@ -22,7 +22,23 @@ import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
-import { Check, ChevronDown, LayoutGrid, Link2, List, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
+import {
+    ArrowDownToLine,
+    ArrowUpFromLine,
+    Check,
+    ChevronDown,
+    LayoutGrid,
+    Link2,
+    List,
+    Loader2,
+    MoreHorizontal,
+    Network,
+    Plus,
+    Trash2,
+    Wand2,
+    X,
+    Zap,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
@@ -616,6 +632,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <span className="flex flex-wrap gap-1.5 text-xs">
                                                             {rows.map((row) => (
                                                                 <Badge key={row.exporting_line_id} variant="secondary">
+                                                                    <ArrowDownToLine />
                                                                     {otherLines.find((other) => other.id === row.exporting_line_id)?.name}:{' '}
                                                                     {fmt(Number(row.rate))}
                                                                     /min
@@ -654,6 +671,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <span className="flex flex-wrap gap-1.5 text-xs">
                                                             {takers.map((taker) => (
                                                                 <Badge key={taker.id} variant="secondary">
+                                                                    <ArrowUpFromLine />
                                                                     {taker.name}: {fmt(taker.rate)}/min
                                                                 </Badge>
                                                             ))}
