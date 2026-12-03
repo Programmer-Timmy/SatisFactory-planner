@@ -4,6 +4,7 @@ import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import type { StepRow } from '@/types/models';
 import dagre from '@dagrejs/dagre';
 import type { Edge, MarkerType, Node } from '@xyflow/react';
+import { curveMonotoneX, line } from 'd3-shape';
 
 export const WIDTH = 220;
 export const HEIGHT = 64;
@@ -140,26 +141,23 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
     return { nodes: [...nodes.values()], edges: valid, loops: loops.length };
 }
 
-export function arrowsAlong(points: Point[], spacing = 110) {
-    const arrows: { x: number; y: number; angle: number }[] = [];
-    const length = points.slice(1).reduce((sum, point, i) => sum + Math.hypot(point.x - points[i].x, point.y - points[i].y), 0);
-    let travelled = 0;
-    let next = spacing / 2;
+export function edgePath(points: Point[], loop = false) {
+    if (!loop) {
+        const steady = points.filter((point, i) => i === 0 || point.x > points[i - 1].x);
 
-    points.slice(1).forEach((point, i) => {
-        const start = points[i];
-        const segment = Math.hypot(point.x - start.x, point.y - start.y);
-        while (segment > 0 && next <= travelled + segment && next < length - 24) {
-            const t = (next - travelled) / segment;
-            arrows.push({
-                x: start.x + (point.x - start.x) * t,
-                y: start.y + (point.y - start.y) * t,
-                angle: (Math.atan2(point.y - start.y, point.x - start.x) * 180) / Math.PI,
-            });
-            next += spacing;
-        }
-        travelled += segment;
-    });
+        return (
+            line<Point>()
+                .x((point) => point.x)
+                .y((point) => point.y)
+                .curve(curveMonotoneX)(steady) ?? ''
+        );
+    }
 
-    return arrows;
+    return points.reduce((d, point, i) => {
+        if (i === 0) return `M${point.x},${point.y}`;
+        const next = points[i + 1];
+        if (!next) return `${d} L${point.x},${point.y}`;
+
+        return `${d} Q${point.x},${point.y} ${(point.x + next.x) / 2},${(point.y + next.y) / 2}`;
+    }, '');
 }

@@ -1,7 +1,7 @@
 import type { LineResult } from '@/calc';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { GameLookup } from '@/hooks/use-game-data';
-import { arrowsAlong, buildGraph, HEIGHT, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
+import { buildGraph, edgePath, HEIGHT, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
 import { fmt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { StepRow } from '@/types/models';
@@ -20,7 +20,7 @@ import {
     type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
     return (
@@ -37,21 +37,35 @@ function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
     );
 }
 
-function FlowEdge({ id, data, markerEnd }: EdgeProps<Edge<EdgeData>>) {
-    if (!data) return null;
-    const { points, label, text, loop } = data;
-    const path = points.reduce((d, point, i) => {
-        if (i === 0) return `M${point.x},${point.y}`;
-        const next = points[i + 1];
-        if (!next) return `${d} L${point.x},${point.y}`;
+type Arrow = { x: number; y: number; angle: number };
 
-        return `${d} Q${point.x},${point.y} ${(point.x + next.x) / 2},${(point.y + next.y) / 2}`;
-    }, '');
+function FlowEdge({ id, data, markerEnd }: EdgeProps<Edge<EdgeData>>) {
+    const measure = useRef<SVGPathElement>(null);
+    const [arrows, setArrows] = useState<Arrow[]>([]);
+    const path = edgePath(data?.points ?? [], data?.loop);
+
+    useLayoutEffect(() => {
+        const element = measure.current;
+        if (!element || !path) return;
+        const length = element.getTotalLength();
+        setArrows(
+            (length > 360 ? [0.25, 0.75] : []).map((fraction) => {
+                const here = element.getPointAtLength(fraction * length);
+                const before = element.getPointAtLength(fraction * length - 1);
+                const after = element.getPointAtLength(fraction * length + 1);
+
+                return { x: here.x, y: here.y, angle: (Math.atan2(after.y - before.y, after.x - before.x) * 180) / Math.PI };
+            }),
+        );
+    }, [path]);
+
+    if (!data) return null;
 
     return (
         <>
-            <BaseEdge id={id} path={path} markerEnd={markerEnd} style={{ strokeWidth: 1.5, strokeDasharray: loop ? '6 4' : undefined }} />
-            {arrowsAlong(points).map((arrow, i) => (
+            <path ref={measure} d={path} fill="none" stroke="none" />
+            <BaseEdge id={id} path={path} markerEnd={markerEnd} style={{ strokeWidth: 1.5, strokeDasharray: data.loop ? '6 4' : undefined }} />
+            {arrows.map((arrow, i) => (
                 <path
                     key={i}
                     d="M-5,-4 L4,0 L-5,4 Z"
@@ -62,9 +76,9 @@ function FlowEdge({ id, data, markerEnd }: EdgeProps<Edge<EdgeData>>) {
             <EdgeLabelRenderer>
                 <div
                     className="bg-card text-foreground pointer-events-none absolute rounded-sm border px-1.5 py-0.5 text-[11px] whitespace-nowrap"
-                    style={{ transform: `translate(-50%, -50%) translate(${label.x}px, ${label.y}px)` }}
+                    style={{ transform: `translate(-50%, -50%) translate(${data.label.x}px, ${data.label.y}px)` }}
                 >
-                    {text}
+                    {data.text}
                 </div>
             </EdgeLabelRenderer>
         </>
