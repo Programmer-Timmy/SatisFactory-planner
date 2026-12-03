@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Check, ChevronDown, Moon, MoreHorizontal, Plus, Sun, Trash2 } from "lucide-react"
+import { Check, ChevronDown, LayoutGrid, List, Moon, MoreHorizontal, Plus, Sun, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -178,7 +178,47 @@ function Crumbs({ items }: { items: [string, string?][] }) {
   )
 }
 
+function PowerPanel() {
+  const capacity = 450
+  const running = lines.filter((l) => !("off" in l) && l.power > 0)
+  const used = running.reduce((sum, l) => sum + l.power, 0)
+  const free = capacity - used
+  return (
+    <Panel>
+      <PanelHeader title="Power" action={<Num value={used.toFixed(1)} unit={` / ${capacity} MW`} />} />
+      <div className="grid gap-3 p-3.5">
+        <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line: ${running.map((l) => `${l.name} ${l.power} MW`).join(", ")}. ${free.toFixed(1)} MW free.`}>
+          {running.map((l, i) => (
+            <div key={l.name} title={`${l.name}: ${l.power.toFixed(1)} MW`} className="rounded-[4px]" style={{ width: `${(l.power / capacity) * 100}%`, background: `var(--series-${i + 1})` }} />
+          ))}
+          <div title={`Free: ${free.toFixed(1)} MW`} className="flex-1 rounded-[4px] bg-muted" />
+        </div>
+        <ul className="grid gap-1.5 text-sm">
+          {running.map((l, i) => (
+            <li key={l.name} className="flex items-center gap-2">
+              <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: `var(--series-${i + 1})` }} />
+              <span className="min-w-0 flex-1 truncate">{l.name}</span>
+              <Num value={l.power.toFixed(1)} unit="MW" />
+            </li>
+          ))}
+          <li className="flex items-center gap-2 text-muted-foreground">
+            <span className="size-2.5 shrink-0 rounded-[2px] border bg-muted" />
+            <span className="flex-1">Free</span>
+            <Num value={free.toFixed(1)} unit="MW" />
+          </li>
+        </ul>
+        <div className="flex items-center gap-2.5 border-t pt-3 text-sm">
+          <img src={icon("generatorcoal")} alt="" className="size-7" />
+          <span className="flex-1">6 × Coal Generator</span>
+          <Num value={capacity} unit="MW" />
+        </div>
+      </div>
+    </Panel>
+  )
+}
+
 function FactoryView() {
+  const [layout, setLayout] = useState<"table" | "cards">("table")
   return (
     <section>
       <Crumbs items={[["Factories", "#factories"], ["Northern Forest base"]]} />
@@ -194,29 +234,44 @@ function FactoryView() {
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-4">
-        <Panel className="gap-2 p-3.5">
-          <Label>Power used</Label>
-          <Num className="text-2xl" value="178.2" unit=" / 450 MW" />
-          <Meter value={39.6} />
-        </Panel>
-        <Panel className="gap-2 p-3.5">
-          <Label>Power plants</Label>
-          <div className="flex items-center gap-2.5">
-            <img src={icon("generatorcoal")} alt="" className="size-9" />
-            <Num className="text-2xl" value="6" unit=" × Coal Generator" />
-          </div>
-        </Panel>
-        <Panel className="gap-2 p-3.5">
-          <Label>Built in game</Label>
-          <Num className="text-2xl" value="72" unit=" % of all steps" />
-          <Meter value={72} tone="primary" />
-        </Panel>
-      </div>
-
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Panel>
-          <PanelHeader title="Production lines" action={<span className="text-muted-foreground">5 lines</span>} />
+          <PanelHeader title="Production lines" action={
+            <div className="flex items-center gap-1">
+              <Button variant={layout === "table" ? "secondary" : "ghost"} size="icon-sm" aria-label="Show as table" aria-pressed={layout === "table"} onClick={() => setLayout("table")}><List /></Button>
+              <Button variant={layout === "cards" ? "secondary" : "ghost"} size="icon-sm" aria-label="Show as cards" aria-pressed={layout === "cards"} onClick={() => setLayout("cards")}><LayoutGrid /></Button>
+            </div>
+          } />
+          {layout === "cards" ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3 p-3.5">
+              {lines.map((l) => (
+                <a key={l.name} href="#line" className="group">
+                  <div className={cn("grid h-full gap-3 rounded-sm border bg-card p-3 transition-colors group-hover:border-primary", "off" in l && "text-muted-foreground")}>
+                    <div className="flex items-center gap-2 font-semibold">
+                      <span className={cn("size-2 shrink-0 rounded-full", "off" in l ? "bg-muted-foreground" : "bg-good")} />
+                      <span className="min-w-0 flex-1 truncate">{l.name}</span>
+                      {"off" in l && <Badge variant="outline" className="rounded-full">Draft</Badge>}
+                    </div>
+                    <div className="flex flex-wrap gap-2.5">
+                      {l.outs.map(([o, n]) => (
+                        <span key={o} className="inline-flex items-center gap-1">
+                          <img src={icon(o)} alt="" className={cn("size-7", "off" in l && "opacity-50")} />
+                          <Num value={n} unit="/min" />
+                        </span>
+                      ))}
+                    </div>
+                    <div className="flex items-center justify-between text-sm">
+                      <Label>Power</Label><Num value={l.power.toFixed(1)} unit="MW" />
+                    </div>
+                    <div className="grid gap-1">
+                      <div className="flex items-center justify-between text-sm"><Label>Built</Label><Num value={`${l.built}%`} /></div>
+                      <Meter value={l.built} tone={l.built === 100 ? "good" : "primary"} />
+                    </div>
+                  </div>
+                </a>
+              ))}
+            </div>
+          ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -257,8 +312,15 @@ function FactoryView() {
               ))}
             </TableBody>
           </Table>
+          )}
         </Panel>
 
+        <div className="grid min-w-0 gap-4">
+          <PowerPanel />
+          <Panel>
+            <PanelHeader title="Built in game" action={<Num value="72%" />} />
+            <div className="p-3.5"><Meter value={72} tone="primary" /></div>
+          </Panel>
         <Panel>
           <PanelHeader title="Left over" />
           <p className="px-3.5 pt-2.5 text-sm text-muted-foreground">Output that no other line uses yet. Other lines can import it.</p>
@@ -272,6 +334,7 @@ function FactoryView() {
             ))}
           </ul>
         </Panel>
+        </div>
       </div>
     </section>
   )
@@ -299,8 +362,6 @@ const screwRecipes = [
     { icon: "rotor", name: "Rotor", detail: "20 Iron Rod + 100 Screw → 4 · Assembler" },
   ] },
 ]
-
-const grid = "xl:grid-cols-[minmax(200px,2fr)_112px_minmax(176px,1.3fr)_92px_52px_minmax(150px,1.3fr)_34px]"
 
 function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen)
@@ -350,55 +411,67 @@ function NumberField({ id, value, suffix, label }: { id: string; value: number; 
   )
 }
 
-function StepRow({ step, index }: { step: Step; index: number }) {
-  const final = index === 0
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className={cn("relative border-b", final && "bg-primary/[0.06]")}>
-      <div className={cn("grid grid-cols-2 items-center gap-x-4 gap-y-3 px-3.5 py-3 xl:gap-3", grid)}>
-        <div className="col-span-2 min-w-0 pr-11 xl:col-span-1 xl:pr-0">
-          <RecipeSelect step={step} />
-        </div>
-        <div>
-          <Label className="mb-1 block xl:hidden">Output</Label>
-          <NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Output per minute" />
-        </div>
-        <div className="flex min-w-0 items-center gap-2">
-          <img src={icon(step.buildingIcon)} alt="" className="size-7" />
-          <span className="whitespace-nowrap">
-            <b className="font-mono font-medium">{step.machines}</b> × {step.building}
-            <small className="block text-[0.8rem] text-muted-foreground">{step.hint}</small>
-          </span>
-        </div>
-        <div>
-          <Label className="mb-1 block xl:hidden">Clock</Label>
-          <NumberField id={`clock-${index}`} value={100} suffix="%" label="Clock speed" />
-        </div>
-        <div>
-          <Label className="mb-1 block xl:hidden">Sloop</Label>
-          <Switch aria-label="Use Somersloop" className="data-[state=checked]:bg-secondary" />
-        </div>
-        <div className="col-span-2 grid gap-0.5 text-sm xl:col-span-1">
-          <div className={cn("flex justify-between gap-2", step.used === 0 && "[&_.font-mono]:text-muted-foreground")}>
-            <span>Used here</span><Num value={step.used} unit="/min" />
-          </div>
-          <div className={cn("flex justify-between gap-2 font-semibold", step.left > 0 ? "[&_.font-mono]:text-ink" : "[&_.font-mono]:text-muted-foreground")}>
-            <span>Left over</span><Num value={step.left} unit="/min" />
-          </div>
-        </div>
-        <Button variant="ghost" size="icon" aria-label="Remove step" className="absolute right-3.5 top-3 xl:static">
-          <Trash2 />
-        </Button>
-      </div>
-      <div className="-mt-1 flex flex-wrap gap-3.5 px-3.5 pb-3 text-sm text-muted-foreground xl:pl-[60px]">
-        <span>Needs</span>
-        {step.needs.map(([ic, n, name]) => (
-          <span key={ic} className="inline-flex items-center gap-1.5">
-            <img src={icon(ic)} alt="" className="size-5" />
-            <span className="font-mono">{n}</span>/min {name}
-          </span>
-        ))}
-      </div>
+    <div className="grid min-w-0 content-start gap-1">
+      <Label>{label}</Label>
+      {children}
     </div>
+  )
+}
+
+function StepCard({ step, index }: { step: Step; index: number }) {
+  const [collapsed, setCollapsed] = useState(false)
+  return (
+    <Panel className={cn(index === 0 && "border-primary/50")}>
+      <div className="flex items-end gap-2.5 p-3.5">
+        <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand step" : "Collapse step"} onClick={() => setCollapsed(!collapsed)}>
+          <ChevronDown className={cn("transition-transform", !collapsed && "rotate-180")} />
+        </Button>
+        <div className="min-w-0 flex-1"><Field label="Recipe"><RecipeSelect step={step} /></Field></div>
+        <div className="w-32 shrink-0"><Field label="Qty / min"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></Field></div>
+        <Button variant="ghost" size="icon" aria-label="Remove step"><Trash2 /></Button>
+      </div>
+
+      {collapsed ? null : (
+        <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
+          <div className="grid content-start gap-3">
+            <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3">
+              <Field label="Output">
+                <span className="flex items-center gap-2 font-semibold"><img src={icon(step.icon)} alt="" className="size-7" />{step.name}</span>
+              </Field>
+              <Field label="Local usage / min">
+                <span className={cn("font-mono", step.used === 0 && "text-muted-foreground")}>{step.used}</span>
+              </Field>
+              <Field label="Export / min">
+                <span className={cn("font-mono font-semibold", step.left > 0 ? "text-ink" : "text-muted-foreground")}>{step.left}</span>
+              </Field>
+            </div>
+            <div className="flex flex-wrap gap-3.5 text-sm text-muted-foreground">
+              <span>Needs</span>
+              {step.needs.map(([ic, n, name]) => (
+                <span key={ic} className="inline-flex items-center gap-1.5">
+                  <img src={icon(ic)} alt="" className="size-5" />
+                  <span className="font-mono">{n}</span>/min {name}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-[auto_1fr] items-start gap-3 rounded-sm border bg-muted p-3">
+            <div className="grid justify-items-center gap-1">
+              <img src={icon(step.buildingIcon)} alt={step.building} className="size-12" />
+              <b className="font-mono text-lg font-medium">{step.machines}</b>
+              <small className="text-[0.75rem] text-muted-foreground">{step.hint}</small>
+            </div>
+            <div className="grid gap-2.5">
+              <Field label="Clock %"><NumberField id={`clock-${index}`} value={100} suffix="%" label="Clock speed" /></Field>
+              <label className="flex items-center gap-2 text-sm"><Switch id={`sloop-${index}`} className="data-[state=checked]:bg-secondary" />Somersloop</label>
+            </div>
+          </div>
+        </div>
+      )}
+    </Panel>
   )
 }
 
@@ -409,7 +482,6 @@ function LineView() {
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display text-3xl font-semibold">Reinforced Iron Plates</h1>
-          <Badge variant="outline" className="rounded-full border-good/40 bg-good/10 text-good"><span className="size-2 rounded-full bg-good" />Running</Badge>
           <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Check className="size-3.5 text-good" strokeWidth={3} />All changes saved</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -453,25 +525,23 @@ function LineView() {
           <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Inputs come from the steps on the right. You never type them in.</p>
         </Panel>
 
-        <Panel>
-          <PanelHeader title="Production steps" action={<Button variant="ghost" size="sm">Collapse all</Button>} />
-          <div className={cn("hidden gap-3 border-b px-3.5 py-2 xl:grid", grid)} aria-hidden>
-            <Label>Recipe</Label><Label>Output</Label><Label>Machines</Label><Label>Clock</Label><Label>Sloop</Label><Label>Where it goes</Label><span />
+        <div className="grid min-w-0 gap-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-semibold uppercase tracking-[0.06em]">Production steps</h2>
+            <Button variant="ghost" size="sm">Collapse all</Button>
           </div>
-          {steps.map((s, i) => <StepRow key={s.name} step={s} index={i} />)}
-          <div className="p-3.5">
-            <Button variant="outline" className="h-11 w-full border-dashed text-muted-foreground hover:border-primary hover:text-ink"><Plus />Add step</Button>
-          </div>
-          <div className="flex flex-wrap gap-x-7 gap-y-2 border-t bg-muted px-3.5 py-3">
-            {[["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Left over", "12 /min"]].map(([k, v]) => (
+          {steps.map((s, i) => <StepCard key={s.name} step={s} index={i} />)}
+          <Button variant="outline" className="h-11 w-full border-dashed text-muted-foreground hover:border-primary hover:text-ink"><Plus />Add step</Button>
+          <Panel className="flex-row flex-wrap gap-x-7 gap-y-2 bg-muted px-3.5 py-3">
+            {[["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Export", "12 /min"]].map(([k, v]) => (
               <div key={k} className="grid gap-0.5"><Label>{k}</Label><b className="font-mono font-medium">{v}</b></div>
             ))}
-          </div>
-        </Panel>
+          </Panel>
+        </div>
       </div>
 
       <p className="mt-7 max-w-[75ch] rounded-sm border border-dashed px-3.5 py-3 text-sm text-muted-foreground">
-        Mockup with example data, built with shadcn/ui components. Everything under "Inputs", "Machines", "Used here", "Left over" and the summary is calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.
+        Mockup with example data, built with shadcn/ui components. Inputs, machines, local usage, export and the summary are calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.
       </p>
     </section>
   )

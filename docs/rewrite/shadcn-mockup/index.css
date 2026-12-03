@@ -77,6 +77,10 @@
   --warn-bg: #fbf1dc;
   --ink: #b3531a;
   --good: #2f8a4f;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
   --hazard: #ffb11f;
   --chart-1: #ff8a47;
   --chart-2: #5f668c;
@@ -116,6 +120,10 @@
   --warn-bg: #2f2a1e;
   --ink: #ffa46d;
   --good: #5cc283;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
   --hazard: #ffb11f;
   --chart-1: #ff8a47;
   --chart-2: #7a82ad;
