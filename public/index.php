@@ -1,154 +1,17 @@
 <?php
-ob_start();
 
-$continue = true;
+use Illuminate\Http\Request;
 
-// Include necessary files
-require_once __DIR__ . '/../private/autoload.php';
-require_once __DIR__ . '/../private/config/settings.php';
-require_once __DIR__ . '/../private/routes.php';
+define('LARAVEL_START', microtime(true));
 
-// Start a session
-session_start();
-// Global variables
-global $site;
-global $allowedIPs;
-
-// check if ip is blocked
-if (AuthControler::isIPBlocked($_SERVER['REMOTE_ADDR'])) {
-    include __DIR__ . '/../private/views/errors/block.php';
-    exit();
+// Determine if the application is in maintenance mode...
+if (file_exists($maintenance = __DIR__.'/../storage/framework/maintenance.php')) {
+    require $maintenance;
 }
 
+// Register the Composer autoloader...
+require __DIR__.'/../vendor/autoload.php';
 
-// handle maintenance mode
-if ($site['maintenance'] && !in_array($_SERVER['REMOTE_ADDR'], $allowedIPs) && !in_array($_SERVER['REQUEST_URI'], $site['excludeMaintenancePages'])) {
-    // Include the maintenance page
-    include __DIR__ . '/../private/views/templates/header.php';
-    include __DIR__ . '/../private/views/pages/maintenance.php';
-    exit();
-}
-
-// Determine which page to display based on the request
-$requestedPage = $_SERVER['REQUEST_URI'];
-$uri = trim(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), '/');
-
-if ($requestedPage == "/") {
-    $requestedPage = '/home';
-}
-
-// remove the get parameters from the url
-$position = strpos($requestedPage, "?");
-$require = $requestedPage;
-if ($position !== false) {
-    $newString = substr($requestedPage, 0, $position);
-    $require = $newString; // Output: "Hello "
-}
-
-// if ajax is enabled and the request is an ajax request load the ajax file
-// get the X-CSRF-Token from the headers and check if it is the same as the session token
-if ($site['ajax'] && (
-        (isset($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest') ||
-        (isset($_SERVER['HTTP_HX_REQUEST']) && $_SERVER['HTTP_HX_REQUEST'] === 'true')
-    )) {
-    // Check for CSRF token in session and headers
-    if (empty($_SESSION['csrf_token']) || empty($_SERVER['HTTP_X_CSRF_TOKEN']) || $_SESSION['csrf_token'] !== $_SERVER['HTTP_X_CSRF_TOKEN']) {
-        ErrorHandeler::add403Log($requestedPage, $_SERVER['HTTP_REFERER'] ?? null, $_SESSION['userId'] ?? null);
-        sendJsonResponse(403, 'Invalid or missing CSRF token');
-    }
-
-    // Check if the requested AJAX file exists
-    $ajaxFile = __DIR__ . "/../private/ajax$require.php";
-    if (file_exists($ajaxFile)) {
-        include $ajaxFile;
-        exit();
-    } else {
-        ErrorHandeler::add404Log($requestedPage, $_SERVER['HTTP_REFERER'] ?? null, $_SESSION['userId'] ?? null);
-        sendJsonResponse(404, 'Invalid Ajax endpoint');
-    }
-}
-
-
-// if url has api in it load the api file and exit
-if (str_contains($require, '/api')) {
-    if (file_exists(__DIR__ . "/../private/views/pages$require.php")) {
-        include __DIR__ . "/../private/views/pages$require.php";
-        exit();
-    }
-    ErrorHandeler::add404Log($requestedPage, $_SERVER['HTTP_REFERER'] ?? null, $_SESSION['userId'] ?? null);
-    ErrorHandeler::blockIPForRapid404Errors($_SERVER['REMOTE_ADDR']);
-    http_response_code(404);
-    header('Content-Type: application/json');
-    echo json_encode(['error' => ['code' => '404', 'message' => 'Invalid API endpoint', 'timestamp' => date('Y-m-d\TH:i:s\Z', time())
-        , 'requestedEndpoint' => $require], 'endpoints' => ['/api/buildings', '/api/items', '/api/recipes']]);
-    exit();
-}
-
-if ($site['admin']['enabled']) {
-    $admin = $site['admin'];
-    $pageTemplate = __DIR__ . "/../private/Views/pages$require.php";
-    $pageDirectory = __DIR__ . "/../private/Views/pages$require";
-    if (file_exists($pageTemplate) || is_dir($pageDirectory) || Router::isRoute($uri, true)) {
-        if (str_contains($require, $admin['filterInUrl']) && $require !== $site['redirect'] && !in_array($require, $admin['skipChecks'])) {
-            if (!isset($_SESSION[$admin['sessionName']])) {
-//                if already logged in show the 403 page
-                if (isset($_SESSION[$site['accounts']['sessionName']])) {
-                    ErrorHandeler::add403Log($requestedPage, $_SERVER['HTTP_REFERER'] ?? null, $_SESSION[$site['accounts']['sessionName']]);
-                    header('Location: /403');
-                    exit();
-                }
-
-                if ($site['saveUrl']) {
-                    $_SESSION['redirect'] = $requestedPage;
-                }
-                header('Location:' . $admin['redirect']);
-                exit();
-            }
-        }
-    }
-}
-
-if ($site['accounts']['enabled']) {
-    $accounts = $site['accounts'];
-
-    $pageTemplate = __DIR__ . "/../private/views/pages$require.php";
-    $pageDirectory = __DIR__ . "/../private/Views/pages$require";
-    if (file_exists($pageTemplate) || is_dir($pageDirectory) || Router::isRoute($uri, true)) {
-        if (str_contains($require, $accounts['filterInUrl']) && !str_contains($require, $site['redirect']) && !in_array(substr($require, 1), $accounts['skipChecks'])) {
-            if (!isset($_SESSION[$accounts['sessionName']])) {
-                if ($site['saveUrl']) {
-
-                    $_SESSION['redirect'] = $requestedPage;
-                }
-
-                $continue = false;
-                include __DIR__ . '/../private/views/templates/header.php';
-                include __DIR__ . '/../private/views/templates/navbar.php';
-                require_once __DIR__ . '/../private/views/pages/login/index.php';
-                include __DIR__ . '/../private/views/templates/footer.php';
-                exit();
-            }
-        }
-    }
-}
-
-if ($continue) {
-    include __DIR__ . '/../private/views/templates/header.php';
-    include __DIR__ . '/../private/views/templates/navbar.php';
-    Router::dispatch();
-}
-
-
-// functions
-/**
- * Send a JSON response with a given HTTP status code and message.
- *
- * @param int $statusCode
- * @param string $message
- */
-function sendJsonResponse(int $statusCode, string $message): void {
-    http_response_code($statusCode);
-    header('Content-Type: application/json');
-    echo json_encode(['error' => $message]);
-    exit();
-}
+// Bootstrap Laravel and handle the request...
+(require_once __DIR__.'/../bootstrap/app.php')
+    ->handleRequest(Request::capture());
