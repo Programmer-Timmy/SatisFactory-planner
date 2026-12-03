@@ -435,7 +435,7 @@ function NumberField({ id, value, suffix, label }: { id: string; value: number; 
   return (
     <div className="flex h-9 items-center rounded-sm border bg-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
       <Input id={id} defaultValue={value} inputMode="decimal" aria-label={label} className="h-full rounded-none border-0 bg-transparent px-2 text-right font-mono shadow-none focus-visible:ring-0 dark:bg-transparent" />
-      <span className="pr-2 text-[0.82rem] text-muted-foreground">{suffix}</span>
+      <span className="whitespace-nowrap pr-2 text-[0.82rem] text-muted-foreground">{suffix}</span>
     </div>
   )
 }
@@ -522,15 +522,18 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
             </div>
           </div>
 
-          <div className="grid grid-cols-[auto_1fr] content-center items-center gap-3 rounded-sm border bg-muted p-3">
-            <div className="grid justify-items-center gap-1">
-              <img src={icon(step.buildingIcon)} alt={step.building} className="size-12" />
-              <b className="font-mono text-lg font-medium">{step.machines}</b>
-              <small className="text-[0.75rem] text-muted-foreground">{step.hint}</small>
+          <div className="grid content-start gap-2.5 self-start rounded-sm border bg-muted p-3">
+            <Label>Machines</Label>
+            <div className="flex items-center gap-2.5">
+              <img src={icon(step.buildingIcon)} alt="" className="size-11 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <span className="block"><b className="font-mono text-xl font-medium">{step.machines}</b> <span className="text-sm">× {step.building}</span></span>
+                <small className="block text-[0.8rem] text-muted-foreground">{step.hint}</small>
+              </span>
             </div>
-            <div className="grid gap-2.5">
-              <Field label="Clock %"><NumberField id={`clock-${index}`} value={100} suffix="%" label="Clock speed" /></Field>
-              <label className="flex items-center gap-2 text-sm"><Switch id={`sloop-${index}`} className="data-[state=checked]:bg-secondary" />Somersloop</label>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <NumberField id={`clock-${index}`} value={100} suffix="% clock" label="Clock speed" />
+              <label className="flex items-center gap-1.5 text-sm"><Switch id={`sloop-${index}`} className="data-[state=checked]:bg-secondary" />Sloop</label>
             </div>
           </div>
         </div>
