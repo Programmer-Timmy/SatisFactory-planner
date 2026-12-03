@@ -3,6 +3,31 @@
 This plan rebuilds Satisfactory Planner as a Laravel app with a React frontend (Inertia, Tailwind and shadcn/ui).
 The visual direction is in [`mockup.html`](mockup.html). Open it in a browser from this folder so the item icons load.
 
+## Status
+
+Built on branch `feature/laravel-rewrite`. Phases 1 to 7 are done in a first version, 8 to 11 are not started.
+
+| Phase | State |
+|-------|-------|
+| 1 Starter kit, CI, theme | Done |
+| 2 Game data import, cache, `/game-data` | Done |
+| 3 Calculation engine with tests | Done |
+| 4 Accounts | Starter kit flows plus Google login. Account deletion and rate limit on registration not done. |
+| 5 Factories, members, invites, policies | Done, with tests |
+| 6 Line editor | Works with live numbers. Save is a button with an unsaved changes warning, not autosave. No hand-added power rows and no Somersloop-aware recipe picker yet. |
+| 7 Factory overview | Lines, power, plants, members. Imports between lines are chosen in the line editor. |
+| 8 to 10 Diagram, dedicated server, admin | Not started |
+| 11 Legacy import and cutover | Not started. Needs a dump of the old database. |
+
+### Decisions that differ from the plan
+
+- No `owner_id` on `factories`. The owner is a member with role `owner`, so there is one place that says who may do what.
+- PHPUnit instead of Pest and no Larastan. The sandbox this was built in could not download those packages. Both can be added with `composer require --dev`.
+- Role permissions are an assumption, because the old mapping only lives in the production database. See `App\Enums\Role`. Owner can do everything, Engineer everything but delete, Supervisor read and edit, Factory Worker read only.
+- A Somersloop quadruples the power of a machine (game data exponent 2). The old site ignored this, so power with a Somersloop is higher than before.
+- Machines are split into full machines at the chosen clock speed plus one machine at a lower clock, instead of the old "full machines at 100%" rows.
+- The old SFTP deploy workflow is removed from this branch. It uploads folders that no longer exist.
+
 ## Goals
 
 1. A codebase that is easy to change: one router, controllers instead of logic in views, migrations, tests.

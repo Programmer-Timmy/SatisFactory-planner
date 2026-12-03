@@ -1,25 +1,31 @@
-# Laravel + React Starter Kit
+# Satisfactory Planner
 
-## Introduction
+Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with friends.
 
-Our React starter kit provides a robust, modern starting point for building Laravel applications with a React frontend using [Inertia](https://inertiajs.com).
+Laravel 12, Inertia 2, React 19, TypeScript, Tailwind 4 and shadcn/ui. Design and rewrite plan: [docs/rewrite/PLAN.md](docs/rewrite/PLAN.md).
 
-Inertia allows you to build modern, single-page React applications using classic server-side routing and controllers. This lets you enjoy the frontend power of React combined with the incredible backend productivity of Laravel and lightning-fast Vite compilation.
+## Setup
 
-This React starter kit utilizes React 19, TypeScript, Tailwind, and the [shadcn/ui](https://ui.shadcn.com) component library.
+```bash
+composer install
+npm ci
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+php artisan game-data:import
+npm run build
+php artisan serve
+```
 
-## Official Documentation
+`game-data:import` reads `database/data/Docs.json` (from the game's `Docs` folder). Run it again after a game update.
 
-Documentation for all Laravel starter kits can be found on the [Laravel website](https://laravel.com/docs/starter-kits).
+## Tests
 
-## Contributing
+```bash
+php artisan test
+npm test
+npx tsc --noEmit
+```
 
-Thank you for considering contributing to our starter kit! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## License
-
-The Laravel + React starter kit is open-sourced software licensed under the MIT license.
+Google login needs `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and `GOOGLE_REDIRECT_URI` in `.env`.
