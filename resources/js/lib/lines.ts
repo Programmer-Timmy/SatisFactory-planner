@@ -1,4 +1,4 @@
-import { calculateLine, type GameData, type GameRecipe, type Line } from '@/calc';
+import { calculateLine, type GameData, type GameRecipe, type Line, type LineResult } from '@/calc';
 import type { ExtraPowerRow, GoalRow, StepRow } from '@/types/models';
 
 export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: ExtraPowerRow[] }): Line => ({
@@ -58,20 +58,19 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
         return true;
     };
 
-    goals.forEach((goal) => {
-        const produced = rows.reduce(
-            (sum, row) =>
-                sum + (data.recipes.find((recipe) => recipe.id === row.recipe_id)?.products[0]?.item_id === goal.item_id ? Number(row.rate) : 0),
-            0,
-        );
-        if (produced < goal.rate) supply(goal.item_id, goal.rate - produced);
-    });
-
+    const wanted = new Map<number, number>();
+    goals.forEach((goal) => wanted.set(goal.item_id, (wanted.get(goal.item_id) ?? 0) + Number(goal.rate)));
     const calc = () => calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data);
+    const exported = (result: LineResult, itemId: number) => result.exports.find((row) => row.itemId === itemId)?.rate ?? 0;
+
     const addMissing = () => {
         for (let pass = 0; pass < 50; pass++) {
-            const missing = calc().imports.filter((need) => !sourced.has(need.itemId));
-            if (!missing.map((need) => supply(need.itemId, need.rate)).some(Boolean)) break;
+            const result = calc();
+            const shortages = [
+                ...result.imports.filter((need) => !sourced.has(need.itemId)),
+                ...[...wanted].map(([itemId, rate]) => ({ itemId, rate: rate - exported(result, itemId) })).filter((goal) => goal.rate > 1e-6),
+            ];
+            if (!shortages.map((shortage) => supply(shortage.itemId, shortage.rate)).some(Boolean)) break;
         }
     };
 
@@ -82,13 +81,8 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
         const result = calc();
         trimmed = false;
         for (let i = steps.length; i < rows.length && !trimmed; i++) {
-            const item = data.recipes.find((recipe) => recipe.id === rows[i].recipe_id)?.products[0]?.item_id;
-            const byproductLeft = result.steps.reduce(
-                (sum, other) => sum + (other.byproduct && other.byproduct.itemId === item ? other.byproduct.left : 0),
-                0,
-            );
-            const surplus = goals.some((goal) => goal.item_id === item) ? 0 : result.steps[i].left;
-            const cut = surplus + Math.min(byproductLeft, result.steps[i].used);
+            const item = data.recipes.find((recipe) => recipe.id === rows[i].recipe_id)?.products[0]?.item_id ?? 0;
+            const cut = Math.min(exported(result, item) - (wanted.get(item) ?? 0), Number(rows[i].rate));
             const rate = round(Math.max(Number(rows[i].rate) - cut, 0));
             if (cut > 1e-6 && rate < Number(rows[i].rate)) {
                 rows[i].rate = rate;

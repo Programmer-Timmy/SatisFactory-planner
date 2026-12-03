@@ -34,41 +34,97 @@ export function RecipeSelect({
     game,
     recipeId,
     onSelect,
+    recipes,
+    heading,
     children,
 }: {
     game: GameLookup;
     recipeId?: number;
     onSelect: (id: number) => void;
+    recipes?: GameRecipe[];
+    heading?: string;
     children?: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState('');
     const current = recipeId ? game.recipe.get(recipeId) : undefined;
     const product = current?.products[0];
     const productItem = product ? game.item.get(product.item_id) : undefined;
     const building = current ? game.building.get(current.building_id) : undefined;
 
-    const searchText = (recipe: GameRecipe) =>
-        [
-            recipe.name,
-            ...recipe.products.map((line) => game.item.get(line.item_id)?.name),
-            ...recipe.ingredients.map((line) => game.item.get(line.item_id)?.name),
-        ].join(' ');
-
     const groups = useMemo(() => {
-        const all = game.data.recipes;
-        const makes = product ? all.filter((recipe) => recipe.products.some((line) => line.item_id === product.item_id)) : [];
-        const uses = product ? all.filter((recipe) => recipe.ingredients.some((line) => line.item_id === product.item_id)) : [];
-        const shown = new Set([...makes, ...uses].map((recipe) => recipe.id));
+        const all = recipes ?? game.data.recipes;
+        const q = query.trim().toLowerCase();
+
+        if (!q && recipes) return [[heading ?? 'Recipes', recipes]] as [string, GameRecipe[]][];
+
+        if (!q) {
+            const makes = product ? all.filter((recipe) => recipe.products.some((line) => line.item_id === product.item_id)) : [];
+            const uses = product ? all.filter((recipe) => recipe.ingredients.some((line) => line.item_id === product.item_id)) : [];
+            const shown = new Set([...makes, ...uses].map((recipe) => recipe.id));
+
+            return [
+                [`Makes ${productItem?.name ?? ''}`, makes],
+                [`Uses ${productItem?.name ?? ''}`, uses],
+                ['All recipes', all.filter((recipe) => !shown.has(recipe.id))],
+            ].filter(([, list]) => (list as GameRecipe[]).length > 0) as [string, GameRecipe[]][];
+        }
+
+        const words = q.split(/\s+/);
+        const rank = (text: string) => {
+            const t = text.toLowerCase();
+            if (t === q) return 0;
+            if (t.startsWith(q)) return 1;
+            if (t.split(/[\s()-]+/).some((word) => word.startsWith(q))) return 2;
+            if (t.includes(q) || words.every((word) => t.includes(word))) return 3;
+
+            return -1;
+        };
+        const taken = new Set<number>();
+        const search = (heading: string, texts: (recipe: GameRecipe) => (string | undefined)[]): [string, GameRecipe[]] => {
+            const found = all
+                .filter((recipe) => !taken.has(recipe.id))
+                .map(
+                    (recipe) =>
+                        [
+                            recipe,
+                            Math.min(
+                                ...texts(recipe)
+                                    .map((text) => rank(text ?? ''))
+                                    .map((value) => (value < 0 ? 99 : value)),
+                            ),
+                        ] as const,
+                )
+                .filter(([, score]) => score < 99)
+                .sort(
+                    (a, b) =>
+                        a[1] - b[1] ||
+                        Number(a[0].is_alternate) - Number(b[0].is_alternate) ||
+                        a[0].name.length - b[0].name.length ||
+                        a[0].name.localeCompare(b[0].name),
+                )
+                .map(([recipe]) => recipe);
+            found.forEach((recipe) => taken.add(recipe.id));
+
+            return [heading, found];
+        };
 
         return [
-            [`Makes ${productItem?.name ?? ''}`, makes],
-            [`Uses ${productItem?.name ?? ''}`, uses],
-            ['All recipes', all.filter((recipe) => !shown.has(recipe.id))],
-        ].filter(([, list]) => (list as GameRecipe[]).length > 0) as [string, GameRecipe[]][];
-    }, [game, product, productItem]);
+            search('Matching name', (recipe) => [recipe.name]),
+            search('Output product', (recipe) => recipe.products.map((line) => game.item.get(line.item_id)?.name)),
+            search('Input ingredient', (recipe) => recipe.ingredients.map((line) => game.item.get(line.item_id)?.name)),
+        ].filter(([, list]) => list.length > 0);
+    }, [game, product, productItem, query, recipes, heading]);
 
     return (
-        <Popover open={open} onOpenChange={setOpen} modal={false}>
+        <Popover
+            open={open}
+            onOpenChange={(next) => {
+                setOpen(next);
+                setQuery('');
+            }}
+            modal={false}
+        >
             <PopoverTrigger asChild>
                 {children ?? (
                     <button className="bg-card hover:border-muted-foreground flex h-9 w-full min-w-0 items-center gap-2 rounded-sm border px-2 text-left">
@@ -85,8 +141,8 @@ export function RecipeSelect({
                 )}
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[min(440px,90vw)] rounded-sm p-0" onOpenAutoFocus={(event) => event.preventDefault()}>
-                <Command>
-                    <CommandInput placeholder="Search by product, ingredient or recipe" />
+                <Command shouldFilter={false}>
+                    <CommandInput value={query} onValueChange={setQuery} placeholder="Search by recipe, output or input" />
                     <CommandList className="max-h-[360px]">
                         <CommandEmpty>No recipe found.</CommandEmpty>
                         {groups.map(([heading, list]) => (
@@ -94,10 +150,11 @@ export function RecipeSelect({
                                 {list.map((recipe) => (
                                     <CommandItem
                                         key={`${heading}-${recipe.id}`}
-                                        value={`${searchText(recipe)} ${recipe.id}`}
+                                        value={String(recipe.id)}
                                         onSelect={() => {
                                             onSelect(recipe.id);
                                             setOpen(false);
+                                            setQuery('');
                                         }}
                                         className="items-start gap-2.5 rounded-sm py-2"
                                     >

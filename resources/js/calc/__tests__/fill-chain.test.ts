@@ -65,4 +65,20 @@ describe('fillChain', () => {
         expect(rows.find((row) => row.recipe_id === 9)?.rate).toBe(50);
         expect(result.exports.map((row) => row.itemId).sort()).toEqual([PLASTIC, FUEL].sort());
     });
+
+    it('keeps a goal as leftover when another goal also consumes that item', () => {
+        const rows = fillChain(
+            data,
+            [],
+            [
+                { item_id: PLATE, rate: 20 },
+                { item_id: INGOT, rate: 30 },
+            ],
+            new Set(),
+        );
+        const exported = calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data).exports;
+
+        expect(exported.find((row) => row.itemId === PLATE)?.rate).toBeCloseTo(20);
+        expect(exported.find((row) => row.itemId === INGOT)?.rate).toBeCloseTo(30);
+    });
 });

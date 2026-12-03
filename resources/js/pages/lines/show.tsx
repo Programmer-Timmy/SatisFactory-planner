@@ -570,24 +570,16 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
                                                         <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
-                                                        <DropdownMenu>
-                                                            <DropdownMenuTrigger asChild>
-                                                                <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
-                                                                    <Plus />
-                                                                </Button>
-                                                            </DropdownMenuTrigger>
-                                                            <DropdownMenuContent align="end" className="max-h-72 overflow-auto">
-                                                                {producersOf(game.data, need.itemId).map((recipe) => (
-                                                                    <DropdownMenuItem
-                                                                        key={recipe.id}
-                                                                        onSelect={() => addProducer(recipe.id, need.itemId, need.rate)}
-                                                                    >
-                                                                        {recipe.name}
-                                                                        {recipe.is_alternate && ' (Alt)'}
-                                                                    </DropdownMenuItem>
-                                                                ))}
-                                                            </DropdownMenuContent>
-                                                        </DropdownMenu>
+                                                        <RecipeSelect
+                                                            game={game}
+                                                            recipes={producersOf(game.data, need.itemId)}
+                                                            heading={`Makes ${game.item.get(need.itemId)?.name}`}
+                                                            onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
+                                                        >
+                                                            <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
+                                                                <Plus />
+                                                            </Button>
+                                                        </RecipeSelect>
                                                     </span>
                                                     {sources.length > 0 && (
                                                         <select
