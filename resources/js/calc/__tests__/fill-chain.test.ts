@@ -1,7 +1,7 @@
 import { fillChain, toCalcLine } from '@/lib/lines';
 import { describe, expect, it } from 'vitest';
 import { calculateLine } from '../line';
-import { data, INGOT, ORE, PLATE, RESIDUE } from './fixtures';
+import { data, FUEL, INGOT, OIL, ORE, PLASTIC, PLATE, RESIDUE } from './fixtures';
 
 describe('fillChain', () => {
     it('adds every step a goal needs and stops at raw items', () => {
@@ -34,5 +34,35 @@ describe('fillChain', () => {
         const rows = fillChain(data, [], [{ item_id: PLATE, rate: 10 }], new Set());
 
         expect(calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data).imports).toEqual([{ itemId: ORE, rate: 15 }]);
+    });
+
+    it('lets a by-product cover a step instead of leaving it unused', () => {
+        const withResidueRecipe = {
+            ...data,
+            recipes: [
+                ...data.recipes,
+                {
+                    id: 9,
+                    name: 'Heavy Oil Residue',
+                    is_alternate: false,
+                    building_id: 3,
+                    ingredients: [{ item_id: OIL, rate: 30 }],
+                    products: [{ item_id: RESIDUE, rate: 40 }],
+                },
+            ],
+        };
+        const rows = fillChain(
+            withResidueRecipe,
+            [],
+            [
+                { item_id: FUEL, rate: 40 },
+                { item_id: PLASTIC, rate: 20 },
+            ],
+            new Set(),
+        );
+        const result = calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), withResidueRecipe);
+
+        expect(rows.find((row) => row.recipe_id === 9)?.rate).toBe(50);
+        expect(result.exports.map((row) => row.itemId).sort()).toEqual([PLASTIC, FUEL].sort());
     });
 });

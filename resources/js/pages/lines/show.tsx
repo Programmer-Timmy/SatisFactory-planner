@@ -431,6 +431,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             key: step.uid,
                                             name: recipe?.name ?? '',
                                             building: (recipe && game.building.get(recipe.building_id)?.name) ?? '',
+                                            buildingClass: (recipe && game.building.get(recipe.building_id)?.class_name) ?? '',
                                             count: result.steps[i].build.full + (result.steps[i].build.partialClock !== null ? 1 : 0),
                                             power: result.steps[i].power,
                                         };

@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { GameLookup } from '@/hooks/use-game-data';
+import { buildingIconUrl } from '@/lib/format';
 import type { PlantRow } from '@/types/models';
 import { router } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -26,6 +27,7 @@ export function PowerPlantsEditor({
         <div className="space-y-2">
             {rows.map((row, index) => (
                 <div key={row.id ?? `new-${index}`} className="flex flex-wrap items-center gap-2">
+                    <img src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')} alt="" className="size-8 shrink-0" />
                     <select
                         disabled={!canEdit}
                         className="bg-background h-9 min-w-48 rounded-md border px-2"

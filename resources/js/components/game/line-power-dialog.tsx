@@ -3,7 +3,7 @@ import { NumberField } from '@/components/game/number-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { GameLookup } from '@/hooks/use-game-data';
-import { fmt } from '@/lib/format';
+import { buildingIconUrl, fmt } from '@/lib/format';
 import type { ExtraPowerRow } from '@/types/models';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -18,7 +18,7 @@ export function LinePowerDialog({
     children,
 }: {
     game: GameLookup;
-    stepRows: { key: string; name: string; building: string; count: number; power: number }[];
+    stepRows: { key: string; name: string; building: string; buildingClass: string; count: number; power: number }[];
     rows: Row[];
     onChange: (rows: Row[]) => void;
     children: ReactNode;
@@ -47,10 +47,13 @@ export function LinePowerDialog({
                     {stepRows.length === 0 && <p className="text-muted-foreground text-sm">No production steps yet.</p>}
                     {stepRows.map((row) => (
                         <div key={row.key} className="flex items-center justify-between gap-3 py-0.5 text-sm">
-                            <span className="min-w-0 truncate">
-                                {row.name}{' '}
-                                <span className="text-muted-foreground">
-                                    · {row.count} × {row.building}
+                            <span className="flex min-w-0 items-center gap-2">
+                                <img src={buildingIconUrl(row.buildingClass)} alt="" className="size-7 shrink-0" />
+                                <span className="truncate">
+                                    {row.name}{' '}
+                                    <span className="text-muted-foreground">
+                                        · {row.count} × {row.building}
+                                    </span>
                                 </span>
                             </span>
                             <span className="font-mono whitespace-nowrap">{fmt(row.power)} MW</span>
@@ -59,6 +62,7 @@ export function LinePowerDialog({
                 </div>
                 {rows.map((row) => (
                     <div key={row.uid} className="flex flex-wrap items-center gap-2">
+                        <img src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')} alt="" className="size-8 shrink-0" />
                         <select
                             className="bg-card h-9 min-w-44 flex-1 rounded-sm border px-2 text-sm"
                             aria-label="Building"
