@@ -3,6 +3,7 @@ import { Check, ChevronDown, LayoutGrid, List, Moon, MoreHorizontal, Plus, Sun, 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Switch } from "@/components/ui/switch"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -342,13 +343,13 @@ function FactoryView() {
 
 /* ---------- Production line editor ---------- */
 
-type Step = { icon: string; name: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; needs: [string, number, string][] }
+type Step = { icon: string; name: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; needs: [string, number, string][] }
 
 const steps: Step[] = [
-  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
-  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, needs: [["ironingot", 108, "Iron Ingot"]] },
-  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, needs: [["ironrod", 36, "Iron Rod"]] },
-  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, needs: [["ironingot", 36, "Iron Ingot"]] },
+  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
+  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, power: 13.9, built: true, tested: true, needs: [["ironingot", 108, "Iron Ingot"]] },
+  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, power: 13.9, built: false, tested: false, needs: [["ironrod", 36, "Iron Rod"]] },
+  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, power: 8.9, built: true, tested: false, needs: [["ironingot", 36, "Iron Ingot"]] },
 ]
 
 const screwRecipes = [
@@ -447,14 +448,26 @@ function StepCard({ step, index }: { step: Step; index: number }) {
                 <span className={cn("font-mono font-semibold", step.left > 0 ? "text-ink" : "text-muted-foreground")}>{step.left}</span>
               </Field>
             </div>
-            <div className="flex flex-wrap gap-3.5 text-sm text-muted-foreground">
-              <span>Needs</span>
-              {step.needs.map(([ic, n, name]) => (
-                <span key={ic} className="inline-flex items-center gap-1.5">
-                  <img src={icon(ic)} alt="" className="size-5" />
-                  <span className="font-mono">{n}</span>/min {name}
+            <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3 border-t pt-3">
+              <Field label="Needs / min">
+                <span className="grid gap-1">
+                  {step.needs.map(([ic, n, name]) => (
+                    <span key={ic} className="inline-flex items-center gap-1.5 text-sm">
+                      <img src={icon(ic)} alt="" className="size-5" />
+                      <span className="font-mono">{n}</span> {name}
+                    </span>
+                  ))}
                 </span>
-              ))}
+              </Field>
+              <Field label="Power">
+                <Num value={step.power.toFixed(1)} unit="MW" />
+              </Field>
+              <Field label="In game">
+                <span className="grid gap-1 text-sm">
+                  <label className="flex items-center gap-2"><Checkbox id={`built-${index}`} defaultChecked={step.built} />Built</label>
+                  <label className="flex items-center gap-2"><Checkbox id={`tested-${index}`} defaultChecked={step.tested} />Tested</label>
+                </span>
+              </Field>
             </div>
           </div>
 
@@ -486,7 +499,7 @@ function LineView() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline">Diagram</Button>
-          <Button variant="outline">Checklist <span className="font-mono text-muted-foreground">2/5</span></Button>
+          <Button variant="outline">Checklist <span className="font-mono text-muted-foreground">2/4</span></Button>
           <Button variant="outline">Power <span className="font-mono text-muted-foreground">70.2 MW</span></Button>
           <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
         </div>
