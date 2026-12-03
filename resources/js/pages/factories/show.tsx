@@ -341,7 +341,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                     if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
                                     else event.target.value = factory.name;
                                 }}
-                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-24 rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
                             />
                         ) : (
                             <h1 className="font-display text-3xl font-semibold">{factory.name}</h1>
