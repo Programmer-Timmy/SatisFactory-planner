@@ -13,7 +13,7 @@ import { toCalcLine } from '@/lib/lines';
 import { cn } from '@/lib/utils';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { LayoutGrid, List, Plus } from 'lucide-react';
+import { LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface Props {
@@ -57,11 +57,24 @@ function PowerPanel({
     const running = summaries.filter((summary) => summary.line.is_active && summary.power > 0);
     const free = Math.max(capacity - used, 0);
     const scale = Math.max(capacity, used) || 1;
+    const over = used > capacity + 1e-6;
 
     return (
         <Panel>
-            <PanelHeader title="Power" action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} />} />
+            <PanelHeader
+                title="Power"
+                action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} className={over ? 'text-destructive' : undefined} />}
+            />
             <div className="grid gap-3 p-3.5">
+                {over && (
+                    <p
+                        role="alert"
+                        className="border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-sm"
+                    >
+                        <TriangleAlert className="size-4 shrink-0" />
+                        Using {fmt(used - capacity)} MW more than the power plants make.
+                    </p>
+                )}
                 <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
                     {running.map((summary, i) => (
                         <div
