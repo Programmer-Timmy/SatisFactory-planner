@@ -501,16 +501,16 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
 
 type DiagramNode = { id: string; x: number; y: number; icon: string; title: string; sub: string; kind?: "input" | "export" | "missing" }
 
-const NODE_W = 180
+const NODE_W = 168
 const NODE_H = 64
 
 const diagramNodes: DiagramNode[] = [
-  { id: "ingot", x: 0, y: 108, icon: "ironingot", title: "Iron Ingot", sub: "144/min · 24 missing", kind: "missing" },
-  { id: "plate", x: 240, y: 24, icon: "ironplate", title: "Iron Plate", sub: "3.6 × Constructor" },
-  { id: "rod", x: 240, y: 192, icon: "ironrod", title: "Iron Rod", sub: "2.4 × Constructor" },
-  { id: "screw", x: 480, y: 192, icon: "ironscrew", title: "Screw", sub: "3.6 × Constructor" },
-  { id: "rip", x: 720, y: 108, icon: "ironplatereinforced", title: "Reinforced Iron Plate", sub: "2.4 × Assembler" },
-  { id: "export", x: 960, y: 108, icon: "ironplatereinforced", title: "Export", sub: "12/min left over", kind: "export" },
+  { id: "ingot", x: 0, y: 108, icon: "ironingot", title: "Iron Ingot · 144/min", sub: "24/min missing", kind: "missing" },
+  { id: "plate", x: 268, y: 24, icon: "ironplate", title: "Iron Plate", sub: "3.6 × Constructor" },
+  { id: "rod", x: 268, y: 192, icon: "ironrod", title: "Iron Rod", sub: "2.4 × Constructor" },
+  { id: "screw", x: 536, y: 192, icon: "ironscrew", title: "Screw", sub: "3.6 × Constructor" },
+  { id: "rip", x: 804, y: 108, icon: "ironplatereinforced", title: "Reinforced Iron Plate", sub: "2.4 × Assembler" },
+  { id: "export", x: 1072, y: 108, icon: "ironplatereinforced", title: "Export", sub: "12/min left over", kind: "export" },
 ]
 
 const diagramEdges: [string, string, string][] = [
@@ -524,7 +524,7 @@ const diagramEdges: [string, string, string][] = [
 
 function LineDiagram() {
   const byId = Object.fromEntries(diagramNodes.map((n) => [n.id, n]))
-  const width = 960 + NODE_W
+  const width = 1072 + NODE_W
   const height = 320
   return (
     <div className="overflow-x-auto rounded-sm border bg-muted">
@@ -548,7 +548,8 @@ function LineDiagram() {
           const a = byId[from], b = byId[to]
           const x = (a.x + NODE_W + b.x) / 2, y = (a.y + b.y) / 2 + NODE_H / 2
           return (
-            <span key={`l-${from}${to}`} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-sm border bg-card px-1.5 py-0.5 font-mono text-xs" style={{ left: x, top: y }}>
+            <span key={`l-${from}${to}`} title={`${a.title}: ${label}`} className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-sm border bg-card py-0.5 pl-1 pr-1.5 font-mono text-xs" style={{ left: x, top: y }}>
+              <img src={icon(a.icon)} alt={a.title} className="size-4" />
               {label}
             </span>
           )
