@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Actions;
+
+use App\Models\ProductionLine;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+
+class SaveProductionLine
+{
+    public function handle(ProductionLine $line, array $data): void
+    {
+        DB::transaction(function () use ($line, $data) {
+            $line->update(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true]);
+
+            $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
+            $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'use_somersloop', 'is_built', 'is_tested']);
+            $this->sync($line->extraPower(), $data['extra_power'] ?? [], ['building_id', 'count', 'clock_speed'], positioned: false);
+
+            $line->imports()->delete();
+            $line->imports()->createMany(collect($data['imports'] ?? [])->unique(fn ($row) => $row['exporting_line_id'].'|'.$row['item_id'])->values()->all());
+        });
+    }
+
+    private function sync(HasMany $relation, array $rows, array $fields, bool $positioned = true): void
+    {
+        $owned = fn () => $relation->getRelated()->newQuery()->where($relation->getForeignKeyName(), $relation->getParentKey());
+        $kept = [];
+
+        foreach (array_values($rows) as $position => $row) {
+            $values = collect($row)->only($fields)->all() + ($positioned ? ['position' => $position] : []);
+            $model = isset($row['id']) ? $owned()->find($row['id']) : null;
+
+            if ($model) {
+                $model->update($values);
+            } else {
+                $model = $relation->create($values);
+            }
+            $kept[] = $model->id;
+        }
+
+        $owned()->whereNotIn('id', $kept)->delete();
+    }
+}

@@ -1,0 +1,145 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Role;
+use App\Models\Factory;
+use App\Models\ProductionLine;
+use App\Models\Recipe;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class FactoryTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function factoryFor(User $user, Role $role = Role::Owner, bool $accepted = true): Factory
+    {
+        $factory = Factory::create(['name' => 'Main']);
+        $factory->members()->attach($user, ['role' => $role->value, 'accepted_at' => $accepted ? now() : null]);
+
+        return $factory;
+    }
+
+    public function test_creating_a_factory_makes_the_creator_owner(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/factories', ['name' => 'Base'])->assertRedirect();
+
+        $this->assertSame(Role::Owner, Factory::firstOrFail()->roleOf($user));
+    }
+
+    public function test_non_members_cannot_see_a_factory(): void
+    {
+        $factory = $this->factoryFor(User::factory()->create());
+
+        $this->actingAs(User::factory()->create())->get("/factories/{$factory->id}")->assertForbidden();
+    }
+
+    public function test_only_the_invited_user_can_accept_or_decline_an_invite(): void
+    {
+        $invitee = User::factory()->create();
+        $stranger = User::factory()->create();
+        $factory = $this->factoryFor($invitee, Role::Engineer, accepted: false);
+
+        $this->actingAs($stranger)->post("/invites/{$factory->id}")->assertNotFound();
+        $this->actingAs($stranger)->delete("/invites/{$factory->id}")->assertNotFound();
+        $this->assertNull($factory->members()->first()->pivot->accepted_at);
+
+        $this->actingAs($invitee)->post("/invites/{$factory->id}")->assertRedirect();
+        $this->assertNotNull($factory->members()->first()->pivot->accepted_at);
+    }
+
+    public function test_declining_cannot_remove_an_accepted_membership(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+
+        $this->actingAs($user)->delete("/invites/{$factory->id}")->assertNotFound();
+
+        $this->assertSame(1, $factory->members()->count());
+    }
+
+    public function test_roles_decide_who_can_invite(): void
+    {
+        $owner = User::factory()->create();
+        $worker = User::factory()->create();
+        $target = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+        $factory->members()->attach($worker, ['role' => Role::FactoryWorker->value, 'accepted_at' => now()]);
+
+        $this->actingAs($worker)->post("/factories/{$factory->id}/members", ['email' => $target->email, 'role' => 'engineer'])->assertForbidden();
+        $this->actingAs($owner)->post("/factories/{$factory->id}/members", ['email' => $target->email, 'role' => 'engineer'])->assertRedirect();
+
+        $this->assertNull($factory->members()->find($target->id)->pivot->accepted_at);
+    }
+
+    public function test_an_owner_cannot_be_invited_as_owner_or_removed(): void
+    {
+        $owner = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+
+        $this->actingAs($owner)->post("/factories/{$factory->id}/members", ['email' => $owner->email, 'role' => 'owner'])->assertSessionHasErrors('role');
+        $this->actingAs($owner)->delete("/factories/{$factory->id}/members/{$owner->id}")->assertForbidden();
+    }
+
+    public function test_a_line_of_another_factory_cannot_be_deleted_through_my_factory(): void
+    {
+        $user = User::factory()->create();
+        $mine = $this->factoryFor($user);
+        $theirs = $this->factoryFor(User::factory()->create());
+        $line = $theirs->lines()->create(['name' => 'Theirs']);
+
+        $this->actingAs($user)->delete("/factories/{$mine->id}/lines/{$line->id}")->assertNotFound();
+
+        $this->assertModelExists($line);
+    }
+
+    public function test_deleting_a_factory_removes_everything_below_it(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $factory->lines()->create(['name' => 'Line']);
+
+        $this->actingAs($user)->delete("/factories/{$factory->id}")->assertRedirect();
+
+        $this->assertSame(0, ProductionLine::count());
+    }
+
+    public function test_saving_a_line_keeps_step_ids_and_removes_missing_steps(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Plastic']);
+        $recipe = Recipe::where('class_name', 'Recipe_Plastic_C')->firstOrFail();
+        $payload = fn (array $steps) => ['name' => 'Plastic', 'steps' => $steps];
+        $step = ['recipe_id' => $recipe->id, 'rate' => 40, 'clock_speed' => 100];
+
+        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$line->id}", $payload([$step, $step]))->assertRedirect();
+        $first = $line->steps()->first();
+
+        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$line->id}", $payload([['id' => $first->id, 'rate' => 60] + $step]))->assertRedirect();
+
+        $this->assertSame([$first->id], $line->steps()->pluck('id')->all());
+        $this->assertEquals(60, $first->fresh()->rate);
+    }
+
+    public function test_saving_rejects_invalid_clock_speed_and_imports_from_another_factory(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Plastic']);
+        $foreign = $this->factoryFor(User::factory()->create())->lines()->create(['name' => 'Foreign']);
+        $recipe = Recipe::firstOrFail();
+
+        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$line->id}", [
+            'name' => 'Plastic',
+            'steps' => [['recipe_id' => $recipe->id, 'rate' => 1, 'clock_speed' => 0]],
+            'imports' => [['exporting_line_id' => $foreign->id, 'item_id' => 1, 'rate' => 5]],
+        ])->assertSessionHasErrors(['steps.0.clock_speed', 'imports.0.exporting_line_id']);
+    }
+}

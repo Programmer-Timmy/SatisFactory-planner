@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -11,6 +12,13 @@ class User extends Authenticatable
 {
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasFactory, Notifiable;
+
+    public function factories(): BelongsToMany
+    {
+        return $this->belongsToMany(Factory::class, 'factory_members')
+            ->using(FactoryMember::class)
+            ->withPivot('role', 'invited_by', 'accepted_at', 'hidden_at', 'last_visited_at', 'layout');
+    }
 
     /**
      * The attributes that are mass assignable.
@@ -21,6 +29,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'google_id',
+        'wants_updates',
     ];
 
     /**
@@ -43,6 +53,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_admin' => 'boolean',
+            'wants_updates' => 'boolean',
         ];
     }
 }

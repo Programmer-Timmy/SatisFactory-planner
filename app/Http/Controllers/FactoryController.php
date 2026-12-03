@@ -1,0 +1,75 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Enums\Role;
+use App\Http\Requests\SaveFactoryRequest;
+use App\Models\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class FactoryController extends Controller
+{
+    public function index(Request $request): Response
+    {
+        $memberships = $request->user()->factories()->withCount('lines')->get();
+
+        return Inertia::render('factories/index', [
+            'factories' => $memberships->whereNotNull('pivot.accepted_at')->whereNull('pivot.hidden_at')->values()
+                ->map(fn (Factory $factory) => [
+                    'id' => $factory->id,
+                    'name' => $factory->name,
+                    'role' => $factory->pivot->role,
+                    'lines_count' => $factory->lines_count,
+                ]),
+            'invites' => $memberships->whereNull('pivot.accepted_at')->values()
+                ->map(fn (Factory $factory) => ['id' => $factory->id, 'name' => $factory->name, 'role' => $factory->pivot->role]),
+        ]);
+    }
+
+    public function store(SaveFactoryRequest $request): RedirectResponse
+    {
+        $factory = Factory::create($request->validated());
+        $factory->members()->attach($request->user(), ['role' => Role::Owner->value, 'accepted_at' => now()]);
+
+        return to_route('factories.show', $factory);
+    }
+
+    public function show(Request $request, Factory $factory): Response
+    {
+        $this->authorize('view', $factory);
+
+        $factory->members()->updateExistingPivot($request->user(), ['last_visited_at' => now()]);
+
+        return Inertia::render('factories/show', [
+            'factory' => ['id' => $factory->id, 'name' => $factory->name],
+            'role' => $factory->roleOf($request->user())->value,
+            'members' => $factory->members->map(fn ($member) => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'role' => $member->pivot->role,
+                'accepted' => $member->pivot->accepted_at !== null,
+            ]),
+            'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed']),
+            'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'imports'])->get(),
+        ]);
+    }
+
+    public function update(SaveFactoryRequest $request, Factory $factory): RedirectResponse
+    {
+        $this->authorize('update', $factory);
+        $factory->update($request->validated());
+
+        return back();
+    }
+
+    public function destroy(Factory $factory): RedirectResponse
+    {
+        $this->authorize('delete', $factory);
+        $factory->delete();
+
+        return to_route('factories.index');
+    }
+}
