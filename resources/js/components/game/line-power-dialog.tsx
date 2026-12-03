@@ -1,4 +1,5 @@
 import { machinePower } from '@/calc';
+import { BuildingSelect } from '@/components/game/building-select';
 import { NumberField } from '@/components/game/number-field';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -68,18 +69,12 @@ export function LinePowerDialog({
                             alt=""
                             className="size-8 shrink-0"
                         />
-                        <select
-                            className="bg-card h-9 min-w-44 flex-1 rounded-sm border px-2 text-sm"
-                            aria-label="Building"
+                        <BuildingSelect
+                            className="min-w-44 flex-1"
+                            buildings={consumers}
                             value={row.building_id}
-                            onChange={(event) => update(row.uid, { building_id: Number(event.target.value) })}
-                        >
-                            {consumers.map((building) => (
-                                <option key={building.id} value={building.id}>
-                                    {building.name}
-                                </option>
-                            ))}
-                        </select>
+                            onChange={(building_id) => update(row.uid, { building_id })}
+                        />
                         <div className="w-24">
                             <NumberField
                                 value={row.count}

@@ -23,7 +23,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Use the shadcn components in `components/ui` first. Only write a custom component when shadcn has none, and keep it small.
 - Custom components exist for the game domain (`components/game`) and the page look (`components/panel.tsx`).
 - Exception: the name of a factory or line is a bare `<input>` styled as a heading. It grows with its text (`field-sizing-content`) and saves on blur or Enter (factory) or with the line (line).
-- Open: native `<select>` is still used for buildings and in the factory page. Prefer `ui/select` for new code.
+- Use `ui/select` for dropdowns (`BuildingSelect` for buildings). No native `<select>`.
 - Warn in a visible way when a number is wrong for the user, like power use above power production.
 
 ## Code style

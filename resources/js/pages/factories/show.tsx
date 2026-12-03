@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
@@ -220,16 +221,16 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                             onChange={(event) => form.setData('email', event.target.value)}
                             aria-label="Email"
                         />
-                        <select
-                            className="bg-background h-9 rounded-sm border px-2"
-                            value={form.data.role}
-                            onChange={(event) => form.setData('role', event.target.value)}
-                            aria-label="Role"
-                        >
-                            <option value="engineer">Engineer</option>
-                            <option value="supervisor">Supervisor</option>
-                            <option value="factory_worker">Factory worker</option>
-                        </select>
+                        <Select value={form.data.role} onValueChange={(role) => form.setData('role', role)}>
+                            <SelectTrigger aria-label="Role" className="w-auto min-w-36">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="engineer">Engineer</SelectItem>
+                                <SelectItem value="supervisor">Supervisor</SelectItem>
+                                <SelectItem value="factory_worker">Factory worker</SelectItem>
+                            </SelectContent>
+                        </Select>
                         <Button type="submit" disabled={form.processing || !form.data.email}>
                             Invite
                         </Button>

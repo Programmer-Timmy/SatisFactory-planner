@@ -1,3 +1,4 @@
+import { BuildingSelect } from '@/components/game/building-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { GameLookup } from '@/hooks/use-game-data';
@@ -33,18 +34,13 @@ export function PowerPlantsEditor({
                         alt=""
                         className="size-8 shrink-0"
                     />
-                    <select
+                    <BuildingSelect
                         disabled={!canEdit}
-                        className="bg-background h-9 min-w-48 rounded-md border px-2"
+                        className="min-w-48 flex-1"
+                        buildings={generators}
                         value={row.building_id}
-                        onChange={(event) => update(index, { building_id: Number(event.target.value) })}
-                    >
-                        {generators.map((building) => (
-                            <option key={building.id} value={building.id}>
-                                {building.name}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(building_id) => update(index, { building_id })}
+                    />
                     <Input
                         disabled={!canEdit}
                         className="w-20"
