@@ -30,6 +30,28 @@ describe('fillChain', () => {
         expect(fillChain(data, [], [{ item_id: RESIDUE, rate: 10 }], new Set())).toEqual([]);
     });
 
+    it('falls back to a converter recipe for a goal item but not for inputs', () => {
+        const converter = { id: 6, class_name: 'Build_Converter_C', name: 'Converter', power_used: 0, power_generation: 0 };
+        const withConverter = {
+            ...data,
+            buildings: [...data.buildings, converter],
+            recipes: [
+                ...data.recipes,
+                {
+                    id: 9,
+                    name: 'Ore (Plate)',
+                    is_alternate: false,
+                    building_id: 6,
+                    ingredients: [{ item_id: PLATE, rate: 10 }],
+                    products: [{ item_id: ORE, rate: 10 }],
+                },
+            ],
+        };
+
+        expect(fillChain(withConverter, [], [{ item_id: ORE, rate: 10 }], new Set()).map((row) => row.recipe_id)).toEqual([9, 2, 1]);
+        expect(fillChain(withConverter, [], [{ item_id: INGOT, rate: 10 }], new Set()).map((row) => row.recipe_id)).toEqual([1]);
+    });
+
     it('leaves no tiny shortfall behind when rates do not divide evenly', () => {
         const rows = fillChain(data, [], [{ item_id: PLATE, rate: 10 }], new Set());
 

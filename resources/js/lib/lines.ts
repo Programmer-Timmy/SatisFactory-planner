@@ -38,20 +38,18 @@ export const stepForItem = (recipe: GameRecipe, itemId: number, rate: number): S
 
 export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], sourced: Set<number>): StepRow[] {
     const rows = steps.map((step) => ({ ...step }));
-    const supply = (itemId: number, rate: number) => {
+    const supply = (itemId: number, rate: number, convert: boolean) => {
         const existing = rows.find((row) => data.recipes.find((recipe) => recipe.id === row.recipe_id)?.products[0]?.item_id === itemId);
         if (existing) {
             existing.rate = round(Number(existing.rate) + rate);
 
             return true;
         }
-        const recipe = producersOf(data, itemId).find(
-            (candidate) =>
-                candidate.products[0].item_id === itemId &&
-                !candidate.is_alternate &&
-                !candidate.name.startsWith('Unpackage') &&
-                !CONVERTERS.includes(data.buildings.find((b) => b.id === candidate.building_id)?.class_name ?? ''),
+        const isConverter = (recipe: GameRecipe) => CONVERTERS.includes(data.buildings.find((b) => b.id === recipe.building_id)?.class_name ?? '');
+        const candidates = producersOf(data, itemId).filter(
+            (candidate) => candidate.products[0].item_id === itemId && !candidate.is_alternate && !candidate.name.startsWith('Unpackage'),
         );
+        const recipe = candidates.find((candidate) => !isConverter(candidate)) ?? (convert ? candidates[0] : undefined);
         if (!recipe) return false;
         rows.push(stepForItem(recipe, itemId, rate));
 
@@ -67,10 +65,12 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
         for (let pass = 0; pass < 50; pass++) {
             const result = calc();
             const shortages = [
-                ...result.imports.filter((need) => !sourced.has(need.itemId)),
-                ...[...wanted].map(([itemId, rate]) => ({ itemId, rate: rate - exported(result, itemId) })).filter((goal) => goal.rate > 1e-6),
+                ...result.imports.filter((need) => !sourced.has(need.itemId)).map((need) => ({ ...need, convert: false })),
+                ...[...wanted]
+                    .map(([itemId, rate]) => ({ itemId, rate: rate - exported(result, itemId), convert: true }))
+                    .filter((goal) => goal.rate > 1e-6),
             ];
-            if (!shortages.map((shortage) => supply(shortage.itemId, shortage.rate)).some(Boolean)) break;
+            if (!shortages.map((shortage) => supply(shortage.itemId, shortage.rate, shortage.convert)).some(Boolean)) break;
         }
     };
 
