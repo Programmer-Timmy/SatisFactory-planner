@@ -636,13 +636,32 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         {result.exports.length === 0 && (
                                             <li className="text-muted-foreground px-3.5 py-2.5">Everything is used locally.</li>
                                         )}
-                                        {result.exports.map((item) => (
-                                            <li key={item.itemId} className="flex items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0">
-                                                <ItemIcon game={game} itemId={item.itemId} className="size-7" />
-                                                <span className="flex-1">{game.item.get(item.itemId)?.name}</span>
-                                                <Num value={fmt(item.rate)} unit="/min" />
-                                            </li>
-                                        ))}
+                                        {result.exports.map((item) => {
+                                            const takers = otherLines.flatMap((other) =>
+                                                other.imports
+                                                    .filter((row) => row.exporting_line_id === line.id && row.item_id === item.itemId)
+                                                    .map((row) => ({ id: other.id, name: other.name, rate: Number(row.rate) })),
+                                            );
+
+                                            return (
+                                                <li key={item.itemId} className="grid gap-1.5 border-b px-3.5 py-2 last:border-b-0">
+                                                    <span className="flex items-center gap-2.5">
+                                                        <ItemIcon game={game} itemId={item.itemId} className="size-7" />
+                                                        <span className="flex-1">{game.item.get(item.itemId)?.name}</span>
+                                                        <Num value={fmt(item.rate)} unit="/min" />
+                                                    </span>
+                                                    {takers.length > 0 && (
+                                                        <span className="flex flex-wrap gap-1.5 text-xs">
+                                                            {takers.map((taker) => (
+                                                                <Badge key={taker.id} variant="secondary">
+                                                                    {taker.name}: {fmt(taker.rate)}/min
+                                                                </Badge>
+                                                            ))}
+                                                        </span>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
                                     </ul>
                                 </Panel>
                             </div>
