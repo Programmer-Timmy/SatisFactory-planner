@@ -499,18 +499,19 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
   )
 }
 
-type DiagramNode = { id: string; x: number; y: number; icon: string; title: string; sub: string; kind?: "input" | "export" | "missing" }
+type DiagramNode = { id: string; x: number; y: number; icon: string; title: string; sub: string; kind?: "input" | "export" | "missing"; building?: string; build?: string; power?: string }
 
-const NODE_W = 168
-const NODE_H = 64
+const NODE_W = 196
+const NODE_H = 100
+const COL = 290
 
 const diagramNodes: DiagramNode[] = [
-  { id: "ingot", x: 0, y: 108, icon: "ironingot", title: "Iron Ingot · 144/min", sub: "24/min missing", kind: "missing" },
-  { id: "plate", x: 268, y: 24, icon: "ironplate", title: "Iron Plate", sub: "3.6 × Constructor" },
-  { id: "rod", x: 268, y: 192, icon: "ironrod", title: "Iron Rod", sub: "2.4 × Constructor" },
-  { id: "screw", x: 536, y: 192, icon: "ironscrew", title: "Screw", sub: "3.6 × Constructor" },
-  { id: "rip", x: 804, y: 108, icon: "ironplatereinforced", title: "Reinforced Iron Plate", sub: "2.4 × Assembler" },
-  { id: "export", x: 1072, y: 108, icon: "ironplatereinforced", title: "Export", sub: "12/min left over", kind: "export" },
+  { id: "ingot", x: 0, y: 118, icon: "ironingot", title: "Iron Ingot · 144/min", sub: "24/min missing", kind: "missing" },
+  { id: "plate", x: COL, y: 16, icon: "ironplate", title: "Iron Plate", sub: "72/min", building: "constructormk1", build: "4 × Constructor @ 90%", power: "13.9 MW" },
+  { id: "rod", x: COL, y: 220, icon: "ironrod", title: "Iron Rod", sub: "36/min", building: "constructormk1", build: "3 × Constructor @ 80%", power: "8.9 MW" },
+  { id: "screw", x: COL * 2, y: 220, icon: "ironscrew", title: "Screw", sub: "144/min", building: "constructormk1", build: "4 × Constructor @ 90%", power: "13.9 MW" },
+  { id: "rip", x: COL * 3, y: 118, icon: "ironplatereinforced", title: "Reinforced Iron Plate", sub: "12/min", building: "assemblermk1", build: "3 × Assembler @ 80%", power: "33.5 MW" },
+  { id: "export", x: COL * 4, y: 118, icon: "ironplatereinforced", title: "Export", sub: "12/min left over", kind: "export" },
 ]
 
 const diagramEdges: [string, string, string][] = [
@@ -524,8 +525,8 @@ const diagramEdges: [string, string, string][] = [
 
 function LineDiagram() {
   const byId = Object.fromEntries(diagramNodes.map((n) => [n.id, n]))
-  const width = 1072 + NODE_W
-  const height = 320
+  const width = COL * 4 + NODE_W
+  const height = 336
   return (
     <div className="overflow-x-auto rounded-sm border bg-muted">
       <div className="relative" style={{ width, height }}>
@@ -555,16 +556,26 @@ function LineDiagram() {
           )
         })}
         {diagramNodes.map((n) => (
-          <div key={n.id} className={cn("absolute flex items-center gap-2.5 rounded-sm border bg-card px-2.5 shadow-xs",
-            n.kind === "input" && "border-secondary",
+          <div key={n.id} className={cn("absolute grid content-center gap-1.5 rounded-sm border bg-card px-2.5 shadow-xs",
             n.kind === "export" && "border-primary",
             n.kind === "missing" && "border-dashed border-warn bg-warn/10")}
                style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}>
-            <img src={icon(n.icon)} alt="" className={cn("size-8 shrink-0", n.kind === "missing" && "opacity-60")} />
-            <span className="min-w-0 leading-tight">
-              <b className="block truncate text-sm font-semibold">{n.title}</b>
-              <span className="block truncate text-xs text-muted-foreground">{n.sub}</span>
-            </span>
+            <div className="flex items-center gap-2">
+              <img src={icon(n.icon)} alt="" className="size-7 shrink-0" />
+              <span className="min-w-0 leading-tight">
+                <b className="block truncate text-sm font-semibold">{n.title}</b>
+                <span className="block truncate font-mono text-xs text-muted-foreground">{n.sub}</span>
+              </span>
+            </div>
+            {n.building && (
+              <div className="flex items-center gap-2 border-t pt-1.5">
+                <img src={icon(n.building)} alt="" className="size-6 shrink-0" />
+                <span className="min-w-0 leading-tight">
+                  <b className="block truncate text-xs font-semibold">{n.build}</b>
+                  <span className="block truncate font-mono text-xs text-muted-foreground">{n.power}</span>
+                </span>
+              </div>
+            )}
           </div>
         ))}
       </div>
