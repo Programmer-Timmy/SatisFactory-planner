@@ -463,16 +463,12 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
             <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3 border-t pt-3">
               <Field label="Needs / min">
                 <span className="grid gap-1">
-                  {step.needs.map(([ic, n, name, fluid]) => {
-                    const t = transport(n, !!fluid)
-                    return (
-                      <span key={ic} className="inline-flex flex-wrap items-center gap-x-1.5 text-sm">
-                        <img src={icon(ic)} alt="" className="size-5" />
-                        <span className="font-mono">{fmt(n)}</span> {name}
-                        <span className="text-xs text-muted-foreground">· {t.count > 1 ? `${t.count} × ` : ""}{t.name}</span>
-                      </span>
-                    )
-                  })}
+                  {step.needs.map(([ic, n, name]) => (
+                    <span key={ic} className="inline-flex items-center gap-1.5 text-sm">
+                      <img src={icon(ic)} alt="" className="size-5" />
+                      <span className="font-mono">{fmt(n)}</span> {name}
+                    </span>
+                  ))}
                 </span>
               </Field>
               <Field label="Power">
