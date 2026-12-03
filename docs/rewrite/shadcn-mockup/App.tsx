@@ -1,0 +1,545 @@
+import { useEffect, useState, type ReactNode } from "react"
+import { Check, ChevronDown, Moon, MoreHorizontal, Plus, Trash2 } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Badge } from "@/components/ui/badge"
+import { Switch } from "@/components/ui/switch"
+import { Progress } from "@/components/ui/progress"
+import { Avatar, AvatarFallback } from "@/components/ui/avatar"
+import { Card, CardAction, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
+import { cn } from "@/lib/utils"
+
+type View = "factories" | "factory" | "line"
+
+const icon = (name: string) => `icons/desc-${name}-c_64.png`
+
+function Label({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <span className={cn("font-display text-xs font-semibold uppercase tracking-[0.08em] text-muted-foreground", className)}>
+      {children}
+    </span>
+  )
+}
+
+function Num({ value, unit, className }: { value: ReactNode; unit?: string; className?: string }) {
+  return (
+    <span className={className}>
+      <span className="font-mono text-[0.92em]">{value}</span>
+      {unit && <span className="ml-0.5 text-[0.82em] text-muted-foreground">{unit}</span>}
+    </span>
+  )
+}
+
+function Panel({ className, ...props }: React.ComponentProps<typeof Card>) {
+  return <Card className={cn("gap-0 rounded-sm py-0 shadow-xs", className)} {...props} />
+}
+
+function PanelHeader({ title, action }: { title: string; action?: ReactNode }) {
+  return (
+    <CardHeader className="items-center border-b px-3.5 py-2.5 [.border-b]:pb-2.5">
+      <CardTitle className="font-display text-lg font-semibold uppercase tracking-[0.06em]">{title}</CardTitle>
+      {action && <CardAction className="self-center">{action}</CardAction>}
+    </CardHeader>
+  )
+}
+
+function Members({ people }: { people: { initial: string; tone: string }[] }) {
+  return (
+    <div className="flex">
+      {people.map((p, i) => (
+        <Avatar key={i} className={cn("size-6 border-2 border-card", i > 0 && "-ml-1.5")}>
+          <AvatarFallback className={cn("text-[0.7rem] font-semibold", p.tone)}>{p.initial}</AvatarFallback>
+        </Avatar>
+      ))}
+    </div>
+  )
+}
+
+const team = [
+  { initial: "T", tone: "bg-secondary text-secondary-foreground" },
+  { initial: "K", tone: "bg-primary text-primary-foreground" },
+  { initial: "R", tone: "bg-good text-card" },
+]
+
+function Meter({ value, tone = "good" }: { value: number; tone?: "good" | "warn" | "primary" }) {
+  const color = { good: "[&>[data-slot=progress-indicator]]:bg-good", warn: "[&>[data-slot=progress-indicator]]:bg-warn", primary: "" }[tone]
+  return <Progress value={value} className={cn("h-2 rounded-[1px] border bg-muted", color)} />
+}
+
+function RolePill({ children }: { children: ReactNode }) {
+  return <Badge variant="outline" className="rounded-full border-secondary/40 bg-secondary/10 text-secondary">{children}</Badge>
+}
+
+/* ---------- Factories ---------- */
+
+function FactoryCard(props: { name: string; sub: string; role: string; outputs: string[]; used: number; max: number; edited: string; people: typeof team; warn?: boolean }) {
+  const pct = (props.used / props.max) * 100
+  return (
+    <a href="#factory" className="group">
+      <Panel className="h-full transition-colors group-hover:border-primary">
+        <CardContent className="grid gap-3.5 p-3.5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h3 className="font-display text-[1.35rem] font-semibold leading-tight">{props.name}</h3>
+              <p className="text-muted-foreground">{props.sub}</p>
+            </div>
+            <RolePill>{props.role}</RolePill>
+          </div>
+          <div className="flex gap-1.5">
+            {props.outputs.map((o) => (
+              <img key={o} src={icon(o)} alt="" className="size-[34px] border bg-muted p-[3px]" />
+            ))}
+          </div>
+          <div className="grid gap-1">
+            <div className="flex items-center justify-between text-sm">
+              <Label>Power</Label>
+              <span className="flex items-center gap-2">
+                {props.warn && <Badge variant="outline" className="rounded-full border-warn/40 bg-warn/10 text-warn">{Math.round(pct)}% used</Badge>}
+                <Num value={props.used} unit={`/ ${props.max} MW`} />
+              </span>
+            </div>
+            <Meter value={pct} tone={props.warn ? "warn" : "good"} />
+          </div>
+        </CardContent>
+        <CardFooter className="justify-between border-t px-3.5 py-2.5 text-sm text-muted-foreground [.border-t]:pt-2.5">
+          <Members people={props.people} />
+          <span>{props.edited}</span>
+        </CardFooter>
+      </Panel>
+    </a>
+  )
+}
+
+function FactoriesView() {
+  return (
+    <section>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-3xl font-semibold">Factories</h1>
+          <p className="text-muted-foreground">Each factory holds the production lines and power plants of one playthrough.</p>
+        </div>
+        <Button asChild><a href="#factory"><Plus />New factory</a></Button>
+      </div>
+
+      <Panel className="mb-4 flex-row flex-wrap items-center gap-3 border-l-[3px] border-l-secondary px-3.5 py-2.5">
+        <Avatar className="size-[30px]"><AvatarFallback className="bg-primary text-primary-foreground font-semibold">K</AvatarFallback></Avatar>
+        <p className="min-w-[200px] flex-1"><b>Kiko</b> invited you to <b>Dune outpost</b> as <RolePill>Engineer</RolePill></p>
+        <div className="flex gap-2">
+          <Button size="sm">Accept</Button>
+          <Button size="sm" variant="outline">Decline</Button>
+        </div>
+      </Panel>
+
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
+        <FactoryCard name="Northern Forest base" sub="5 production lines, 4 running" role="Owner" outputs={["ironplatereinforced", "rotor", "cable", "ironingot"]} used={178.2} max={450} edited="Edited 12 min ago" people={team} />
+        <FactoryCard name="Grass Fields start" sub="8 production lines, 8 running" role="Owner" outputs={["modularframe", "steelingot", "wire"]} used={396} max={420} edited="Edited 3 days ago" people={team.slice(0, 1)} warn />
+        <FactoryCard name="Dune outpost" sub="3 production lines, shared by Kiko" role="Engineer" outputs={["copperingot", "wire"]} used={96} max={300} edited="Edited yesterday" people={[team[1], team[0]]} />
+        <button className="grid min-h-[200px] place-content-center justify-items-center gap-1.5 rounded-sm border border-dashed font-semibold text-muted-foreground hover:border-primary hover:text-ink">
+          <Plus className="size-5" />New factory
+        </button>
+      </div>
+
+      <Button variant="ghost" size="sm" className="mt-5">Show 1 hidden factory</Button>
+    </section>
+  )
+}
+
+/* ---------- Factory overview ---------- */
+
+const lines = [
+  { name: "Iron Ingots", outs: [["ironingot", 210]], power: 28.0, built: 100 },
+  { name: "Reinforced Iron Plates", outs: [["ironplatereinforced", 12]], power: 70.2, built: 40 },
+  { name: "Copper & Wire", outs: [["wire", 60], ["cable", 30]], power: 36.0, built: 100 },
+  { name: "Rotors", outs: [["rotor", 6]], power: 44.0, built: 75 },
+  { name: "Modular Frames", outs: [["modularframe", 4]], power: 0, built: 0, off: true },
+] as const
+
+const leftovers = [
+  ["ironingot", "Iron Ingot", "Iron Ingots", 90],
+  ["ironplatereinforced", "Reinforced Iron Plate", "Reinforced Iron Plates", 12],
+  ["wire", "Wire", "Copper & Wire", 60],
+  ["cable", "Cable", "Copper & Wire", 30],
+  ["rotor", "Rotor", "Rotors", 6],
+] as const
+
+function Crumbs({ items }: { items: [string, string?][] }) {
+  return (
+    <nav className="mb-2 flex flex-wrap gap-1.5 text-sm text-muted-foreground" aria-label="Breadcrumb">
+      {items.map(([label, href], i) => (
+        <span key={label} className="flex gap-1.5">
+          {i > 0 && <span>/</span>}
+          {href ? <a href={href} className="hover:text-foreground hover:underline">{label}</a> : <span>{label}</span>}
+        </span>
+      ))}
+    </nav>
+  )
+}
+
+function FactoryView() {
+  return (
+    <section>
+      <Crumbs items={[["Factories", "#factories"], ["Northern Forest base"]]} />
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-3xl font-semibold">Northern Forest base</h1>
+          <Members people={team} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline">Members</Button>
+          <Button variant="outline">Power plants</Button>
+          <Button asChild><a href="#line"><Plus />New production line</a></Button>
+        </div>
+      </div>
+
+      <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,230px),1fr))] gap-4">
+        <Panel className="gap-2 p-3.5">
+          <Label>Power used</Label>
+          <Num className="text-2xl" value="178.2" unit=" / 450 MW" />
+          <Meter value={39.6} />
+        </Panel>
+        <Panel className="gap-2 p-3.5">
+          <Label>Power plants</Label>
+          <div className="flex items-center gap-2.5">
+            <img src={icon("generatorcoal")} alt="" className="size-9" />
+            <Num className="text-2xl" value="6" unit=" × Coal Generator" />
+          </div>
+        </Panel>
+        <Panel className="gap-2 p-3.5">
+          <Label>Built in game</Label>
+          <Num className="text-2xl" value="72" unit=" % of all steps" />
+          <Meter value={72} tone="primary" />
+        </Panel>
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <Panel>
+          <PanelHeader title="Production lines" action={<span className="text-muted-foreground">5 lines</span>} />
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="px-3.5"><Label>Line</Label></TableHead>
+                <TableHead className="px-3.5"><Label>Produces</Label></TableHead>
+                <TableHead className="px-3.5 text-right"><Label>Power</Label></TableHead>
+                <TableHead className="px-3.5"><Label>Built</Label></TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lines.map((l) => (
+                <TableRow key={l.name} className={cn("off" in l && "text-muted-foreground")}>
+                  <TableCell className="px-3.5 py-2.5">
+                    <a href="#line" className="flex items-center gap-2.5 font-semibold hover:text-ink">
+                      <span className={cn("size-2 rounded-full", "off" in l ? "bg-muted-foreground" : "bg-good")} />
+                      {l.name}
+                      {"off" in l && <Badge variant="outline" className="rounded-full">Draft</Badge>}
+                    </a>
+                  </TableCell>
+                  <TableCell className="px-3.5">
+                    <div className="flex flex-wrap gap-2.5">
+                      {l.outs.map(([o, n]) => (
+                        <span key={o} className="inline-flex items-center gap-1">
+                          <img src={icon(o)} alt="" className={cn("size-5", "off" in l && "opacity-50")} />
+                          <Num value={n} unit="/min" />
+                        </span>
+                      ))}
+                    </div>
+                  </TableCell>
+                  <TableCell className="px-3.5 text-right"><Num value={l.power.toFixed(1)} unit="MW" /></TableCell>
+                  <TableCell className="px-3.5">
+                    <div className="flex min-w-[120px] items-center gap-2">
+                      <div className="flex-1"><Meter value={l.built} tone={l.built === 100 ? "good" : "primary"} /></div>
+                      <Num value={`${l.built}%`} />
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="Left over" />
+          <p className="px-3.5 pt-2.5 text-sm text-muted-foreground">Output that no other line uses yet. Other lines can import it.</p>
+          <ul>
+            {leftovers.map(([ic, item, from, n]) => (
+              <li key={ic} className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0">
+                <img src={icon(ic)} alt="" className="size-7" />
+                <span>{item}<small className="block text-[0.82rem] text-muted-foreground">from {from}</small></span>
+                <Num value={n} unit="/min" />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </section>
+  )
+}
+
+/* ---------- Production line editor ---------- */
+
+type Step = { icon: string; name: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; needs: [string, number, string][] }
+
+const steps: Step[] = [
+  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
+  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, needs: [["ironingot", 108, "Iron Ingot"]] },
+  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, needs: [["ironrod", 36, "Iron Rod"]] },
+  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, needs: [["ironingot", 36, "Iron Ingot"]] },
+]
+
+const screwRecipes = [
+  { group: "Makes Screw", items: [
+    { icon: "ironscrew", name: "Screw", detail: "10 Iron Rod → 40 Screw · Constructor" },
+    { icon: "ironscrew", name: "Cast Screw", detail: "12.5 Iron Ingot → 50 Screw · Constructor", alt: true },
+    { icon: "ironscrew", name: "Steel Screw", detail: "5 Steel Beam → 260 Screw · Constructor", alt: true },
+  ] },
+  { group: "Uses Screw", items: [
+    { icon: "ironplatereinforced", name: "Reinforced Iron Plate", detail: "30 Iron Plate + 60 Screw → 5 · Assembler" },
+    { icon: "rotor", name: "Rotor", detail: "20 Iron Rod + 100 Screw → 4 · Assembler" },
+  ] },
+]
+
+const grid = "lg:grid-cols-[minmax(200px,2fr)_112px_minmax(176px,1.3fr)_92px_52px_minmax(150px,1.3fr)_34px]"
+
+function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(!!defaultOpen)
+  const [selected, setSelected] = useState(step.name)
+  return (
+    <Popover open={open} onOpenChange={setOpen} modal={false}>
+      <PopoverTrigger asChild>
+        <button className="flex w-full min-w-0 items-center gap-2.5 rounded-sm border bg-card px-2 py-1 text-left hover:border-muted-foreground">
+          <img src={icon(step.icon)} alt="" className="size-7 shrink-0" />
+          <span className="min-w-0 flex-1">
+            <b className="block truncate font-semibold">{step.name}</b>
+            <span className="block truncate text-[0.8rem] text-muted-foreground">{step.building} · {step.per}/min each</span>
+          </span>
+          <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align="start" className="w-[min(380px,86vw)] rounded-sm p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+        <Command>
+          <CommandInput placeholder="Search recipe or item" defaultValue={step.name === "Screw" ? "screw" : ""} />
+          <CommandList>
+            <CommandEmpty>No recipe found.</CommandEmpty>
+            {(step.name === "Screw" ? screwRecipes : [{ group: `Makes ${step.name}`, items: [{ icon: step.icon, name: step.name, detail: `${step.building}` }] }]).map((g) => (
+              <CommandGroup key={g.group} heading={g.group}>
+                {g.items.map((r) => (
+                  <CommandItem key={r.name} value={r.name} onSelect={() => setSelected(r.name)} className="gap-2.5 rounded-sm">
+                    <img src={icon(r.icon)} alt="" className="size-7" />
+                    <span className="flex-1">{r.name}<small className="block text-[0.8rem] text-muted-foreground">{r.detail}</small></span>
+                    {"alt" in r && r.alt && <span className="rounded-[1px] border border-secondary px-1 font-display text-[0.72rem] font-bold uppercase tracking-wider text-secondary">Alt</span>}
+                    {selected === r.name && <Check className="text-ink" />}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function NumberField({ id, value, suffix, label }: { id: string; value: number; suffix: string; label: string }) {
+  return (
+    <div className="flex h-9 items-center rounded-sm border bg-card focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/30">
+      <Input id={id} defaultValue={value} inputMode="decimal" aria-label={label} className="h-full rounded-none border-0 bg-transparent px-2 text-right font-mono shadow-none focus-visible:ring-0 dark:bg-transparent" />
+      <span className="pr-2 text-[0.82rem] text-muted-foreground">{suffix}</span>
+    </div>
+  )
+}
+
+function StepRow({ step, index }: { step: Step; index: number }) {
+  const final = index === 0
+  return (
+    <div className={cn("relative border-b", final && "bg-primary/[0.06]")}>
+      <div className={cn("grid grid-cols-2 items-center gap-x-4 gap-y-3 px-3.5 py-3 lg:gap-3", grid)}>
+        <div className="col-span-2 min-w-0 pr-11 lg:col-span-1 lg:pr-0">
+          <RecipeSelect step={step} defaultOpen={step.name === "Screw"} />
+        </div>
+        <div>
+          <Label className="mb-1 block lg:hidden">Output</Label>
+          <NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Output per minute" />
+        </div>
+        <div className="flex min-w-0 items-center gap-2">
+          <img src={icon(step.buildingIcon)} alt="" className="size-7" />
+          <span className="whitespace-nowrap">
+            <b className="font-mono font-medium">{step.machines}</b> × {step.building}
+            <small className="block text-[0.8rem] text-muted-foreground">{step.hint}</small>
+          </span>
+        </div>
+        <div>
+          <Label className="mb-1 block lg:hidden">Clock</Label>
+          <NumberField id={`clock-${index}`} value={100} suffix="%" label="Clock speed" />
+        </div>
+        <div>
+          <Label className="mb-1 block lg:hidden">Sloop</Label>
+          <Switch aria-label="Use Somersloop" className="data-[state=checked]:bg-secondary" />
+        </div>
+        <div className="col-span-2 grid gap-0.5 text-sm lg:col-span-1">
+          <div className={cn("flex justify-between gap-2", step.used === 0 && "[&_.font-mono]:text-muted-foreground")}>
+            <span>Used here</span><Num value={step.used} unit="/min" />
+          </div>
+          <div className={cn("flex justify-between gap-2 font-semibold", step.left > 0 ? "[&_.font-mono]:text-ink" : "[&_.font-mono]:text-muted-foreground")}>
+            <span>Left over</span><Num value={step.left} unit="/min" />
+          </div>
+        </div>
+        <Button variant="ghost" size="icon" aria-label="Remove step" className="absolute right-3.5 top-3 lg:static">
+          <Trash2 />
+        </Button>
+      </div>
+      <div className="-mt-1 flex flex-wrap gap-3.5 px-3.5 pb-3 text-sm text-muted-foreground lg:pl-[60px]">
+        <span>Needs</span>
+        {step.needs.map(([ic, n, name]) => (
+          <span key={ic} className="inline-flex items-center gap-1.5">
+            <img src={icon(ic)} alt="" className="size-5" />
+            <span className="font-mono">{n}</span>/min {name}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function LineView() {
+  return (
+    <section>
+      <Crumbs items={[["Factories", "#factories"], ["Northern Forest base", "#factory"], ["Reinforced Iron Plates"]]} />
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-3xl font-semibold">Reinforced Iron Plates</h1>
+          <Badge variant="outline" className="rounded-full border-good/40 bg-good/10 text-good"><span className="size-2 rounded-full bg-good" />Running</Badge>
+          <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Check className="size-3.5 text-good" strokeWidth={3} />All changes saved</span>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline">Diagram</Button>
+          <Button variant="outline">Checklist <span className="font-mono text-muted-foreground">2/5</span></Button>
+          <Button variant="outline">Power <span className="font-mono text-muted-foreground">70.2 MW</span></Button>
+          <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
+        </div>
+      </div>
+
+      <Panel className="mb-4 flex-row flex-wrap items-center gap-3 px-3.5 py-2.5">
+        <Label>Goal</Label>
+        <span className="flex items-center gap-2 font-semibold"><img src={icon("ironplatereinforced")} alt="" className="size-7" />Reinforced Iron Plate</span>
+        <div className="w-[120px]"><NumberField id="goal" value={12} suffix="/min" label="Goal per minute" /></div>
+        <span className="flex-1" />
+        <Button variant="outline">Fill in the full chain</Button>
+      </Panel>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+        <Panel>
+          <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
+          <div className="grid gap-2.5 p-3.5">
+            <div className="flex items-center gap-2.5">
+              <img src={icon("ironingot")} alt="" className="size-7" />
+              <span className="flex-1 font-semibold">Iron Ingot</span>
+              <Num value={144} unit="/min" />
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-sm border bg-muted px-2 py-1.5 text-sm">
+              <span>From <b>Iron Ingots</b></span>
+              <Num value={120} unit="/min" />
+            </div>
+            <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-sm border border-warn/50 bg-warn/10 py-1.5 pl-3.5 pr-2 text-sm">
+              <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-[repeating-linear-gradient(-45deg,var(--hazard)_0_5px,var(--background)_5px_10px)]" />
+              <span><b className="font-mono text-warn">24</b><span className="text-[0.82em] text-muted-foreground">/min</span> has no source yet</span>
+              <span className="flex gap-2">
+                <Button size="sm" variant="outline" className="h-7">Add recipe</Button>
+                <Button size="sm" variant="outline" className="h-7">Pick line</Button>
+              </span>
+            </div>
+          </div>
+          <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Inputs come from the steps on the right. You never type them in.</p>
+        </Panel>
+
+        <Panel>
+          <PanelHeader title="Production steps" action={<Button variant="ghost" size="sm">Collapse all</Button>} />
+          <div className={cn("hidden gap-3 border-b px-3.5 py-2 lg:grid", grid)} aria-hidden>
+            <Label>Recipe</Label><Label>Output</Label><Label>Machines</Label><Label>Clock</Label><Label>Sloop</Label><Label>Where it goes</Label><span />
+          </div>
+          {steps.map((s, i) => <StepRow key={s.name} step={s} index={i} />)}
+          <div className="p-3.5">
+            <Button variant="outline" className="h-11 w-full border-dashed text-muted-foreground hover:border-primary hover:text-ink"><Plus />Add step</Button>
+          </div>
+          <div className="flex flex-wrap gap-x-7 gap-y-2 border-t bg-muted px-3.5 py-3">
+            {[["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Left over", "12 /min"]].map(([k, v]) => (
+              <div key={k} className="grid gap-0.5"><Label>{k}</Label><b className="font-mono font-medium">{v}</b></div>
+            ))}
+          </div>
+        </Panel>
+      </div>
+
+      <p className="mt-7 max-w-[75ch] rounded-sm border border-dashed px-3.5 py-3 text-sm text-muted-foreground">
+        Mockup with example data, built with shadcn/ui components. Everything under "Inputs", "Machines", "Used here", "Left over" and the summary is calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.
+      </p>
+    </section>
+  )
+}
+
+/* ---------- App shell ---------- */
+
+function readView(): View {
+  const h = window.location.hash.replace("#", "")
+  return h === "factories" || h === "factory" ? h : "line"
+}
+
+export default function App() {
+  const [view, setView] = useState<View>(readView)
+
+  useEffect(() => {
+    const onHash = () => { setView(readView()); window.scrollTo(0, 0) }
+    window.addEventListener("hashchange", onHash)
+    return () => window.removeEventListener("hashchange", onHash)
+  }, [])
+
+  const toggleTheme = () => {
+    const root = document.documentElement
+    root.setAttribute("data-theme", root.classList.contains("dark") ? "light" : "dark")
+  }
+
+  const tabs: [View, string][] = [["factories", "Factories"], ["factory", "Factory overview"], ["line", "Production line editor"]]
+  const gutter = "px-[max(16px,env(safe-area-inset-left,0px))]"
+
+  return (
+    <>
+      <header className="sticky top-[env(safe-area-inset-top,0px)] z-20 border-b bg-card">
+        <div className={cn("mx-auto flex max-w-[1280px] items-center gap-6 py-2.5", gutter)}>
+          <a href="#factories" className="flex items-center gap-2.5 whitespace-nowrap font-display text-lg font-bold tracking-wide">
+            <span className="grid size-[26px] place-items-center bg-primary text-[0.8rem] text-primary-foreground [clip-path:polygon(0_0,100%_0,100%_70%,70%_100%,0_100%)]">SP</span>
+            Satisfactory Planner
+          </a>
+          <nav className="hidden flex-1 gap-1 md:flex" aria-label="Main">
+            <a href="#factories" className="rounded-sm px-2.5 py-1.5 font-medium shadow-[inset_0_-2px_0_var(--primary)]">Factories</a>
+            <a href="#factories" className="rounded-sm px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Helpful links</a>
+            <a href="#factories" className="rounded-sm px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Changelog</a>
+          </nav>
+          <div className="ml-auto flex items-center gap-2">
+            <Button variant="ghost" size="icon" aria-label="Switch theme" onClick={toggleTheme}><Moon /></Button>
+            <Avatar className="size-[30px]"><AvatarFallback className="bg-secondary font-semibold text-secondary-foreground">T</AvatarFallback></Avatar>
+          </div>
+        </div>
+      </header>
+
+      <div className="border-b bg-muted">
+        <div className={cn("mx-auto flex max-w-[1280px] items-center gap-3 overflow-x-auto py-2", gutter)}>
+          <Label className="whitespace-nowrap">Mockup screen</Label>
+          <div className="flex gap-1">
+            {tabs.map(([v, label]) => (
+              <a key={v} href={`#${v}`} aria-current={view === v ? "page" : undefined}
+                className={cn("whitespace-nowrap rounded-sm px-2.5 py-1 text-sm text-muted-foreground", view === v && "bg-card font-semibold text-foreground shadow-xs")}>
+                {label}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <main className={cn("mx-auto max-w-[1280px] pb-12 pt-6", gutter)}>
+        {view === "factories" && <FactoriesView />}
+        {view === "factory" && <FactoryView />}
+        {view === "line" && <LineView />}
+      </main>
+    </>
+  )
+}
