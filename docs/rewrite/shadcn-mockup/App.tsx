@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { Check, ChevronDown, Moon, MoreHorizontal, Plus, Trash2 } from "lucide-react"
+import { Check, ChevronDown, Moon, MoreHorizontal, Plus, Sun, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -300,7 +300,7 @@ const screwRecipes = [
   ] },
 ]
 
-const grid = "lg:grid-cols-[minmax(200px,2fr)_112px_minmax(176px,1.3fr)_92px_52px_minmax(150px,1.3fr)_34px]"
+const grid = "xl:grid-cols-[minmax(200px,2fr)_112px_minmax(176px,1.3fr)_92px_52px_minmax(150px,1.3fr)_34px]"
 
 function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen)
@@ -354,12 +354,12 @@ function StepRow({ step, index }: { step: Step; index: number }) {
   const final = index === 0
   return (
     <div className={cn("relative border-b", final && "bg-primary/[0.06]")}>
-      <div className={cn("grid grid-cols-2 items-center gap-x-4 gap-y-3 px-3.5 py-3 lg:gap-3", grid)}>
-        <div className="col-span-2 min-w-0 pr-11 lg:col-span-1 lg:pr-0">
-          <RecipeSelect step={step} defaultOpen={step.name === "Screw"} />
+      <div className={cn("grid grid-cols-2 items-center gap-x-4 gap-y-3 px-3.5 py-3 xl:gap-3", grid)}>
+        <div className="col-span-2 min-w-0 pr-11 xl:col-span-1 xl:pr-0">
+          <RecipeSelect step={step} />
         </div>
         <div>
-          <Label className="mb-1 block lg:hidden">Output</Label>
+          <Label className="mb-1 block xl:hidden">Output</Label>
           <NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Output per minute" />
         </div>
         <div className="flex min-w-0 items-center gap-2">
@@ -370,14 +370,14 @@ function StepRow({ step, index }: { step: Step; index: number }) {
           </span>
         </div>
         <div>
-          <Label className="mb-1 block lg:hidden">Clock</Label>
+          <Label className="mb-1 block xl:hidden">Clock</Label>
           <NumberField id={`clock-${index}`} value={100} suffix="%" label="Clock speed" />
         </div>
         <div>
-          <Label className="mb-1 block lg:hidden">Sloop</Label>
+          <Label className="mb-1 block xl:hidden">Sloop</Label>
           <Switch aria-label="Use Somersloop" className="data-[state=checked]:bg-secondary" />
         </div>
-        <div className="col-span-2 grid gap-0.5 text-sm lg:col-span-1">
+        <div className="col-span-2 grid gap-0.5 text-sm xl:col-span-1">
           <div className={cn("flex justify-between gap-2", step.used === 0 && "[&_.font-mono]:text-muted-foreground")}>
             <span>Used here</span><Num value={step.used} unit="/min" />
           </div>
@@ -385,11 +385,11 @@ function StepRow({ step, index }: { step: Step; index: number }) {
             <span>Left over</span><Num value={step.left} unit="/min" />
           </div>
         </div>
-        <Button variant="ghost" size="icon" aria-label="Remove step" className="absolute right-3.5 top-3 lg:static">
+        <Button variant="ghost" size="icon" aria-label="Remove step" className="absolute right-3.5 top-3 xl:static">
           <Trash2 />
         </Button>
       </div>
-      <div className="-mt-1 flex flex-wrap gap-3.5 px-3.5 pb-3 text-sm text-muted-foreground lg:pl-[60px]">
+      <div className="-mt-1 flex flex-wrap gap-3.5 px-3.5 pb-3 text-sm text-muted-foreground xl:pl-[60px]">
         <span>Needs</span>
         {step.needs.map(([ic, n, name]) => (
           <span key={ic} className="inline-flex items-center gap-1.5">
@@ -455,7 +455,7 @@ function LineView() {
 
         <Panel>
           <PanelHeader title="Production steps" action={<Button variant="ghost" size="sm">Collapse all</Button>} />
-          <div className={cn("hidden gap-3 border-b px-3.5 py-2 lg:grid", grid)} aria-hidden>
+          <div className={cn("hidden gap-3 border-b px-3.5 py-2 xl:grid", grid)} aria-hidden>
             <Label>Recipe</Label><Label>Output</Label><Label>Machines</Label><Label>Clock</Label><Label>Sloop</Label><Label>Where it goes</Label><span />
           </div>
           {steps.map((s, i) => <StepRow key={s.name} step={s} index={i} />)}
@@ -493,10 +493,16 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash)
   }, [])
 
-  const toggleTheme = () => {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"))
+
+  useEffect(() => {
     const root = document.documentElement
-    root.setAttribute("data-theme", root.classList.contains("dark") ? "light" : "dark")
-  }
+    const observer = new MutationObserver(() => setDark(root.classList.contains("dark")))
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] })
+    return () => observer.disconnect()
+  }, [])
+
+  const toggleTheme = () => document.documentElement.setAttribute("data-theme", dark ? "light" : "dark")
 
   const tabs: [View, string][] = [["factories", "Factories"], ["factory", "Factory overview"], ["line", "Production line editor"]]
   const gutter = "px-[max(16px,env(safe-area-inset-left,0px))]"
@@ -515,7 +521,7 @@ export default function App() {
             <a href="#factories" className="rounded-sm px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Changelog</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="icon" aria-label="Switch theme" onClick={toggleTheme}><Moon /></Button>
+            <Button variant="ghost" size="icon" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</Button>
             <Avatar className="size-[30px]"><AvatarFallback className="bg-secondary font-semibold text-secondary-foreground">T</AvatarFallback></Avatar>
           </div>
         </div>
