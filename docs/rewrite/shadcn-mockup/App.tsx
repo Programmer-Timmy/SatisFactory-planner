@@ -631,6 +631,7 @@ type LineData = {
 function LineView({ line }: { line: LineData }) {
   const [tracking, setTracking] = useState(false)
   const [compact, setCompact] = useState(false)
+  const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3)
   return (
     <section>
       <Crumbs items={[["Factories", "#factories"], ["Northern Forest base", "#factory"], [line.title]]} />
@@ -648,13 +649,28 @@ function LineView({ line }: { line: LineData }) {
       </div>
 
       <Panel className="mb-4">
-        <PanelHeader title={line.goals.length > 1 ? "Goals" : "Goal"} action={
-          <div className="flex items-center gap-2">
+        <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5", goalsOpen && "border-b")}>
+          <button type="button" onClick={() => setGoalsOpen(!goalsOpen)} aria-expanded={goalsOpen} className="flex items-center gap-2">
+            <ChevronDown className={cn("size-4 text-muted-foreground transition-transform", goalsOpen && "rotate-180")} />
+            <span className="font-display text-lg font-semibold uppercase tracking-[0.06em]">{line.goals.length > 1 ? "Goals" : "Goal"}</span>
+            <span className="text-sm text-muted-foreground">({line.goals.length})</span>
+          </button>
+          {!goalsOpen && (
+            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+              {line.goals.map(([ic, name, rate]) => (
+                <span key={ic} className="inline-flex items-center gap-1.5 text-sm" title={name}>
+                  <img src={icon(ic)} alt={name} className="size-6" />
+                  <Num value={fmt(rate)} unit="/min" />
+                </span>
+              ))}
+            </span>
+          )}
+          <div className="ml-auto flex items-center gap-2">
             <Button variant="ghost" size="sm"><Plus />Add goal</Button>
             <Button variant="outline" size="sm">Fill in the full chain</Button>
           </div>
-        } />
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5">
+        </div>
+        {goalsOpen && <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5">
           {line.goals.map(([ic, name, rate], i) => (
             <div key={ic} className="flex items-center gap-2.5 rounded-sm border bg-muted py-2 pl-2.5 pr-1.5">
               <img src={icon(ic)} alt="" className="size-8 shrink-0" />
@@ -663,7 +679,7 @@ function LineView({ line }: { line: LineData }) {
               <Button variant="ghost" size="icon-sm" aria-label={`Remove goal ${name}`} className="shrink-0 text-muted-foreground"><X /></Button>
             </div>
           ))}
-        </div>
+        </div>}
       </Panel>
 
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
