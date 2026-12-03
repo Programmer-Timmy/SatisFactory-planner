@@ -11,6 +11,11 @@ class Recipe extends Model
 
     protected $guarded = [];
 
+    protected function casts(): array
+    {
+        return ['is_alternate' => 'boolean'];
+    }
+
     public function ingredients(): BelongsToMany
     {
         return $this->belongsToMany(Item::class, 'recipe_ingredients')->withPivot('amount_per_min');

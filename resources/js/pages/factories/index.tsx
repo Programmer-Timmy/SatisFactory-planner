@@ -1,96 +1,185 @@
+import { calculateLine, powerProduction } from '@/calc';
+import { Label, Members, Meter, Num, Panel, RolePill } from '@/components/panel';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { CardContent, CardFooter } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
+import { fmt, iconUrl, roleLabel, timeAgo } from '@/lib/format';
+import { toCalcLine } from '@/lib/lines';
+import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
+import { useState } from 'react';
 
 interface FactorySummary {
     id: number;
     name: string;
     role: string;
-    lines_count: number;
+    shared_by: string | null;
+    edited_at: string;
+    members: string[];
+    power_plants: PlantRow[];
+    lines: LineData[];
 }
 
 interface Props {
     factories: FactorySummary[];
-    invites: { id: number; name: string; role: string }[];
+    invites: { id: number; name: string; role: string; invited_by: string | null }[];
 }
 
-const roleLabel = (role: string) => role.replace('_', ' ');
+function FactoryCard({ factory, game }: { factory: FactorySummary; game: GameLookup | null }) {
+    const running = factory.lines.filter((line) => line.is_active);
+    const used = game ? running.reduce((sum, line) => sum + calculateLine(toCalcLine(line), game.data).power, 0) : 0;
+    const max = game
+        ? powerProduction(
+              factory.power_plants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed) })),
+              game.data,
+          )
+        : 0;
+    const percent = max > 0 ? (used / max) * 100 : used > 0 ? 100 : 0;
+    const warn = percent >= 90;
+    const outputs = [...new Set(running.flatMap((line) => line.goals.map((goal) => goal.item_id)))].slice(0, 6);
+    const sub = `${factory.lines.length} production lines, ${running.length} running${factory.shared_by && factory.role !== 'owner' ? `, shared by ${factory.shared_by}` : ''}`;
+
+    return (
+        <Link href={`/factories/${factory.id}`} className="group">
+            <Panel className="group-hover:border-primary h-full transition-colors">
+                <CardContent className="grid gap-3.5 p-3.5">
+                    <div className="flex items-start justify-between gap-3">
+                        <div>
+                            <h3 className="font-display text-[1.35rem] leading-tight font-semibold">{factory.name}</h3>
+                            <p className="text-muted-foreground">{sub}</p>
+                        </div>
+                        <RolePill>{roleLabel(factory.role)}</RolePill>
+                    </div>
+                    <div className="flex min-h-[34px] gap-1.5">
+                        {game &&
+                            outputs.map((itemId) => (
+                                <img
+                                    key={itemId}
+                                    src={iconUrl(game.item.get(itemId)!.class_name)}
+                                    alt={game.item.get(itemId)!.name}
+                                    className="bg-muted size-[34px] border p-[3px]"
+                                />
+                            ))}
+                    </div>
+                    <div className="grid gap-1">
+                        <div className="flex items-center justify-between text-sm">
+                            <Label>Power</Label>
+                            <span className="flex items-center gap-2">
+                                {warn && (
+                                    <Badge variant="outline" className="border-warn/40 bg-warn/10 text-warn rounded-full">
+                                        {Math.round(percent)}% used
+                                    </Badge>
+                                )}
+                                <Num value={fmt(used)} unit={`/ ${fmt(max)} MW`} />
+                            </span>
+                        </div>
+                        <Meter value={percent} tone={warn ? 'warn' : 'good'} />
+                    </div>
+                </CardContent>
+                <CardFooter className="text-muted-foreground justify-between border-t px-3.5 py-2.5 text-sm [.border-t]:pt-2.5">
+                    <Members names={factory.members} />
+                    <span>Edited {timeAgo(factory.edited_at)}</span>
+                </CardFooter>
+            </Panel>
+        </Link>
+    );
+}
+
+function NewFactory({ children }: { children: React.ReactNode }) {
+    const [open, setOpen] = useState(false);
+    const form = useForm({ name: '' });
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>New factory</DialogTitle>
+                </DialogHeader>
+                <form
+                    className="grid gap-3"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.post('/factories');
+                    }}
+                >
+                    <Input
+                        autoFocus
+                        value={form.data.name}
+                        onChange={(event) => form.setData('name', event.target.value)}
+                        placeholder="Name"
+                        aria-label="Factory name"
+                    />
+                    {form.errors.name && <p className="text-destructive text-sm">{form.errors.name}</p>}
+                    <Button type="submit" disabled={form.processing || !form.data.name}>
+                        Create
+                    </Button>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 export default function Index({ factories, invites }: Props) {
-    const form = useForm({ name: '' });
+    const game = useGameData();
 
     return (
         <AppLayout>
             <Head title="Factories" />
-            <div className="mx-auto w-full max-w-5xl space-y-6 p-4">
-                <h1 className="font-display text-3xl font-semibold">Factories</h1>
+            <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <h1 className="font-display text-3xl font-semibold">Factories</h1>
+                        <p className="text-muted-foreground">Each factory holds the production lines and power plants of one playthrough.</p>
+                    </div>
+                    <NewFactory>
+                        <Button>
+                            <Plus />
+                            New factory
+                        </Button>
+                    </NewFactory>
+                </div>
 
                 {invites.map((invite) => (
-                    <Card key={invite.id} className="border-primary">
-                        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
-                            <span>
-                                You are invited to <strong>{invite.name}</strong> as {roleLabel(invite.role)}.
-                            </span>
-                            <span className="flex gap-2">
-                                <Button size="sm" onClick={() => router.post(`/invites/${invite.id}`)}>
-                                    Accept
-                                </Button>
-                                <Button size="sm" variant="outline" onClick={() => router.delete(`/invites/${invite.id}`)}>
-                                    Decline
-                                </Button>
-                            </span>
-                        </CardContent>
-                    </Card>
+                    <Panel key={invite.id} className="border-l-secondary mb-4 flex-row flex-wrap items-center gap-3 border-l-[3px] px-3.5 py-2.5">
+                        <Avatar className="size-[30px]">
+                            <AvatarFallback className="bg-primary text-primary-foreground font-semibold">
+                                {(invite.invited_by ?? '?').charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                        </Avatar>
+                        <p className="min-w-[200px] flex-1">
+                            <b>{invite.invited_by ?? 'Someone'}</b> invited you to <b>{invite.name}</b> as{' '}
+                            <RolePill>{roleLabel(invite.role)}</RolePill>
+                        </p>
+                        <div className="flex gap-2">
+                            <Button size="sm" onClick={() => router.post(`/invites/${invite.id}`)}>
+                                Accept
+                            </Button>
+                            <Button size="sm" variant="outline" onClick={() => router.delete(`/invites/${invite.id}`)}>
+                                Decline
+                            </Button>
+                        </div>
+                    </Panel>
                 ))}
 
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,340px),1fr))] gap-4">
                     {factories.map((factory) => (
-                        <Link key={factory.id} href={`/factories/${factory.id}`}>
-                            <Card className="hover:border-primary h-full transition-colors">
-                                <CardContent className="space-y-2 py-5">
-                                    <div className="font-display text-xl font-semibold">{factory.name}</div>
-                                    <div className="text-muted-foreground flex items-center gap-2 text-sm">
-                                        <Badge variant="secondary" className="capitalize">
-                                            {roleLabel(factory.role)}
-                                        </Badge>
-                                        {factory.lines_count} production lines
-                                    </div>
-                                </CardContent>
-                            </Card>
-                        </Link>
+                        <FactoryCard key={factory.id} factory={factory} game={game} />
                     ))}
-
-                    <Card className="border-dashed">
-                        <CardContent className="py-5">
-                            <form
-                                className="space-y-3"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    form.post('/factories');
-                                }}
-                            >
-                                <label htmlFor="factory-name" className="flex items-center gap-2 font-medium">
-                                    <Plus className="size-4" /> New factory
-                                </label>
-                                <Input
-                                    id="factory-name"
-                                    value={form.data.name}
-                                    onChange={(event) => form.setData('name', event.target.value)}
-                                    placeholder="Name"
-                                />
-                                {form.errors.name && <p className="text-destructive text-sm">{form.errors.name}</p>}
-                                <Button type="submit" disabled={form.processing || !form.data.name}>
-                                    Create
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
+                    <NewFactory>
+                        <button className="text-muted-foreground hover:border-primary hover:text-ink grid min-h-[120px] cursor-pointer place-content-center justify-items-center gap-1.5 rounded-sm border border-dashed font-semibold sm:min-h-[200px]">
+                            <Plus className="size-5" />
+                            New factory
+                        </button>
+                    </NewFactory>
                 </div>
-            </div>
+            </section>
         </AppLayout>
     );
 }

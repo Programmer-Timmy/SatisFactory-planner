@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\Role;
 use App\Http\Requests\SaveFactoryRequest;
 use App\Models\Factory;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -14,7 +15,10 @@ class FactoryController extends Controller
 {
     public function index(Request $request): Response
     {
-        $memberships = $request->user()->factories()->withCount('lines')->get();
+        $memberships = $request->user()->factories()
+            ->with(['lines.goals', 'lines.steps', 'lines.extraPower', 'powerPlants', 'members'])
+            ->get();
+        $inviters = User::whereIn('id', $memberships->pluck('pivot.invited_by')->filter())->pluck('name', 'id');
 
         return Inertia::render('factories/index', [
             'factories' => $memberships->whereNotNull('pivot.accepted_at')->whereNull('pivot.hidden_at')->values()
@@ -22,10 +26,19 @@ class FactoryController extends Controller
                     'id' => $factory->id,
                     'name' => $factory->name,
                     'role' => $factory->pivot->role,
-                    'lines_count' => $factory->lines_count,
+                    'shared_by' => $inviters[$factory->pivot->invited_by] ?? null,
+                    'edited_at' => $factory->lines->pluck('updated_at')->push($factory->updated_at)->max(),
+                    'members' => $factory->members->whereNotNull('pivot.accepted_at')->pluck('name')->values(),
+                    'power_plants' => $factory->powerPlants,
+                    'lines' => $factory->lines,
                 ]),
             'invites' => $memberships->whereNull('pivot.accepted_at')->values()
-                ->map(fn (Factory $factory) => ['id' => $factory->id, 'name' => $factory->name, 'role' => $factory->pivot->role]),
+                ->map(fn (Factory $factory) => [
+                    'id' => $factory->id,
+                    'name' => $factory->name,
+                    'role' => $factory->pivot->role,
+                    'invited_by' => $inviters[$factory->pivot->invited_by] ?? null,
+                ]),
         ]);
     }
 

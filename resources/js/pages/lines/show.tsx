@@ -1,17 +1,23 @@
-import { calculateLine, type Line } from '@/calc';
-import { ItemChip } from '@/components/game/item-chip';
+import { calculateLine, type GameData, type LineResult } from '@/calc';
+import { ItemSelect } from '@/components/game/item-select';
+import { Field, NumberField } from '@/components/game/number-field';
+import { RecipeSelect } from '@/components/game/recipe-select';
+import { Crumbs, Label, Num, Panel, PanelHeader } from '@/components/panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Switch } from '@/components/ui/switch';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
-import { fmt, toMw } from '@/lib/format';
-import type { GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
-import { Head, Link, router } from '@inertiajs/react';
-import { Plus, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
+import { toCalcLine } from '@/lib/lines';
+import { transport } from '@/lib/transport';
+import { cn } from '@/lib/utils';
+import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
+import { Head, router } from '@inertiajs/react';
+import { Check, ChevronDown, Loader2, MoreHorizontal, Plus, Trash2, X, Zap } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
     factory: { id: number; name: string };
@@ -19,243 +25,480 @@ interface Props {
     otherLines: LineData[];
 }
 
-const toLine = (id: number, steps: StepRow[], extra: LineData['extra_power']): Line => ({
-    id,
-    steps: steps.map((step) => ({
-        recipeId: step.recipe_id,
-        rate: Number(step.rate),
-        clockSpeed: Number(step.clock_speed),
-        useSomersloop: step.use_somersloop,
-    })),
-    extraPower: extra.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
-});
+type Keyed<T> = T & { uid: string };
+type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
 
+let counter = 0;
+const uid = () => `row-${++counter}`;
+const keyed = <T,>(rows: T[]): Keyed<T>[] => rows.map((row) => ({ ...row, uid: uid() }));
 const toImport = (row: LineData['imports'][number]): ImportRow => ({
     exporting_line_id: row.exporting_line_id,
     item_id: row.item_id,
     rate: Number(row.rate),
 });
+const omit = <T extends object, K extends keyof T>(row: T, key: K): Omit<T, K> => {
+    const copy = { ...row };
+    delete copy[key];
 
-const num = (value: string) => (value === '' ? 0 : Number(value));
+    return copy;
+};
+const stripUid = <T extends { uid: string }>(row: T) => omit(row, 'uid');
+const withoutId = <T extends { id?: number }>(row: T) => omit(row, 'id');
 
-function NumberInput({
-    value,
+function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
+    const item = game.item.get(itemId);
+
+    return item ? <img src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+}
+
+const isFluid = (game: GameLookup, itemId: number) => ['RF_LIQUID', 'RF_GAS'].includes(game.item.get(itemId)?.form ?? '');
+
+function StepCard({
+    game,
+    step,
+    result,
+    tracking,
+    isGoal,
+    collapsed,
+    onToggle,
     onChange,
-    suffix,
-    className,
+    onRemove,
+    openPicker,
 }: {
-    value: number;
-    onChange: (value: number) => void;
-    suffix?: string;
-    className?: string;
+    game: GameLookup;
+    step: StepRow;
+    result: LineResult['steps'][number];
+    tracking: boolean;
+    isGoal: boolean;
+    collapsed: boolean;
+    onToggle: () => void;
+    onChange: (patch: Partial<StepRow>) => void;
+    onRemove: () => void;
+    openPicker: boolean;
 }) {
+    const recipe = game.recipe.get(step.recipe_id);
+    const building = recipe ? game.building.get(recipe.building_id) : undefined;
+    const product = recipe?.products[0];
+    const productItem = product ? game.item.get(product.item_id) : undefined;
+    const fluid = product ? isFluid(game, product.item_id) : false;
+    const belt = transport(Number(step.rate), fluid);
+    const count = result.build.full + (result.build.partialClock !== null ? 1 : 0);
+    const clock = fmt(Number(step.clock_speed));
+    const partial = result.build.partialClock !== null ? `1 at ${fmt(result.build.partialClock)}%` : null;
+    const hint = partial ? (result.build.full > 0 ? `${result.build.full} at ${clock}% + ${partial}` : partial) : `at ${clock}% clock`;
+    const byproductItem = result.byproduct ? game.item.get(result.byproduct.itemId) : undefined;
+
     return (
-        <span className="inline-flex items-center gap-1">
-            <Input
-                className={className ?? 'w-24'}
-                type="number"
-                min={0}
-                step="any"
-                value={value}
-                onChange={(event) => onChange(num(event.target.value))}
-            />
-            {suffix && <span className="text-muted-foreground text-sm whitespace-nowrap">{suffix}</span>}
-        </span>
+        <Panel>
+            <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
+                <Button variant="ghost" size="icon" aria-label={collapsed ? 'Expand step' : 'Collapse step'} onClick={onToggle}>
+                    <ChevronDown className={cn('transition-transform', !collapsed && 'rotate-180')} />
+                </Button>
+                <div className="min-w-[220px] flex-1">
+                    <RecipeSelect game={game} recipeId={step.recipe_id} onSelect={(recipe_id) => onChange({ recipe_id })} defaultOpen={openPicker} />
+                </div>
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    {isGoal && (
+                        <Badge variant="outline" className="border-primary/50 bg-primary/10 text-ink shrink-0 rounded-full">
+                            Goal
+                        </Badge>
+                    )}
+                    {tracking && (
+                        <span className="bg-muted flex shrink-0 items-center gap-3 rounded-sm border px-2.5 py-1.5 text-sm">
+                            <label className="flex items-center gap-1.5">
+                                <Checkbox checked={step.is_built} onCheckedChange={(checked) => onChange({ is_built: checked === true })} />
+                                Built
+                            </label>
+                            <label className="flex items-center gap-1.5">
+                                <Checkbox checked={step.is_tested} onCheckedChange={(checked) => onChange({ is_tested: checked === true })} />
+                                Tested
+                            </label>
+                        </span>
+                    )}
+                    <div className="w-28 shrink-0">
+                        <NumberField value={Number(step.rate)} onChange={(rate) => onChange({ rate })} suffix="/min" label="Quantity per minute" />
+                    </div>
+                    <Button variant="ghost" size="icon" aria-label="Remove step" onClick={onRemove}>
+                        <Trash2 />
+                    </Button>
+                </div>
+            </div>
+
+            {!collapsed && (
+                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
+                    <div className="grid content-start gap-3">
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+                            <Field label="Output" className="col-span-2 sm:col-span-1">
+                                <span className="flex items-center gap-2 font-semibold">
+                                    {product && <ItemIcon game={game} itemId={product.item_id} className="size-7" />}
+                                    {productItem?.name}
+                                </span>
+                            </Field>
+                            <Field label="Local usage / min">
+                                <span className={cn('font-mono', result.used === 0 && 'text-muted-foreground')}>{fmt(result.used)}</span>
+                            </Field>
+                            <Field label="Export / min">
+                                <span className={cn('font-mono font-semibold', result.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
+                                    {fmt(result.left)}
+                                </span>
+                            </Field>
+                            {result.byproduct && (
+                                <>
+                                    <Field label="By-product" className="col-span-2 sm:col-span-1">
+                                        <span className="flex items-center gap-2 font-semibold">
+                                            <ItemIcon game={game} itemId={result.byproduct.itemId} className="size-7" />
+                                            {byproductItem?.name}
+                                            <span className="text-muted-foreground font-mono text-sm font-normal">
+                                                {fmt(result.byproduct.rate)}/min
+                                            </span>
+                                        </span>
+                                    </Field>
+                                    <Field label="Local usage / min">
+                                        <span className={cn('font-mono', result.byproduct.used === 0 && 'text-muted-foreground')}>
+                                            {fmt(result.byproduct.used)}
+                                        </span>
+                                    </Field>
+                                    <Field label="Export / min">
+                                        <span
+                                            className={cn(
+                                                'font-mono font-semibold',
+                                                result.byproduct.left > 0 ? 'text-ink' : 'text-muted-foreground',
+                                            )}
+                                        >
+                                            {fmt(result.byproduct.left)}
+                                        </span>
+                                    </Field>
+                                </>
+                            )}
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+                            <Field label="Needs / min" className="col-span-2 sm:col-span-1">
+                                <span className="grid gap-1">
+                                    {result.needs.length === 0 && <span className="text-muted-foreground text-sm">Nothing</span>}
+                                    {result.needs.map((need) => (
+                                        <span key={need.itemId} className="inline-flex items-center gap-1.5 text-sm">
+                                            <ItemIcon game={game} itemId={need.itemId} className="size-5" />
+                                            <span className="font-mono">{fmt(need.rate)}</span> {game.item.get(need.itemId)?.name}
+                                        </span>
+                                    ))}
+                                </span>
+                            </Field>
+                            <Field label="Power">
+                                <Num value={fmt(result.power)} unit="MW" />
+                            </Field>
+                            <Field label={fluid ? 'Output pipe' : 'Output belt'}>
+                                <span className="flex items-center gap-2">
+                                    <img src={iconUrl(belt.className)} alt="" className="size-7" />
+                                    <span className="text-sm leading-tight">
+                                        <b className="font-semibold">
+                                            {belt.count > 1 ? `${belt.count} × ` : ''}
+                                            {belt.name}
+                                        </b>
+                                        <span className="text-muted-foreground block">for {fmt(Number(step.rate))}/min</span>
+                                    </span>
+                                </span>
+                            </Field>
+                        </div>
+                    </div>
+
+                    <div className="bg-muted flex flex-col justify-between gap-2.5 rounded-sm border p-3">
+                        <Label>Machines</Label>
+                        <div className="flex items-center gap-2.5">
+                            {building && <img src={buildingIconUrl(building.class_name)} alt="" className="size-11 shrink-0" />}
+                            <span className="min-w-0 leading-tight">
+                                <span className="block">
+                                    <b className="font-mono text-xl font-medium">{count}</b> <span className="text-sm">× {building?.name}</span>
+                                </span>
+                                <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
+                            </span>
+                        </div>
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                            <NumberField
+                                value={Number(step.clock_speed)}
+                                onChange={(clock_speed) => onChange({ clock_speed: Math.min(Math.max(clock_speed, 1), 250) })}
+                                suffix="% clock"
+                                label="Clock speed"
+                            />
+                            <label className="flex items-center gap-1.5 text-sm">
+                                <Switch
+                                    checked={step.use_somersloop}
+                                    onCheckedChange={(use_somersloop) => onChange({ use_somersloop })}
+                                    className="data-[state=checked]:bg-secondary"
+                                />
+                                Sloop
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </Panel>
     );
 }
 
 export default function Show({ factory, line, otherLines }: Props) {
     const game = useGameData();
     const [name, setName] = useState(line.name);
-    const [isActive, setIsActive] = useState(line.is_active);
-    const [goals, setGoals] = useState<GoalRow[]>(line.goals.map((goal) => ({ ...goal, rate: Number(goal.rate) })));
-    const [steps, setSteps] = useState<StepRow[]>(
-        line.steps.map((step) => ({ ...step, rate: Number(step.rate), clock_speed: Number(step.clock_speed) })),
+    const [isActive] = useState(line.is_active);
+    const [goals, setGoals] = useState(() => keyed<GoalRow>(line.goals.map((goal) => ({ ...goal, rate: Number(goal.rate) }))));
+    const [steps, setSteps] = useState(() =>
+        keyed<StepRow>(line.steps.map((step) => ({ ...step, rate: Number(step.rate), clock_speed: Number(step.clock_speed) }))),
     );
-    const [imports, setImports] = useState<ImportRow[]>(line.imports.map(toImport));
-    const [saving, setSaving] = useState(false);
+    const [extraPower] = useState(() => keyed<ExtraPowerRow>(line.extra_power.map((row) => ({ ...row, clock_speed: Number(row.clock_speed) }))));
+    const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
+    const [tracking, setTracking] = useState(false);
+    const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
+    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+    const [newStep, setNewStep] = useState<string | null>(null);
+    const [state, setState] = useState<SaveState>('saved');
 
     const payload = useMemo(
-        () => ({ name, is_active: isActive, goals, steps, extra_power: line.extra_power, imports }),
-        [name, isActive, goals, steps, imports, line.extra_power],
+        () => ({ name, is_active: isActive, goals: goals.map(stripUid), steps: steps.map(stripUid), extra_power: extraPower.map(stripUid), imports }),
+        [name, isActive, goals, steps, extraPower, imports],
     );
-    const saved = useMemo(
+    const contentKey = useMemo(
         () =>
             JSON.stringify({
-                name: line.name,
-                is_active: line.is_active,
-                goals: line.goals.map((g) => ({ ...g, rate: Number(g.rate) })),
-                steps: line.steps.map((s) => ({ ...s, rate: Number(s.rate), clock_speed: Number(s.clock_speed) })),
-                extra_power: line.extra_power,
-                imports: line.imports.map(toImport),
+                ...payload,
+                goals: payload.goals.map(withoutId),
+                steps: payload.steps.map(withoutId),
+                extra_power: payload.extra_power.map(withoutId),
             }),
-        [line],
+        [payload],
     );
-    const dirty = JSON.stringify(payload) !== saved;
+    const savedKey = useRef(contentKey);
+    const latest = useRef(payload);
+    latest.current = payload;
 
     useEffect(() => {
-        if (!dirty) return;
+        setGoals((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.goals[i]?.id })));
+        setSteps((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.steps[i]?.id })));
+    }, [line.goals, line.steps]);
+
+    useEffect(() => {
+        if (contentKey === savedKey.current) return;
+        setState('dirty');
+        const timer = setTimeout(() => {
+            setState('saving');
+            const sent = contentKey;
+            router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    savedKey.current = sent;
+                    setState('saved');
+                },
+                onError: () => setState('error'),
+            });
+        }, 800);
+
+        return () => clearTimeout(timer);
+    }, [contentKey, factory.id, line.id]);
+
+    useEffect(() => {
+        if (state === 'saved') return;
         const warn = (event: BeforeUnloadEvent) => event.preventDefault();
         window.addEventListener('beforeunload', warn);
 
         return () => window.removeEventListener('beforeunload', warn);
-    }, [dirty]);
+    }, [state]);
 
-    const result = useMemo(() => (game ? calculateLine(toLine(line.id, steps, line.extra_power), game.data) : null), [game, steps, line]);
+    const calcLine = useMemo(() => toCalcLine({ id: line.id, steps, extra_power: extraPower }), [line.id, steps, extraPower]);
+    const result = useMemo(() => (game ? calculateLine(calcLine, game.data as GameData) : null), [game, calcLine]);
+
     const available = useMemo(() => {
-        if (!game) return new Map<string, number>();
         const map = new Map<string, number>();
+        if (!game) return map;
         otherLines.forEach((other) =>
-            calculateLine(toLine(other.id, other.steps, other.extra_power), game.data).exports.forEach((item) =>
-                map.set(`${other.id}:${item.itemId}`, item.rate),
-            ),
+            calculateLine(toCalcLine(other), game.data).exports.forEach((item) => map.set(`${other.id}:${item.itemId}`, item.rate)),
         );
 
         return map;
     }, [game, otherLines]);
 
-    const save = () => {
-        setSaving(true);
-        router.put(`/factories/${factory.id}/lines/${line.id}`, payload, { preserveScroll: true, onFinish: () => setSaving(false) });
-    };
+    const updateStep = (uidValue: string, patch: Partial<StepRow>) =>
+        setSteps((rows) => rows.map((row) => (row.uid === uidValue ? { ...row, ...patch } : row)));
 
-    const updateStep = (index: number, patch: Partial<StepRow>) => setSteps(steps.map((step, i) => (i === index ? { ...step, ...patch } : step)));
-
-    const addStep = () =>
-        game &&
-        setSteps([
-            ...steps,
+    const addStep = () => {
+        if (!game) return;
+        const row = keyed<StepRow>([
             { recipe_id: game.data.recipes[0].id, rate: 0, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false },
-        ]);
-    const addGoal = () => game && setGoals([...goals, { item_id: game.data.items[0].id, rate: 0 }]);
+        ])[0];
+        setSteps((rows) => [...rows, row]);
+        setNewStep(row.uid);
+    };
 
     const chooseSource = (itemId: number, need: number, exportingLineId: number) => {
         const rest = imports.filter((row) => row.item_id !== itemId);
         setImports(exportingLineId ? [...rest, { exporting_line_id: exportingLineId, item_id: itemId, rate: need }] : rest);
     };
 
+    const goalItems = new Set(goals.map((goal) => goal.item_id));
+    const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
+    const builtCount = steps.filter((step) => step.is_built).length;
+
     return (
         <AppLayout>
             <Head title={`${name} · ${factory.name}`} />
-            <div className="mx-auto w-full max-w-6xl space-y-4 p-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <Link href={`/factories/${factory.id}`} className="text-muted-foreground text-sm hover:underline">
-                            {factory.name}
-                        </Link>
-                        <Input
-                            className="font-display mt-1 h-auto border-0 bg-transparent px-0 text-3xl font-semibold shadow-none"
+            <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
+                <Crumbs items={[['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]} />
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <input
                             value={name}
                             onChange={(event) => setName(event.target.value)}
                             aria-label="Line name"
+                            className="font-display hover:bg-muted focus:bg-muted rounded-sm bg-transparent text-3xl font-semibold outline-none"
                         />
+                        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+                            {state === 'saved' && (
+                                <>
+                                    <Check className="text-good size-3.5" strokeWidth={3} />
+                                    All changes saved
+                                </>
+                            )}
+                            {(state === 'dirty' || state === 'saving') && (
+                                <>
+                                    <Loader2 className="size-3.5 animate-spin" />
+                                    Saving
+                                </>
+                            )}
+                            {state === 'error' && <span className="text-destructive">Could not save, check the values</span>}
+                        </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <label className="flex items-center gap-2 text-sm">
-                            <Checkbox checked={isActive} onCheckedChange={(checked) => setIsActive(checked === true)} /> Active
-                        </label>
-                        {result && (
-                            <Badge variant="secondary" className="font-mono">
-                                {toMw(result.power)}
-                            </Badge>
-                        )}
-                        <Button onClick={save} disabled={!dirty || saving}>
-                            {dirty ? 'Save changes' : 'Saved'}
-                        </Button>
+                    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                         <Button
-                            variant="outline"
-                            size="icon"
-                            aria-label="Delete line"
-                            onClick={() => confirm('Delete this production line?') && router.delete(`/factories/${factory.id}/lines/${line.id}`)}
+                            variant={tracking ? 'secondary' : 'outline'}
+                            aria-pressed={tracking}
+                            onClick={() => setTracking(!tracking)}
+                            className="flex-1 sm:flex-none"
                         >
-                            <Trash2 className="size-4" />
+                            <Check />
+                            <span>
+                                Track<span className="hidden sm:inline"> building</span>
+                            </span>
+                            <span className="text-muted-foreground font-mono">
+                                {builtCount}/{steps.length}
+                            </span>
                         </Button>
+                        <Badge variant="outline" className="h-9 flex-1 justify-center gap-1.5 rounded-sm px-3 text-sm sm:flex-none">
+                            <Zap className="size-4" />
+                            <span className="font-mono">{fmt(result?.power ?? 0)} MW</span>
+                        </Badge>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="icon" aria-label="More actions">
+                                    <MoreHorizontal />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                    className="text-destructive"
+                                    onSelect={() =>
+                                        confirm('Delete this production line?') && router.delete(`/factories/${factory.id}/lines/${line.id}`)
+                                    }
+                                >
+                                    <Trash2 /> Delete production line
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 </div>
 
-                {!game || !result ? (
-                    <p className="text-muted-foreground">Loading game data...</p>
-                ) : (
+                {game && result && (
                     <>
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="font-display text-xl">Goals</CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {goals.map((goal, index) => (
-                                    <div key={goal.id ?? `new-${index}`} className="flex flex-wrap items-center gap-2">
-                                        <select
-                                            className="bg-background h-9 min-w-48 rounded-md border px-2"
-                                            value={goal.item_id}
-                                            onChange={(event) =>
-                                                setGoals(goals.map((g, i) => (i === index ? { ...g, item_id: Number(event.target.value) } : g)))
-                                            }
-                                        >
-                                            {game.data.items.map((item) => (
-                                                <option key={item.id} value={item.id}>
-                                                    {item.name}
-                                                </option>
-                                            ))}
-                                        </select>
-                                        <NumberInput
-                                            value={goal.rate}
-                                            suffix="/min"
-                                            onChange={(rate) => setGoals(goals.map((g, i) => (i === index ? { ...g, rate } : g)))}
-                                        />
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label="Remove goal"
-                                            onClick={() => setGoals(goals.filter((_, i) => i !== index))}
-                                        >
-                                            <Trash2 className="size-4" />
-                                        </Button>
-                                    </div>
-                                ))}
-                                <Button variant="outline" size="sm" onClick={addGoal}>
-                                    <Plus className="size-4" /> Add goal
-                                </Button>
-                            </CardContent>
-                        </Card>
-
-                        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-                            <div className="space-y-3">
-                                {steps.map((step, index) => (
-                                    <StepCard
-                                        key={step.id ?? `new-${index}`}
+                        <Panel className="mb-4">
+                            <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2 px-3.5 py-2.5', goalsOpen && 'border-b')}>
+                                <button
+                                    type="button"
+                                    onClick={() => setGoalsOpen(!goalsOpen)}
+                                    aria-expanded={goalsOpen}
+                                    className="flex items-center gap-2"
+                                >
+                                    <ChevronDown className={cn('text-muted-foreground size-4 transition-transform', goalsOpen && 'rotate-180')} />
+                                    <span className="font-display text-lg font-semibold tracking-[0.06em] uppercase">
+                                        {goals.length === 1 ? 'Goal' : 'Goals'}
+                                    </span>
+                                    <span className="text-muted-foreground text-sm">({goals.length})</span>
+                                </button>
+                                {!goalsOpen && (
+                                    <span className="order-last flex min-w-0 basis-full flex-wrap items-center gap-x-4 gap-y-1 sm:order-none sm:flex-1 sm:basis-0">
+                                        {goals.map((goal) => (
+                                            <span key={goal.uid} className="inline-flex items-center gap-1.5 text-sm">
+                                                <ItemIcon game={game} itemId={goal.item_id} className="size-6" />
+                                                <Num value={fmt(goal.rate)} unit="/min" />
+                                            </span>
+                                        ))}
+                                    </span>
+                                )}
+                                <div className="ml-auto flex items-center gap-2">
+                                    <ItemSelect
                                         game={game}
-                                        step={step}
-                                        result={result.steps[index]}
-                                        onChange={(patch) => updateStep(index, patch)}
-                                        onRemove={() => setSteps(steps.filter((_, i) => i !== index))}
-                                    />
-                                ))}
-                                <Button variant="outline" onClick={addStep}>
-                                    <Plus className="size-4" /> Add step
-                                </Button>
+                                        onSelect={(item_id) => setGoals((rows) => [...rows, ...keyed<GoalRow>([{ item_id, rate: 0 }])])}
+                                    >
+                                        <Button variant="ghost" size="sm" aria-label="Add goal">
+                                            <Plus />
+                                            <span className="hidden sm:inline">Add goal</span>
+                                        </Button>
+                                    </ItemSelect>
+                                </div>
                             </div>
+                            {goalsOpen && (
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5">
+                                    {goals.length === 0 && <p className="text-muted-foreground">Add what this line should produce.</p>}
+                                    {goals.map((goal) => (
+                                        <div key={goal.uid} className="bg-muted flex items-center gap-2.5 rounded-sm border py-2 pr-1.5 pl-2.5">
+                                            <ItemIcon game={game} itemId={goal.item_id} className="size-8 shrink-0" />
+                                            <span className="min-w-0 flex-1 truncate font-semibold">{game.item.get(goal.item_id)?.name}</span>
+                                            <div className="w-[112px] shrink-0">
+                                                <NumberField
+                                                    value={goal.rate}
+                                                    onChange={(rate) =>
+                                                        setGoals((rows) => rows.map((row) => (row.uid === goal.uid ? { ...row, rate } : row)))
+                                                    }
+                                                    suffix="/min"
+                                                    label="Goal per minute"
+                                                />
+                                            </div>
+                                            <Button
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                aria-label="Remove goal"
+                                                className="text-muted-foreground shrink-0"
+                                                onClick={() => setGoals((rows) => rows.filter((row) => row.uid !== goal.uid))}
+                                            >
+                                                <X />
+                                            </Button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </Panel>
 
-                            <div className="space-y-4">
-                                <Card>
-                                    <CardHeader className="pb-2">
-                                        <CardTitle className="font-display text-xl">Inputs</CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="space-y-3 text-sm">
-                                        {result.imports.length === 0 && <p className="text-muted-foreground">Nothing to import.</p>}
+                        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+                            <div className="order-last grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:order-none">
+                                <Panel>
+                                    <PanelHeader title="Inputs" action={<span className="text-muted-foreground text-sm">calculated</span>} />
+                                    <ul>
+                                        {result.imports.length === 0 && <li className="text-muted-foreground px-3.5 py-2.5">Nothing to import.</li>}
                                         {result.imports.map((need) => {
                                             const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
                                             const chosen = imports.find((row) => row.item_id === need.itemId);
 
                                             return (
-                                                <div key={need.itemId} className="space-y-1">
-                                                    <ItemChip game={game} itemId={need.itemId} rate={need.rate} />
+                                                <li key={need.itemId} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
+                                                    <span className="flex items-center gap-2.5">
+                                                        <ItemIcon game={game} itemId={need.itemId} className="size-7" />
+                                                        <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
+                                                        <Num value={fmt(need.rate)} unit="/min" />
+                                                    </span>
                                                     {sources.length > 0 && (
                                                         <select
-                                                            className="bg-background h-8 w-full rounded-md border px-2"
+                                                            className="bg-card h-8 w-full rounded-sm border px-2 text-sm"
                                                             value={chosen?.exporting_line_id ?? 0}
+                                                            aria-label={`Source for ${game.item.get(need.itemId)?.name}`}
                                                             onChange={(event) => chooseSource(need.itemId, need.rate, Number(event.target.value))}
                                                         >
-                                                            <option value={0}>Raw or from elsewhere</option>
+                                                            <option value={0}>Not from another line</option>
                                                             {sources.map((other) => (
                                                                 <option key={other.id} value={other.id}>
                                                                     {other.name} ({fmt(available.get(`${other.id}:${need.itemId}`) ?? 0)}/min free)
@@ -263,124 +506,95 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                             ))}
                                                         </select>
                                                     )}
-                                                </div>
+                                                </li>
                                             );
                                         })}
-                                    </CardContent>
-                                </Card>
-
-                                <Card>
-                                    <CardHeader className="pb-2">
-                                        <CardTitle className="font-display text-xl">Left over</CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="space-y-1 text-sm">
-                                        {result.exports.length === 0 && <p className="text-muted-foreground">Everything is used locally.</p>}
+                                    </ul>
+                                </Panel>
+                                <Panel>
+                                    <PanelHeader title="Left over" />
+                                    <ul>
+                                        {result.exports.length === 0 && (
+                                            <li className="text-muted-foreground px-3.5 py-2.5">Everything is used locally.</li>
+                                        )}
                                         {result.exports.map((item) => (
-                                            <div key={item.itemId}>
-                                                <ItemChip game={game} itemId={item.itemId} rate={item.rate} />
-                                            </div>
+                                            <li key={item.itemId} className="flex items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0">
+                                                <ItemIcon game={game} itemId={item.itemId} className="size-7" />
+                                                <span className="flex-1">{game.item.get(item.itemId)?.name}</span>
+                                                <Num value={fmt(item.rate)} unit="/min" />
+                                            </li>
                                         ))}
-                                    </CardContent>
-                                </Card>
+                                    </ul>
+                                </Panel>
+                            </div>
+
+                            <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h2 className="font-display text-lg font-semibold tracking-[0.06em] uppercase">
+                                        Production steps{' '}
+                                        <span className="text-muted-foreground font-sans text-sm font-normal tracking-normal normal-case">
+                                            ({steps.length})
+                                        </span>
+                                    </h2>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() =>
+                                            setCollapsed(collapsed.size === steps.length ? new Set() : new Set(steps.map((step) => step.uid)))
+                                        }
+                                    >
+                                        {collapsed.size === steps.length && steps.length > 0 ? 'Expand all' : 'Collapse all'}
+                                    </Button>
+                                </div>
+                                {steps.map((step, index) => (
+                                    <StepCard
+                                        key={step.uid}
+                                        game={game}
+                                        step={step}
+                                        result={result.steps[index]}
+                                        tracking={tracking}
+                                        isGoal={
+                                            result.steps[index].left > 0 && goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)
+                                        }
+                                        collapsed={collapsed.has(step.uid)}
+                                        onToggle={() =>
+                                            setCollapsed((set) =>
+                                                set.has(step.uid) ? new Set([...set].filter((id) => id !== step.uid)) : new Set(set).add(step.uid),
+                                            )
+                                        }
+                                        onChange={(patch) => updateStep(step.uid, patch)}
+                                        onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
+                                        openPicker={newStep === step.uid}
+                                    />
+                                ))}
+                                <Button
+                                    variant="outline"
+                                    className="text-muted-foreground hover:border-primary hover:text-ink h-11 w-full border-dashed"
+                                    onClick={addStep}
+                                >
+                                    <Plus />
+                                    Add step
+                                </Button>
+                                <Panel className="bg-muted flex-row flex-wrap gap-x-7 gap-y-2 px-3.5 py-3">
+                                    {(
+                                        [
+                                            ['Buildings', fmt(buildings)],
+                                            ['Power', `${fmt(result.power)} MW`],
+                                            ['Inputs', String(result.imports.length)],
+                                            ['Exports', String(result.exports.length)],
+                                        ] as const
+                                    ).map(([key, value]) => (
+                                        <div key={key} className="grid gap-0.5">
+                                            <Label>{key}</Label>
+                                            <b className="font-mono font-medium">{value}</b>
+                                        </div>
+                                    ))}
+                                </Panel>
                             </div>
                         </div>
                     </>
                 )}
-            </div>
+            </section>
         </AppLayout>
-    );
-}
-
-function StepCard({
-    game,
-    step,
-    result,
-    onChange,
-    onRemove,
-}: {
-    game: GameLookup;
-    step: StepRow;
-    result: ReturnType<typeof calculateLine>['steps'][number];
-    onChange: (patch: Partial<StepRow>) => void;
-    onRemove: () => void;
-}) {
-    const recipe = game.recipe.get(step.recipe_id);
-    const building = recipe ? game.building.get(recipe.building_id) : undefined;
-    const product = recipe?.products[0];
-
-    return (
-        <Card>
-            <CardContent className="space-y-3 py-4">
-                <div className="flex flex-wrap items-center gap-2">
-                    <select
-                        className="bg-background h-9 min-w-56 flex-1 rounded-md border px-2"
-                        value={step.recipe_id}
-                        onChange={(event) => onChange({ recipe_id: Number(event.target.value) })}
-                    >
-                        {game.data.recipes.map((option) => (
-                            <option key={option.id} value={option.id}>
-                                {option.name} ({game.building.get(option.building_id)?.name})
-                            </option>
-                        ))}
-                    </select>
-                    <NumberInput value={step.rate} suffix="/min" onChange={(rate) => onChange({ rate })} />
-                    <Button variant="ghost" size="icon" aria-label="Remove step" onClick={onRemove}>
-                        <Trash2 className="size-4" />
-                    </Button>
-                </div>
-
-                <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
-                    <div className="space-y-2 text-sm">
-                        {product && (
-                            <div className="text-muted-foreground">
-                                Makes <ItemChip game={game} itemId={product.item_id} />
-                            </div>
-                        )}
-                        <div className="flex flex-wrap gap-x-4 gap-y-1">
-                            {result.needs.map((need) => (
-                                <ItemChip key={need.itemId} game={game} itemId={need.itemId} rate={need.rate} />
-                            ))}
-                        </div>
-                        <div className="text-muted-foreground font-mono">
-                            {fmt(result.used)} used here · {fmt(result.left)} left over
-                            {result.byproduct && (
-                                <>
-                                    {' '}
-                                    · by-product {fmt(result.byproduct.rate)} ({fmt(result.byproduct.left)} left)
-                                </>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="bg-muted space-y-2 rounded-sm border p-3 text-sm">
-                        <div>
-                            <span className="font-display text-xl font-semibold">{fmt(result.machines, 2)}x</span> {building?.name}
-                            <div className="text-muted-foreground font-mono">
-                                {result.build.full} full{result.build.partialClock !== null && ` + 1 at ${fmt(result.build.partialClock)}%`} ·{' '}
-                                {toMw(result.power)}
-                            </div>
-                        </div>
-                        <NumberInput
-                            className="w-20"
-                            value={step.clock_speed}
-                            suffix="% clock"
-                            onChange={(clock_speed) => onChange({ clock_speed })}
-                        />
-                        <label className="flex items-center gap-2">
-                            <Checkbox checked={step.use_somersloop} onCheckedChange={(checked) => onChange({ use_somersloop: checked === true })} />{' '}
-                            Somersloop
-                        </label>
-                        <div className="flex gap-4">
-                            <label className="flex items-center gap-2">
-                                <Checkbox checked={step.is_built} onCheckedChange={(checked) => onChange({ is_built: checked === true })} /> Built
-                            </label>
-                            <label className="flex items-center gap-2">
-                                <Checkbox checked={step.is_tested} onCheckedChange={(checked) => onChange({ is_tested: checked === true })} /> Tested
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
     );
 }

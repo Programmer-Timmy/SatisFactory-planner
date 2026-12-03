@@ -1,16 +1,20 @@
-import { calculateFactory, powerProduction, type Line } from '@/calc';
-import { ItemChip } from '@/components/game/item-chip';
-import { PowerPlantsCard } from '@/components/game/power-plants-card';
+import { calculateFactory, powerProduction } from '@/calc';
+import { PowerPlantsEditor } from '@/components/game/power-plants-editor';
+import { Crumbs, Label, Members, Meter, Num, Panel, PanelHeader, RolePill } from '@/components/panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useGameData } from '@/hooks/use-game-data';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
-import { toMw } from '@/lib/format';
+import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
+import { toCalcLine } from '@/lib/lines';
+import { cn } from '@/lib/utils';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { LayoutGrid, List, Plus } from 'lucide-react';
+import { useMemo, useState } from 'react';
 
 interface Props {
     factory: { id: number; name: string };
@@ -20,23 +24,254 @@ interface Props {
     lines: LineData[];
 }
 
-const toLine = (line: LineData): Line => ({
-    id: line.id,
-    steps: line.steps.map((step) => ({
-        recipeId: step.recipe_id,
-        rate: Number(step.rate),
-        clockSpeed: Number(step.clock_speed),
-        useSomersloop: step.use_somersloop,
-    })),
-    extraPower: line.extra_power.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
-});
+interface LineSummary {
+    line: LineData;
+    power: number;
+    steps: number;
+    built: number;
+    tested: number;
+    outputs: { itemId: number; rate: number }[];
+}
+
+const series = (index: number) => `var(--series-${(index % 4) + 1})`;
+
+function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
+    const item = game.item.get(itemId);
+
+    return item ? <img src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+}
+
+function PowerPanel({
+    game,
+    summaries,
+    plants,
+    used,
+    capacity,
+}: {
+    game: GameLookup;
+    summaries: LineSummary[];
+    plants: PlantRow[];
+    used: number;
+    capacity: number;
+}) {
+    const running = summaries.filter((summary) => summary.line.is_active && summary.power > 0);
+    const free = Math.max(capacity - used, 0);
+    const scale = Math.max(capacity, used) || 1;
+
+    return (
+        <Panel>
+            <PanelHeader title="Power" action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} />} />
+            <div className="grid gap-3 p-3.5">
+                <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
+                    {running.map((summary, i) => (
+                        <div
+                            key={summary.line.id}
+                            title={`${summary.line.name}: ${fmt(summary.power)} MW`}
+                            className="rounded-[4px]"
+                            style={{ width: `${(summary.power / scale) * 100}%`, background: series(i) }}
+                        />
+                    ))}
+                    <div title={`Free: ${fmt(free)} MW`} className="bg-muted flex-1 rounded-[4px]" />
+                </div>
+                <ul className="grid gap-1.5 text-sm">
+                    {running.map((summary, i) => (
+                        <li key={summary.line.id} className="flex items-center gap-2">
+                            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: series(i) }} />
+                            <span className="min-w-0 flex-1 truncate">{summary.line.name}</span>
+                            <Num value={fmt(summary.power)} unit="MW" />
+                        </li>
+                    ))}
+                    <li className="text-muted-foreground flex items-center gap-2">
+                        <span className="bg-muted size-2.5 shrink-0 rounded-[2px] border" />
+                        <span className="flex-1">Free</span>
+                        <Num value={fmt(free)} unit="MW" />
+                    </li>
+                </ul>
+                {plants.map((plant) => {
+                    const building = game.building.get(plant.building_id);
+
+                    return building ? (
+                        <div key={plant.id} className="flex items-center gap-2.5 border-t pt-3 text-sm">
+                            <img src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
+                            <span className="flex-1">
+                                {plant.count} × {building.name}
+                            </span>
+                            <Num value={fmt(building.power_generation * plant.count * (Number(plant.clock_speed) / 100))} unit="MW" />
+                        </div>
+                    ) : null;
+                })}
+            </div>
+        </Panel>
+    );
+}
+
+function BuiltPanel({ game, factoryId, summaries }: { game: GameLookup; factoryId: number; summaries: LineSummary[] }) {
+    const running = summaries.filter((summary) => summary.line.is_active);
+    const total = running.reduce((sum, summary) => sum + summary.steps, 0);
+    const built = running.reduce((sum, summary) => sum + summary.built, 0);
+    const tested = running.reduce((sum, summary) => sum + summary.tested, 0);
+    const todo = running.filter((summary) => summary.built < summary.steps);
+    const percent = (n: number) => (total ? (n / total) * 100 : 0);
+
+    return (
+        <Panel>
+            <PanelHeader title="Built in game" action={<Num value={`${built}/${total}`} unit="steps" />} />
+            <div className="grid gap-3 p-3.5">
+                {(
+                    [
+                        ['Built', built, 'primary'],
+                        ['Tested', tested, 'good'],
+                    ] as const
+                ).map(([label, n, tone]) => (
+                    <div key={label} className="grid gap-1">
+                        <div className="flex items-center justify-between text-sm">
+                            <span>{label}</span>
+                            <Num value={`${Math.round(percent(n))}%`} />
+                        </div>
+                        <Meter value={percent(n)} tone={tone} />
+                    </div>
+                ))}
+            </div>
+            {todo.length > 0 && (
+                <div className="border-t">
+                    <p className="px-3.5 pt-2.5">
+                        <Label>Still to build</Label>
+                    </p>
+                    <ul className="pb-1">
+                        {todo.map((summary) => (
+                            <li key={summary.line.id}>
+                                <Link
+                                    href={`/factories/${factoryId}/lines/${summary.line.id}`}
+                                    className="hover:bg-muted flex items-center gap-2.5 px-3.5 py-1.5 text-sm"
+                                >
+                                    {summary.outputs[0] && <ItemIcon game={game} itemId={summary.outputs[0].itemId} className="size-6" />}
+                                    <span className="min-w-0 flex-1 truncate">{summary.line.name}</span>
+                                    <span className="text-muted-foreground">
+                                        {summary.steps - summary.built} of {summary.steps} steps
+                                    </span>
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            )}
+        </Panel>
+    );
+}
+
+function MembersDialog({ factoryId, role, members }: { factoryId: number; role: string; members: Props['members'] }) {
+    const form = useForm({ email: '', role: 'supervisor' });
+    const canInvite = role === 'owner' || role === 'engineer';
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button variant="outline">Members</Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Members</DialogTitle>
+                    <DialogDescription>Everyone with access to this factory.</DialogDescription>
+                </DialogHeader>
+                <ul className="grid gap-2">
+                    {members.map((member) => (
+                        <li key={member.id} className="flex items-center gap-2">
+                            <span className="flex-1">{member.name}</span>
+                            <RolePill>{roleLabel(member.role)}</RolePill>
+                            {!member.accepted && <Badge variant="outline">Invited</Badge>}
+                            {canInvite && member.role !== 'owner' && (
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    onClick={() => router.delete(`/factories/${factoryId}/members/${member.id}`, { preserveScroll: true })}
+                                >
+                                    Remove
+                                </Button>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+                {canInvite && (
+                    <form
+                        className="flex flex-wrap gap-2"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            form.post(`/factories/${factoryId}/members`, { preserveScroll: true, onSuccess: () => form.reset('email') });
+                        }}
+                    >
+                        <Input
+                            className="min-w-48 flex-1"
+                            type="email"
+                            placeholder="Email of an existing user"
+                            value={form.data.email}
+                            onChange={(event) => form.setData('email', event.target.value)}
+                            aria-label="Email"
+                        />
+                        <select
+                            className="bg-background h-9 rounded-sm border px-2"
+                            value={form.data.role}
+                            onChange={(event) => form.setData('role', event.target.value)}
+                            aria-label="Role"
+                        >
+                            <option value="engineer">Engineer</option>
+                            <option value="supervisor">Supervisor</option>
+                            <option value="factory_worker">Factory worker</option>
+                        </select>
+                        <Button type="submit" disabled={form.processing || !form.data.email}>
+                            Invite
+                        </Button>
+                        {(form.errors.email || form.errors.role) && (
+                            <p className="text-destructive w-full text-sm">{form.errors.email ?? form.errors.role}</p>
+                        )}
+                    </form>
+                )}
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function NewLineDialog({ factoryId }: { factoryId: number }) {
+    const form = useForm({ name: '' });
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                <Button>
+                    <Plus />
+                    New production line
+                </Button>
+            </DialogTrigger>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>New production line</DialogTitle>
+                </DialogHeader>
+                <form
+                    className="grid gap-3"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        form.post(`/factories/${factoryId}/lines`);
+                    }}
+                >
+                    <Input
+                        autoFocus
+                        value={form.data.name}
+                        onChange={(event) => form.setData('name', event.target.value)}
+                        placeholder="Name"
+                        aria-label="Line name"
+                    />
+                    <Button type="submit" disabled={form.processing || !form.data.name}>
+                        Create
+                    </Button>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
 
 export default function Show({ factory, role, members, powerPlants, lines }: Props) {
     const game = useGameData();
-    const lineForm = useForm({ name: '' });
-    const inviteForm = useForm({ email: '', role: 'supervisor' });
+    const [layout, setLayout] = useState<'table' | 'cards'>('cards');
     const canEdit = role !== 'factory_worker';
-    const canInvite = role === 'owner' || role === 'engineer';
 
     const results = useMemo(() => {
         if (!game) return null;
@@ -49,158 +284,257 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
             })),
         );
 
-        return calculateFactory(lines.map(toLine), imports, game.data);
+        return calculateFactory(lines.map(toCalcLine), imports, game.data);
     }, [game, lines]);
 
-    const production = game
+    const summaries: LineSummary[] = lines.map((line) => ({
+        line,
+        power: results?.get(line.id)?.power ?? 0,
+        steps: line.steps.length,
+        built: line.steps.filter((step) => step.is_built).length,
+        tested: line.steps.filter((step) => step.is_tested).length,
+        outputs: line.goals.map((goal) => ({ itemId: goal.item_id, rate: Number(goal.rate) })),
+    }));
+
+    const used = summaries.filter((summary) => summary.line.is_active).reduce((sum, summary) => sum + summary.power, 0);
+    const capacity = game
         ? powerProduction(
               powerPlants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed) })),
               game.data,
           )
         : 0;
-    const consumption = results ? [...results.values()].reduce((sum, result, index) => sum + (lines[index].is_active ? result.power : 0), 0) : 0;
+
+    const leftovers = useMemo(() => {
+        if (!results) return [];
+        const taken = new Map<string, number>();
+        results.forEach((result) =>
+            result.allocated.forEach((row) =>
+                taken.set(`${row.exportingLineId}:${row.itemId}`, (taken.get(`${row.exportingLineId}:${row.itemId}`) ?? 0) + row.rate),
+            ),
+        );
+
+        return lines.flatMap((line) =>
+            (results.get(line.id)?.exports ?? [])
+                .map((item) => ({ line, itemId: item.itemId, rate: item.rate - (taken.get(`${line.id}:${item.itemId}`) ?? 0) }))
+                .filter((row) => row.rate > 1e-6),
+        );
+    }, [results, lines]);
+
+    const builtPercent = (summary: LineSummary) => (summary.steps ? (summary.built / summary.steps) * 100 : 0);
 
     return (
         <AppLayout>
             <Head title={factory.name} />
-            <div className="mx-auto w-full max-w-5xl space-y-6 p-4">
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                    <div>
-                        <Link href="/factories" className="text-muted-foreground text-sm hover:underline">
-                            Factories
-                        </Link>
+            <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
+                <Crumbs items={[['Factories', '/factories'], [factory.name]]} />
+                <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+                    <div className="flex flex-wrap items-center gap-3">
                         <h1 className="font-display text-3xl font-semibold">{factory.name}</h1>
+                        <Members names={members.filter((member) => member.accepted).map((member) => member.name)} />
                     </div>
-                    <div className="text-right font-mono text-sm">
-                        <div>Uses {toMw(consumption)}</div>
-                        <div className={production < consumption ? 'text-destructive' : 'text-good'}>Produces {toMw(production)}</div>
-                    </div>
-                </div>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                    {lines.map((line) => {
-                        const result = results?.get(line.id);
-
-                        return (
-                            <Link key={line.id} href={`/factories/${factory.id}/lines/${line.id}`}>
-                                <Card className="hover:border-primary h-full transition-colors">
-                                    <CardHeader className="pb-2">
-                                        <CardTitle className="font-display flex items-center justify-between text-xl">
-                                            {line.name}
-                                            {!line.is_active && <Badge variant="outline">Inactive</Badge>}
-                                        </CardTitle>
-                                    </CardHeader>
-                                    <CardContent className="space-y-1 text-sm">
-                                        {game &&
-                                            line.goals.map((goal) => (
-                                                <div key={goal.id}>
-                                                    <ItemChip game={game} itemId={goal.item_id} rate={Number(goal.rate)} />
-                                                </div>
-                                            ))}
-                                        {result && (
-                                            <div className="text-muted-foreground pt-2 font-mono">
-                                                {toMw(result.power)} · {result.steps.length} steps
-                                                {result.missing.length > 0 && <span className="text-warn"> · {result.missing.length} imports</span>}
-                                            </div>
-                                        )}
-                                    </CardContent>
-                                </Card>
-                            </Link>
-                        );
-                    })}
-
-                    {canEdit && (
-                        <Card className="border-dashed">
-                            <CardContent className="py-5">
-                                <form
-                                    className="space-y-3"
-                                    onSubmit={(event) => {
-                                        event.preventDefault();
-                                        lineForm.post(`/factories/${factory.id}/lines`);
-                                    }}
-                                >
-                                    <label htmlFor="line-name" className="font-medium">
-                                        New production line
-                                    </label>
-                                    <Input
-                                        id="line-name"
-                                        value={lineForm.data.name}
-                                        onChange={(event) => lineForm.setData('name', event.target.value)}
-                                        placeholder="Name"
+                    <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
+                        <MembersDialog factoryId={factory.id} role={role} members={members} />
+                        {game && (
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline">Power plants</Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Power plants</DialogTitle>
+                                        <DialogDescription>The generators that supply this factory.</DialogDescription>
+                                    </DialogHeader>
+                                    <PowerPlantsEditor
+                                        key={JSON.stringify(powerPlants)}
+                                        game={game}
+                                        factoryId={factory.id}
+                                        plants={powerPlants}
+                                        canEdit={canEdit}
                                     />
-                                    <Button type="submit" disabled={lineForm.processing || !lineForm.data.name}>
-                                        Create
-                                    </Button>
-                                </form>
-                            </CardContent>
-                        </Card>
-                    )}
+                                </DialogContent>
+                            </Dialog>
+                        )}
+                        {canEdit && <NewLineDialog factoryId={factory.id} />}
+                    </div>
                 </div>
 
                 {game && (
-                    <PowerPlantsCard key={JSON.stringify(powerPlants)} game={game} factoryId={factory.id} plants={powerPlants} canEdit={canEdit} />
-                )}
-
-                <Card>
-                    <CardHeader>
-                        <CardTitle className="font-display text-xl">Members</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                        <ul className="space-y-1">
-                            {members.map((member) => (
-                                <li key={member.id} className="flex items-center gap-2">
-                                    {member.name}
-                                    <Badge variant="secondary" className="capitalize">
-                                        {member.role.replace('_', ' ')}
-                                    </Badge>
-                                    {!member.accepted && <Badge variant="outline">Invited</Badge>}
-                                    {canInvite && member.role !== 'owner' && (
+                    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+                        <Panel>
+                            <PanelHeader
+                                title="Production lines"
+                                action={
+                                    <div className="flex items-center gap-1">
                                         <Button
-                                            size="sm"
-                                            variant="ghost"
-                                            onClick={() => router.delete(`/factories/${factory.id}/members/${member.id}`)}
+                                            variant={layout === 'cards' ? 'secondary' : 'ghost'}
+                                            size="icon-sm"
+                                            aria-label="Show as cards"
+                                            aria-pressed={layout === 'cards'}
+                                            onClick={() => setLayout('cards')}
                                         >
-                                            Remove
+                                            <LayoutGrid />
                                         </Button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                        {canInvite && (
-                            <form
-                                className="flex flex-wrap gap-2"
-                                onSubmit={(event) => {
-                                    event.preventDefault();
-                                    inviteForm.post(`/factories/${factory.id}/members`, { onSuccess: () => inviteForm.reset('email') });
-                                }}
-                            >
-                                <Input
-                                    className="w-64"
-                                    type="email"
-                                    placeholder="Email of an existing user"
-                                    value={inviteForm.data.email}
-                                    onChange={(event) => inviteForm.setData('email', event.target.value)}
-                                />
-                                <select
-                                    className="bg-background rounded-md border px-2"
-                                    value={inviteForm.data.role}
-                                    onChange={(event) => inviteForm.setData('role', event.target.value)}
-                                >
-                                    <option value="engineer">Engineer</option>
-                                    <option value="supervisor">Supervisor</option>
-                                    <option value="factory_worker">Factory worker</option>
-                                </select>
-                                <Button type="submit" disabled={inviteForm.processing}>
-                                    Invite
-                                </Button>
-                                {(inviteForm.errors.email || inviteForm.errors.role) && (
-                                    <p className="text-destructive w-full text-sm">{inviteForm.errors.email ?? inviteForm.errors.role}</p>
-                                )}
-                            </form>
-                        )}
-                    </CardContent>
-                </Card>
-            </div>
+                                        <Button
+                                            variant={layout === 'table' ? 'secondary' : 'ghost'}
+                                            size="icon-sm"
+                                            aria-label="Show as table"
+                                            aria-pressed={layout === 'table'}
+                                            onClick={() => setLayout('table')}
+                                        >
+                                            <List />
+                                        </Button>
+                                    </div>
+                                }
+                            />
+                            {summaries.length === 0 && <p className="text-muted-foreground p-3.5">No production lines yet.</p>}
+                            {layout === 'cards' ? (
+                                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-3 p-3.5">
+                                    {summaries.map((summary) => (
+                                        <Link key={summary.line.id} href={`/factories/${factory.id}/lines/${summary.line.id}`} className="group">
+                                            <div
+                                                className={cn(
+                                                    'bg-card group-hover:border-primary grid h-full gap-3 rounded-sm border p-3 transition-colors',
+                                                    !summary.line.is_active && 'text-muted-foreground',
+                                                )}
+                                            >
+                                                <div className="flex items-center gap-2 font-semibold">
+                                                    <span
+                                                        className={cn(
+                                                            'size-2 shrink-0 rounded-full',
+                                                            summary.line.is_active ? 'bg-good' : 'bg-muted-foreground',
+                                                        )}
+                                                    />
+                                                    <span className="min-w-0 flex-1 truncate">{summary.line.name}</span>
+                                                    {!summary.line.is_active && (
+                                                        <Badge variant="outline" className="rounded-full">
+                                                            Draft
+                                                        </Badge>
+                                                    )}
+                                                </div>
+                                                <div className="flex flex-wrap gap-2.5">
+                                                    {summary.outputs.map((output) => (
+                                                        <span key={output.itemId} className="inline-flex items-center gap-1">
+                                                            <ItemIcon
+                                                                game={game}
+                                                                itemId={output.itemId}
+                                                                className={cn('size-7', !summary.line.is_active && 'opacity-50')}
+                                                            />
+                                                            <Num value={fmt(output.rate)} unit="/min" />
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                                <div className="flex items-center justify-between text-sm">
+                                                    <Label>Power</Label>
+                                                    <Num value={fmt(summary.power)} unit="MW" />
+                                                </div>
+                                                <div className="grid gap-1">
+                                                    <div className="flex items-center justify-between text-sm">
+                                                        <Label>Built</Label>
+                                                        <Num value={`${Math.round(builtPercent(summary))}%`} />
+                                                    </div>
+                                                    <Meter value={builtPercent(summary)} tone={builtPercent(summary) === 100 ? 'good' : 'primary'} />
+                                                </div>
+                                            </div>
+                                        </Link>
+                                    ))}
+                                </div>
+                            ) : (
+                                <Table>
+                                    <TableHeader>
+                                        <TableRow>
+                                            <TableHead className="px-3.5">
+                                                <Label>Line</Label>
+                                            </TableHead>
+                                            <TableHead className="px-3.5">
+                                                <Label>Produces</Label>
+                                            </TableHead>
+                                            <TableHead className="px-3.5 text-right">
+                                                <Label>Power</Label>
+                                            </TableHead>
+                                            <TableHead className="px-3.5">
+                                                <Label>Built</Label>
+                                            </TableHead>
+                                        </TableRow>
+                                    </TableHeader>
+                                    <TableBody>
+                                        {summaries.map((summary) => (
+                                            <TableRow key={summary.line.id} className={cn(!summary.line.is_active && 'text-muted-foreground')}>
+                                                <TableCell className="px-3.5 py-2.5">
+                                                    <Link
+                                                        href={`/factories/${factory.id}/lines/${summary.line.id}`}
+                                                        className="hover:text-ink flex items-center gap-2.5 font-semibold"
+                                                    >
+                                                        <span
+                                                            className={cn(
+                                                                'size-2 rounded-full',
+                                                                summary.line.is_active ? 'bg-good' : 'bg-muted-foreground',
+                                                            )}
+                                                        />
+                                                        {summary.line.name}
+                                                        {!summary.line.is_active && (
+                                                            <Badge variant="outline" className="rounded-full">
+                                                                Draft
+                                                            </Badge>
+                                                        )}
+                                                    </Link>
+                                                </TableCell>
+                                                <TableCell className="px-3.5">
+                                                    <div className="flex flex-wrap gap-2.5">
+                                                        {summary.outputs.map((output) => (
+                                                            <span key={output.itemId} className="inline-flex items-center gap-1">
+                                                                <ItemIcon game={game} itemId={output.itemId} className="size-5" />
+                                                                <Num value={fmt(output.rate)} unit="/min" />
+                                                            </span>
+                                                        ))}
+                                                    </div>
+                                                </TableCell>
+                                                <TableCell className="px-3.5 text-right">
+                                                    <Num value={fmt(summary.power)} unit="MW" />
+                                                </TableCell>
+                                                <TableCell className="px-3.5">
+                                                    <div className="flex min-w-[120px] items-center gap-2">
+                                                        <div className="flex-1">
+                                                            <Meter
+                                                                value={builtPercent(summary)}
+                                                                tone={builtPercent(summary) === 100 ? 'good' : 'primary'}
+                                                            />
+                                                        </div>
+                                                        <Num value={`${Math.round(builtPercent(summary))}%`} />
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+                                        ))}
+                                    </TableBody>
+                                </Table>
+                            )}
+                        </Panel>
+
+                        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+                            <PowerPanel game={game} summaries={summaries} plants={powerPlants} used={used} capacity={capacity} />
+                            <BuiltPanel game={game} factoryId={factory.id} summaries={summaries} />
+                            <Panel>
+                                <PanelHeader title="Left over" description="Output that no other line uses yet. Other lines can import it." />
+                                <ul>
+                                    {leftovers.length === 0 && <li className="text-muted-foreground px-3.5 py-2">Nothing left over.</li>}
+                                    {leftovers.map((row) => (
+                                        <li
+                                            key={`${row.line.id}:${row.itemId}`}
+                                            className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0"
+                                        >
+                                            <ItemIcon game={game} itemId={row.itemId} className="size-7" />
+                                            <span>
+                                                {game.item.get(row.itemId)?.name}
+                                                <small className="text-muted-foreground block text-[0.82rem]">from {row.line.name}</small>
+                                            </span>
+                                            <Num value={fmt(row.rate)} unit="/min" />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </Panel>
+                        </div>
+                    </div>
+                )}
+            </section>
         </AppLayout>
     );
 }
