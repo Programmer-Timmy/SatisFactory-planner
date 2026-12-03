@@ -1,0 +1,115 @@
+import type { BuildPlan, GameData, GameRecipe, ItemRate, Line, LineResult, Step, StepResult } from './types';
+
+export const POWER_EXPONENT = 1.321928;
+export const SOMERSLOOP_POWER_MULTIPLIER = 4;
+const EPSILON = 1e-6;
+
+const clean = (value: number) => (Math.abs(value) < EPSILON ? 0 : value);
+
+export const machinePower = (basePower: number, clockSpeed: number) => basePower * Math.pow(clockSpeed / 100, POWER_EXPONENT);
+
+export function machineCount(step: Step, recipe: GameRecipe): number {
+    const perMachine = recipe.products[0].rate * (step.clockSpeed / 100) * (step.useSomersloop ? 2 : 1);
+
+    return perMachine > 0 ? step.rate / perMachine : 0;
+}
+
+export function buildPlan(machines: number, clockSpeed: number): BuildPlan {
+    const full = Math.floor(machines + EPSILON);
+    const remainder = clean(machines - full);
+
+    return { full, partialClock: remainder > 0 ? clockSpeed * remainder : null };
+}
+
+export function stepPower(plan: BuildPlan, clockSpeed: number, basePower: number, useSomersloop: boolean): number {
+    const multiplier = useSomersloop ? SOMERSLOOP_POWER_MULTIPLIER : 1;
+    const partial = plan.partialClock === null ? 0 : machinePower(basePower, plan.partialClock);
+
+    return multiplier * (plan.full * machinePower(basePower, clockSpeed) + partial);
+}
+
+export function calculateLine(line: Line, data: GameData): LineResult {
+    const recipes = new Map(data.recipes.map((recipe) => [recipe.id, recipe]));
+    const buildings = new Map(data.buildings.map((building) => [building.id, building]));
+
+    const steps = line.steps.map((step) => ({ step, recipe: recipes.get(step.recipeId) }));
+    const mainLeft = steps.map(({ step }) => step.rate);
+    const byproductLeft = steps.map(({ step, recipe }) => (recipe?.products[1] ? step.rate * (recipe.products[1].rate / recipe.products[0].rate) : 0));
+    const mainUsed = steps.map(() => 0);
+    const byproductUsed = steps.map(() => 0);
+    const missing = new Map<number, number>();
+
+    const needs = steps.map(({ step, recipe }) => {
+        if (!recipe || !recipe.products[0] || recipe.products[0].rate <= 0) {
+            return [];
+        }
+        const scale = step.rate / recipe.products[0].rate / (step.useSomersloop ? 2 : 1);
+
+        return recipe.ingredients.map((ingredient) => ({ itemId: ingredient.item_id, rate: ingredient.rate * scale }));
+    });
+
+    needs.forEach((stepNeeds) => {
+        for (const need of stepNeeds) {
+            let remaining = need.rate;
+
+            for (let j = 0; j < steps.length && remaining > EPSILON; j++) {
+                if (steps[j].recipe?.products[0]?.item_id !== need.itemId) continue;
+                const take = Math.min(mainLeft[j], remaining);
+                mainLeft[j] -= take;
+                mainUsed[j] += take;
+                remaining -= take;
+            }
+            for (let j = 0; j < steps.length && remaining > EPSILON; j++) {
+                if (steps[j].recipe?.products[1]?.item_id !== need.itemId) continue;
+                const take = Math.min(byproductLeft[j], remaining);
+                byproductLeft[j] -= take;
+                byproductUsed[j] += take;
+                remaining -= take;
+            }
+            if (remaining > EPSILON) {
+                missing.set(need.itemId, (missing.get(need.itemId) ?? 0) + remaining);
+            }
+        }
+    });
+
+    const results: StepResult[] = steps.map(({ step, recipe }, index) => {
+        const building = recipe ? buildings.get(recipe.building_id) : undefined;
+        const machines = recipe ? machineCount(step, recipe) : 0;
+        const build = buildPlan(machines, step.clockSpeed);
+        const second = recipe?.products[1];
+
+        return {
+            machines,
+            build,
+            power: building ? stepPower(build, step.clockSpeed, building.power_used, step.useSomersloop) : 0,
+            needs: needs[index],
+            used: mainUsed[index],
+            left: clean(mainLeft[index]),
+            byproduct: second ? { itemId: second.item_id, rate: byproductUsed[index] + byproductLeft[index], used: byproductUsed[index], left: clean(byproductLeft[index]) } : null,
+        };
+    });
+
+    const exports = new Map<number, number>();
+    results.forEach((result, index) => {
+        const main = steps[index].recipe?.products[0];
+        if (main && result.left > 0) exports.set(main.item_id, (exports.get(main.item_id) ?? 0) + result.left);
+        if (result.byproduct && result.byproduct.left > 0) {
+            exports.set(result.byproduct.itemId, (exports.get(result.byproduct.itemId) ?? 0) + result.byproduct.left);
+        }
+    });
+
+    const extra = line.extraPower.reduce((sum, row) => {
+        const building = buildings.get(row.buildingId);
+
+        return sum + (building ? row.count * machinePower(building.power_used, row.clockSpeed) : 0);
+    }, 0);
+
+    const toList = (map: Map<number, number>): ItemRate[] => [...map].map(([itemId, rate]) => ({ itemId, rate }));
+
+    return {
+        steps: results,
+        imports: toList(missing),
+        exports: toList(exports),
+        power: results.reduce((sum, result) => sum + result.power, 0) + extra,
+    };
+}
