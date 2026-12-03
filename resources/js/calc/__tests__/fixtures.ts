@@ -19,10 +19,41 @@ export const data: GameData = {
         { id: 5, class_name: 'Build_AlienPowerBuilding_C', name: 'Augmenter', power_used: 0, power_generation: 0 },
     ],
     recipes: [
-        { id: 1, name: 'Iron Ingot', is_alternate: false, building_id: 1, ingredients: [{ item_id: ORE, rate: 30 }], products: [{ item_id: INGOT, rate: 30 }] },
-        { id: 2, name: 'Iron Plate', is_alternate: false, building_id: 2, ingredients: [{ item_id: INGOT, rate: 30 }], products: [{ item_id: PLATE, rate: 20 }] },
-        { id: 3, name: 'Plastic', is_alternate: false, building_id: 3, ingredients: [{ item_id: OIL, rate: 30 }], products: [{ item_id: PLASTIC, rate: 20 }, { item_id: RESIDUE, rate: 10 }] },
-        { id: 4, name: 'Residual Fuel', is_alternate: false, building_id: 3, ingredients: [{ item_id: RESIDUE, rate: 60 }], products: [{ item_id: FUEL, rate: 40 }] },
+        {
+            id: 1,
+            name: 'Iron Ingot',
+            is_alternate: false,
+            building_id: 1,
+            ingredients: [{ item_id: ORE, rate: 30 }],
+            products: [{ item_id: INGOT, rate: 30 }],
+        },
+        {
+            id: 2,
+            name: 'Iron Plate',
+            is_alternate: false,
+            building_id: 2,
+            ingredients: [{ item_id: INGOT, rate: 30 }],
+            products: [{ item_id: PLATE, rate: 20 }],
+        },
+        {
+            id: 3,
+            name: 'Plastic',
+            is_alternate: false,
+            building_id: 3,
+            ingredients: [{ item_id: OIL, rate: 30 }],
+            products: [
+                { item_id: PLASTIC, rate: 20 },
+                { item_id: RESIDUE, rate: 10 },
+            ],
+        },
+        {
+            id: 4,
+            name: 'Residual Fuel',
+            is_alternate: false,
+            building_id: 3,
+            ingredients: [{ item_id: RESIDUE, rate: 60 }],
+            products: [{ item_id: FUEL, rate: 40 }],
+        },
     ],
 };
 

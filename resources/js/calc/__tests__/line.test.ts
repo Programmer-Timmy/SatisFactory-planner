@@ -48,7 +48,12 @@ describe('calculateLine', () => {
 
         expect(plastic.byproduct).toMatchObject({ itemId: RESIDUE, rate: 10, used: 10, left: 0 });
         expect(result.imports).toContainEqual({ itemId: RESIDUE, rate: 50 });
-        expect(result.exports).toEqual(expect.arrayContaining([{ itemId: FUEL, rate: 40 }, { itemId: PLASTIC, rate: 20 }]));
+        expect(result.exports).toEqual(
+            expect.arrayContaining([
+                { itemId: FUEL, rate: 40 },
+                { itemId: PLASTIC, rate: 20 },
+            ]),
+        );
     });
 
     it('halves ingredient need and the machine count with a Somersloop and quadruples power per machine', () => {

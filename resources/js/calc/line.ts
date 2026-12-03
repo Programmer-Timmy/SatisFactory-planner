@@ -34,7 +34,9 @@ export function calculateLine(line: Line, data: GameData): LineResult {
 
     const steps = line.steps.map((step) => ({ step, recipe: recipes.get(step.recipeId) }));
     const mainLeft = steps.map(({ step }) => step.rate);
-    const byproductLeft = steps.map(({ step, recipe }) => (recipe?.products[1] ? step.rate * (recipe.products[1].rate / recipe.products[0].rate) : 0));
+    const byproductLeft = steps.map(({ step, recipe }) =>
+        recipe?.products[1] ? step.rate * (recipe.products[1].rate / recipe.products[0].rate) : 0,
+    );
     const mainUsed = steps.map(() => 0);
     const byproductUsed = steps.map(() => 0);
     const missing = new Map<number, number>();
@@ -85,7 +87,14 @@ export function calculateLine(line: Line, data: GameData): LineResult {
             needs: needs[index],
             used: mainUsed[index],
             left: clean(mainLeft[index]),
-            byproduct: second ? { itemId: second.item_id, rate: byproductUsed[index] + byproductLeft[index], used: byproductUsed[index], left: clean(byproductLeft[index]) } : null,
+            byproduct: second
+                ? {
+                      itemId: second.item_id,
+                      rate: byproductUsed[index] + byproductLeft[index],
+                      used: byproductUsed[index],
+                      left: clean(byproductLeft[index]),
+                  }
+                : null,
         };
     });
 

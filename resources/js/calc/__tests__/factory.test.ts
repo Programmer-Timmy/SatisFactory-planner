@@ -47,7 +47,10 @@ describe('powerProduction', () => {
     });
 
     it('adds 10 percent per power augmenter', () => {
-        const plants = [{ buildingId: 4, count: 4, clockSpeed: 100 }, { buildingId: 5, count: 2, clockSpeed: 100 }];
+        const plants = [
+            { buildingId: 4, count: 4, clockSpeed: 100 },
+            { buildingId: 5, count: 2, clockSpeed: 100 },
+        ];
 
         expect(powerProduction(plants, data)).toBeCloseTo(300 * 1.2);
     });

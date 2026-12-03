@@ -7,8 +7,15 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Barlow', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-display: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+
+    --color-warn: var(--warn);
+    --color-warn-bg: var(--warn-bg);
+    --color-ink: var(--ink);
+    --color-good: var(--good);
+    --color-hazard: var(--hazard);
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -48,7 +55,7 @@
     --color-chart-4: var(--chart-4);
     --color-chart-5: var(--chart-5);
 
-    --color-sidebar: var(--sidebar-background);
+    --color-sidebar: var(--sidebar);
     --color-sidebar-foreground: var(--sidebar-foreground);
     --color-sidebar-primary: var(--sidebar-primary);
     --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
@@ -77,75 +84,96 @@
 }
 
 :root {
-    --background: hsl(0, 0%, 100%);
-    --foreground: hsl(0, 0%, 3.9%);
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(0, 0%, 9%);
-    --primary-foreground: hsl(0, 0%, 98%);
-    --secondary: hsl(0, 0%, 96.1%);
-    --secondary-foreground: hsl(0, 0%, 9%);
-    --muted: hsl(0, 0%, 96.1%);
-    --muted-foreground: hsl(0, 0%, 45.1%);
-    --accent: hsl(0, 0%, 96.1%);
-    --accent-foreground: hsl(0, 0%, 9%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(0, 0%, 3.9%);
-    --chart-1: hsl(12, 76%, 61%);
-    --chart-2: hsl(173, 58%, 39%);
-    --chart-3: hsl(197, 37%, 24%);
-    --chart-4: hsl(43, 74%, 66%);
-    --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(0, 0%, 98%);
-    --sidebar-foreground: hsl(240, 5.3%, 30%);
-    --sidebar-primary: hsl(0, 0%, 10%);
-    --sidebar-primary-foreground: hsl(0, 0%, 98%);
-    --sidebar-accent: hsl(0, 0%, 94%);
-    --sidebar-accent-foreground: hsl(0, 0%, 30%);
-    --sidebar-border: hsl(0, 0%, 91%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+  --radius: 0.25rem;
+  --background: #eceef2;
+  --foreground: #1d2026;
+  --card: #ffffff;
+  --card-foreground: #1d2026;
+  --popover: #ffffff;
+  --popover-foreground: #1d2026;
+  --primary: #ff8a47;
+  --primary-foreground: #1d1e22;
+  --secondary: #5f668c;
+  --secondary-foreground: #f4f5f8;
+  --muted: #f4f5f8;
+  --muted-foreground: #5c6370;
+  --accent: #f4f5f8;
+  --accent-foreground: #1d2026;
+  --destructive: #c43d3d;
+  --destructive-foreground: #ffffff;
+  --border: #d4d8df;
+  --input: #d4d8df;
+  --ring: #ff8a47;
+  --warn: #b7800f;
+  --warn-bg: #fbf1dc;
+  --ink: #b3531a;
+  --good: #2f8a4f;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --hazard: #ffb11f;
+  --chart-1: #ff8a47;
+  --chart-2: #5f668c;
+  --chart-3: #2c7a47;
+  --chart-4: #93640a;
+  --chart-5: #5c6370;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1d2026;
+  --sidebar-primary: #ff8a47;
+  --sidebar-primary-foreground: #1d1e22;
+  --sidebar-accent: #e2e5e9;
+  --sidebar-accent-foreground: #1d2026;
+  --sidebar-border: #cfd3da;
+  --sidebar-ring: #ff8a47;
 }
 
+
 .dark {
-    --background: hsl(0, 0%, 3.9%);
-    --foreground: hsl(0, 0%, 98%);
-    --card: hsl(0, 0%, 3.9%);
-    --card-foreground: hsl(0, 0%, 98%);
-    --popover: hsl(0, 0%, 3.9%);
-    --popover-foreground: hsl(0, 0%, 98%);
-    --primary: hsl(0, 0%, 98%);
-    --primary-foreground: hsl(0, 0%, 9%);
-    --secondary: hsl(0, 0%, 14.9%);
-    --secondary-foreground: hsl(0, 0%, 98%);
-    --muted: hsl(0, 0%, 6.9%);
-    --muted-foreground: hsl(0, 0%, 63.9%);
-    --accent: hsl(0, 0%, 14.9%);
-    --accent-foreground: hsl(0, 0%, 98%);
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 14.9%);
-    --input: hsl(0, 0%, 14.9%);
-    --ring: hsl(0, 0%, 83.1%);
-    --chart-1: hsl(220, 70%, 50%);
-    --chart-2: hsl(160, 60%, 45%);
-    --chart-3: hsl(30, 80%, 55%);
-    --chart-4: hsl(280, 65%, 60%);
-    --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: hsl(0, 0%, 7%);
-    --sidebar-foreground: hsl(0, 0%, 80%);
-    --sidebar-primary: hsl(360, 100%, 100%);
-    --sidebar-primary-foreground: hsl(0, 0%, 100%);
-    --sidebar-accent: hsl(0, 0%, 15.9%);
-    --sidebar-accent-foreground: hsl(240, 4.8%, 95.9%);
-    --sidebar-border: hsl(0, 0%, 15.9%);
-    --sidebar-ring: hsl(217.2, 91.2%, 59.8%);
+  --background: #15171b;
+  --foreground: #eceef1;
+  --card: #1d2025;
+  --card-foreground: #eceef1;
+  --popover: #1d2025;
+  --popover-foreground: #eceef1;
+  --primary: #ff8a47;
+  --primary-foreground: #1a1b1e;
+  --secondary: #7a82ad;
+  --secondary-foreground: #15171b;
+  --muted: #252930;
+  --muted-foreground: #9aa1ac;
+  --accent: #252930;
+  --accent-foreground: #eceef1;
+  --destructive: #f07070;
+  --destructive-foreground: #15171b;
+  --border: #353a42;
+  --input: #353a42;
+  --ring: #ff8a47;
+  --warn: #e7b443;
+  --warn-bg: #2f2a1e;
+  --ink: #ffa46d;
+  --good: #5cc283;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --hazard: #ffb11f;
+  --chart-1: #ff8a47;
+  --chart-2: #7a82ad;
+  --chart-3: #6cc28c;
+  --chart-4: #e3b14a;
+  --chart-5: #9ba2ad;
+  --sidebar: #1d2025;
+  --sidebar-foreground: #e6e8eb;
+  --sidebar-primary: #ff8a47;
+  --sidebar-primary-foreground: #1a1b1e;
+  --sidebar-accent: #2f333a;
+  --sidebar-accent-foreground: #e6e8eb;
+  --sidebar-border: #383c44;
+  --sidebar-ring: #ff8a47;
+  color-scheme: dark;
 }
+
 
 @layer base {
     * {
