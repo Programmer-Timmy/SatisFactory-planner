@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react"
-import { Check, ChevronDown, LayoutGrid, List, Moon, MoreHorizontal, Plus, Sun, Trash2, X } from "lucide-react"
+import { Check, ChevronDown, LayoutGrid, List, Menu, Moon, MoreHorizontal, Network, Plus, Sun, Trash2, X, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
@@ -140,7 +140,7 @@ function FactoriesView() {
         <FactoryCard name="Northern Forest base" sub="5 production lines, 4 running" role="Owner" outputs={["ironplatereinforced", "rotor", "cable", "ironingot"]} used={178.2} max={450} edited="Edited 12 min ago" people={team} />
         <FactoryCard name="Grass Fields start" sub="8 production lines, 8 running" role="Owner" outputs={["modularframe", "steelingot", "wire"]} used={396} max={420} edited="Edited 3 days ago" people={team.slice(0, 1)} warn />
         <FactoryCard name="Dune outpost" sub="3 production lines, shared by Kiko" role="Engineer" outputs={["copperingot", "wire"]} used={96} max={300} edited="Edited yesterday" people={[team[1], team[0]]} />
-        <button className="grid min-h-[200px] place-content-center justify-items-center gap-1.5 rounded-sm border border-dashed font-semibold text-muted-foreground hover:border-primary hover:text-ink">
+        <button className="grid min-h-[120px] place-content-center sm:min-h-[200px] justify-items-center gap-1.5 rounded-sm border border-dashed font-semibold text-muted-foreground hover:border-primary hover:text-ink">
           <Plus className="size-5" />New factory
         </button>
       </div>
@@ -267,7 +267,7 @@ function FactoryView() {
           <h1 className="font-display text-3xl font-semibold">Northern Forest base</h1>
           <Members people={team} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
           <Button variant="outline">Members</Button>
           <Button variant="outline">Power plants</Button>
           <Button asChild><a href="#line"><Plus />New production line</a></Button>
@@ -601,10 +601,10 @@ function LineView({ line }: { line: LineData }) {
           <h1 className="font-display text-3xl font-semibold">{line.title}</h1>
           <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Check className="size-3.5 text-good" strokeWidth={3} />All changes saved</span>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto">
           {line.diagram}
-          <Button variant={tracking ? "secondary" : "outline"} aria-pressed={tracking} onClick={() => setTracking(!tracking)}><Check />Track building <span className="font-mono text-muted-foreground">{line.tracked}</span></Button>
-          <Button variant="outline">Power <span className="font-mono text-muted-foreground">{line.power}</span></Button>
+          <Button variant={tracking ? "secondary" : "outline"} aria-pressed={tracking} onClick={() => setTracking(!tracking)} className="flex-1 sm:flex-none"><Check /><span>Track<span className="hidden sm:inline"> building</span></span><span className="font-mono text-muted-foreground">{line.tracked}</span></Button>
+          <Button variant="outline" aria-label="Power" className="flex-1 sm:flex-none"><Zap className="sm:hidden" /><span className="hidden sm:inline">Power</span><span className="font-mono text-muted-foreground">{line.power}</span></Button>
           <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
         </div>
       </div>
@@ -617,7 +617,7 @@ function LineView({ line }: { line: LineData }) {
             <span className="text-sm text-muted-foreground">({line.goals.length})</span>
           </button>
           {!goalsOpen && (
-            <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+            <span className="order-last flex min-w-0 basis-full flex-wrap items-center gap-x-4 gap-y-1 sm:order-none sm:basis-0 sm:flex-1">
               {line.goals.map(([ic, name, rate]) => (
                 <span key={ic} className="inline-flex items-center gap-1.5 text-sm" title={name}>
                   <img src={icon(ic)} alt={name} className="size-6" />
@@ -627,8 +627,8 @@ function LineView({ line }: { line: LineData }) {
             </span>
           )}
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="ghost" size="sm"><Plus />Add goal</Button>
-            <Button variant="outline" size="sm">Fill in the full chain</Button>
+            <Button variant="ghost" size="sm" aria-label="Add goal"><Plus /><span className="hidden sm:inline">Add goal</span></Button>
+            <Button variant="outline" size="sm"><span>Fill<span className="hidden sm:inline"> in the</span> full chain</span></Button>
           </div>
         </div>
         {goalsOpen && <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5">
@@ -644,7 +644,7 @@ function LineView({ line }: { line: LineData }) {
       </Panel>
 
       <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">{line.inputs}</div>
+        <div className="order-last grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:order-none">{line.inputs}</div>
 
         <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3">
           <div className="flex items-center justify-between gap-2">
@@ -860,7 +860,7 @@ function BigLineView() {
     totals: [["Buildings", fmt(buildings)], ["Power", `${fmt(power)} MW`], ["Inputs", String(bigInputs.length)], ["Exports", String(bigExports.length)]],
     diagram: (
       <Dialog>
-        <DialogTrigger asChild><Button variant="outline">Diagram</Button></DialogTrigger>
+        <DialogTrigger asChild><Button variant="outline" aria-label="Diagram"><Network className="sm:hidden" /><span className="hidden sm:inline">Diagram</span></Button></DialogTrigger>
         <DialogContent className="rounded-sm">
           <DialogHeader>
             <DialogTitle className="font-display text-xl font-semibold uppercase tracking-[0.06em]">Diagram for big lines</DialogTitle>
@@ -941,7 +941,7 @@ export default function App() {
 
   const toggleTheme = () => document.documentElement.setAttribute("data-theme", dark ? "light" : "dark")
 
-  const tabs: [View, string][] = [["factories", "Factories"], ["factory", "Factory overview"], ["line", "Production line editor"]]
+  const tabs: [View, string, string][] = [["factories", "Factories", "Factories"], ["factory", "Factory overview", "Overview"], ["line", "Production line editor", "Editor"]]
   const gutter = "px-[max(16px,env(safe-area-inset-left,0px))]"
 
   return (
@@ -958,6 +958,16 @@ export default function App() {
             <a href="#factories" className="rounded-sm px-2.5 py-1.5 font-medium text-muted-foreground hover:bg-muted hover:text-foreground">Changelog</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            <Popover>
+              <PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label="Open menu" className="md:hidden"><Menu /></Button></PopoverTrigger>
+              <PopoverContent align="end" className="w-56 rounded-sm p-1">
+                <nav className="grid" aria-label="Main">
+                  {["Factories", "Helpful links", "Changelog"].map((item, i) => (
+                    <a key={item} href="#factories" className={cn("rounded-sm px-3 py-2 font-medium hover:bg-muted", i === 0 ? "text-foreground" : "text-muted-foreground")}>{item}</a>
+                  ))}
+                </nav>
+              </PopoverContent>
+            </Popover>
             <Button variant="ghost" size="icon" aria-label={dark ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>{dark ? <Sun /> : <Moon />}</Button>
             <Avatar className="size-[30px]"><AvatarFallback className="bg-secondary font-semibold text-secondary-foreground">T</AvatarFallback></Avatar>
           </div>
@@ -966,12 +976,12 @@ export default function App() {
 
       <div className="border-b bg-muted">
         <div className={cn("mx-auto flex max-w-[1280px] items-center gap-3 overflow-x-auto py-2", gutter)}>
-          <Label className="whitespace-nowrap">Mockup screen</Label>
+          <Label className="hidden whitespace-nowrap sm:block">Mockup screen</Label>
           <div className="flex gap-1">
-            {tabs.map(([v, label]) => (
+            {tabs.map(([v, label, short]) => (
               <a key={v} href={`#${v}`} aria-current={view === v ? "page" : undefined}
                 className={cn("whitespace-nowrap rounded-sm px-2.5 py-1 text-sm text-muted-foreground", view === v && "bg-card font-semibold text-foreground shadow-xs")}>
-                {label}
+                <span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span>
               </a>
             ))}
           </div>
