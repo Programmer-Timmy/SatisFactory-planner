@@ -344,13 +344,13 @@ function FactoryView() {
 
 /* ---------- Production line editor ---------- */
 
-type Step = { icon: string; name: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; belt: string; built: boolean; tested: boolean; needs: [string, number, string][] }
+type Step = { icon: string; name: string; recipe?: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; fluid?: boolean; byproduct?: [string, string, number]; needs: [string, number, string, boolean?][] }
 
 const steps: Step[] = [
-  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, belt: "Mk.1", built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
-  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, power: 13.9, belt: "Mk.2", built: true, tested: true, needs: [["ironingot", 108, "Iron Ingot"]] },
-  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, power: 13.9, belt: "Mk.3", built: false, tested: false, needs: [["ironrod", 36, "Iron Rod"]] },
-  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, power: 8.9, belt: "Mk.1", built: true, tested: false, needs: [["ironingot", 36, "Iron Ingot"]] },
+  { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
+  { icon: "ironplate", name: "Iron Plate", building: "Constructor", buildingIcon: "constructormk1", per: 20, rate: 72, machines: "3.6", hint: "or 4 at 90%", used: 72, left: 0, power: 13.9, built: true, tested: true, needs: [["ironingot", 108, "Iron Ingot"]] },
+  { icon: "ironscrew", name: "Screw", building: "Constructor", buildingIcon: "constructormk1", per: 40, rate: 144, machines: "3.6", hint: "or 4 at 90%", used: 144, left: 0, power: 13.9, built: false, tested: false, needs: [["ironrod", 36, "Iron Rod"]] },
+  { icon: "ironrod", name: "Iron Rod", building: "Constructor", buildingIcon: "constructormk1", per: 15, rate: 36, machines: "2.4", hint: "or 3 at 80%", used: 36, left: 0, power: 8.9, built: true, tested: false, needs: [["ironingot", 36, "Iron Ingot"]] },
 ]
 
 const screwRecipes = [
@@ -374,8 +374,8 @@ function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean
         <button className="flex h-9 w-full min-w-0 items-center gap-2 rounded-sm border bg-card px-2 text-left hover:border-muted-foreground">
           <img src={icon(step.icon)} alt="" className="size-6 shrink-0" />
           <span className="min-w-0 flex-1 truncate">
-            <b className="font-semibold">{step.name}</b>
-            <span className="text-[0.8rem] text-muted-foreground"> · {step.building} · {step.per}/min each</span>
+            <b className="font-semibold">{step.recipe ?? step.name}</b>
+            <span className="text-[0.8rem] text-muted-foreground"> · {step.building} · {fmt(step.per)}/min each</span>
           </span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
@@ -422,9 +422,6 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-const BELTS: Record<string, number> = { "Mk.1": 60, "Mk.2": 120, "Mk.3": 270, "Mk.4": 480, "Mk.5": 780, "Mk.6": 1200 }
-const beltFor = (rate: number) => Object.keys(BELTS).find((mk) => rate <= BELTS[mk]) ?? "Mk.6"
-
 function StepCard({ step, index, tracking }: { step: Step; index: number; tracking: boolean }) {
   const [collapsed, setCollapsed] = useState(false)
   return (
@@ -450,33 +447,44 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
             <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3">
               <Field label="Output">
                 <span className="flex items-center gap-2 font-semibold"><img src={icon(step.icon)} alt="" className="size-7" />{step.name}</span>
+                {step.byproduct && (
+                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                    + <img src={icon(step.byproduct[0])} alt="" className="size-5" /><span className="font-mono">{fmt(step.byproduct[2])}</span> {step.byproduct[1]}
+                  </span>
+                )}
               </Field>
               <Field label="Local usage / min">
-                <span className={cn("font-mono", step.used === 0 && "text-muted-foreground")}>{step.used}</span>
+                <span className={cn("font-mono", step.used === 0 && "text-muted-foreground")}>{fmt(step.used)}</span>
               </Field>
               <Field label="Export / min">
-                <span className={cn("font-mono font-semibold", step.left > 0 ? "text-ink" : "text-muted-foreground")}>{step.left}</span>
+                <span className={cn("font-mono font-semibold", step.left > 0 ? "text-ink" : "text-muted-foreground")}>{fmt(step.left)}</span>
               </Field>
             </div>
             <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3 border-t pt-3">
               <Field label="Needs / min">
                 <span className="grid gap-1">
-                  {step.needs.map(([ic, n, name]) => (
-                    <span key={ic} className="inline-flex items-center gap-1.5 text-sm">
-                      <img src={icon(ic)} alt="" className="size-5" />
-                      <span className="font-mono">{n}</span> {name}
-                      <span className="text-xs text-muted-foreground">· belt {beltFor(n)}</span>
-                    </span>
-                  ))}
+                  {step.needs.map(([ic, n, name, fluid]) => {
+                    const t = transport(n, !!fluid)
+                    return (
+                      <span key={ic} className="inline-flex flex-wrap items-center gap-x-1.5 text-sm">
+                        <img src={icon(ic)} alt="" className="size-5" />
+                        <span className="font-mono">{fmt(n)}</span> {name}
+                        <span className="text-xs text-muted-foreground">· {t.count > 1 ? `${t.count} × ` : ""}{t.name}</span>
+                      </span>
+                    )
+                  })}
                 </span>
               </Field>
               <Field label="Power">
-                <Num value={step.power.toFixed(1)} unit="MW" />
+                <Num value={fmt(step.power)} unit="MW" />
               </Field>
-              <Field label="Output belt">
+              <Field label={step.fluid ? "Output pipe" : "Output belt"}>
                 <span className="flex items-center gap-2">
-                  <img src={icon(`conveyorbelt${step.belt.replace(".", "").toLowerCase()}`)} alt="" className="size-7" />
-                  <span className="text-sm leading-tight"><b className="font-semibold">Conveyor Belt {step.belt}</b><span className="block text-muted-foreground">max {BELTS[step.belt]}/min</span></span>
+                  <img src={icon(transport(step.rate, !!step.fluid).icon)} alt="" className="size-7" />
+                  <span className="text-sm leading-tight">
+                    <b className="font-semibold">{transport(step.rate, !!step.fluid).count > 1 ? `${transport(step.rate, !!step.fluid).count} × ` : ""}{transport(step.rate, !!step.fluid).name}</b>
+                    <span className="block text-muted-foreground">for {fmt(step.rate)}/min</span>
+                  </span>
                 </span>
               </Field>
             </div>
@@ -602,77 +610,111 @@ function DiagramButton() {
   )
 }
 
-function LineView() {
+type LineData = {
+  title: string
+  goal: [string, string, number]
+  tracked: string
+  power: string
+  steps: Step[]
+  totals: [string, string][]
+  inputs: ReactNode
+  diagram: ReactNode
+  compact?: ReactNode
+  note: string
+}
+
+function LineView({ line }: { line: LineData }) {
   const [tracking, setTracking] = useState(false)
+  const [compact, setCompact] = useState(false)
   return (
     <section>
-      <Crumbs items={[["Factories", "#factories"], ["Northern Forest base", "#factory"], ["Reinforced Iron Plates"]]} />
+      <Crumbs items={[["Factories", "#factories"], ["Northern Forest base", "#factory"], [line.title]]} />
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl font-semibold">Reinforced Iron Plates</h1>
+          <h1 className="font-display text-3xl font-semibold">{line.title}</h1>
           <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Check className="size-3.5 text-good" strokeWidth={3} />All changes saved</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <DiagramButton />
-          <Button variant={tracking ? "secondary" : "outline"} aria-pressed={tracking} onClick={() => setTracking(!tracking)}><Check />Track building <span className="font-mono text-muted-foreground">2/4</span></Button>
-          <Button variant="outline">Power <span className="font-mono text-muted-foreground">70.2 MW</span></Button>
+          {line.diagram}
+          <Button variant={tracking ? "secondary" : "outline"} aria-pressed={tracking} onClick={() => setTracking(!tracking)}><Check />Track building <span className="font-mono text-muted-foreground">{line.tracked}</span></Button>
+          <Button variant="outline">Power <span className="font-mono text-muted-foreground">{line.power}</span></Button>
           <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
         </div>
       </div>
 
       <Panel className="mb-4 flex-row flex-wrap items-center gap-3 px-3.5 py-2.5">
         <Label>Goal</Label>
-        <span className="flex items-center gap-2 font-semibold"><img src={icon("ironplatereinforced")} alt="" className="size-7" />Reinforced Iron Plate</span>
-        <div className="w-[120px]"><NumberField id="goal" value={12} suffix="/min" label="Goal per minute" /></div>
+        <span className="flex items-center gap-2 font-semibold"><img src={icon(line.goal[0])} alt="" className="size-7" />{line.goal[1]}</span>
+        <div className="w-[130px]"><NumberField id="goal" value={line.goal[2]} suffix="/min" label="Goal per minute" /></div>
         <span className="flex-1" />
         <Button variant="outline">Fill in the full chain</Button>
       </Panel>
 
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <Panel>
-          <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
-          <div className="grid gap-2.5 p-3.5">
-            <div className="flex items-center gap-2.5">
-              <img src={icon("ironingot")} alt="" className="size-7" />
-              <span className="flex-1 font-semibold">Iron Ingot</span>
-              <Num value={144} unit="/min" />
-            </div>
-            <div className="flex items-center justify-between gap-2 rounded-sm border bg-muted px-2 py-1.5 text-sm">
-              <span>From <b>Iron Ingots</b></span>
-              <Num value={120} unit="/min" />
-            </div>
-            <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-sm border border-warn/50 bg-warn/10 py-1.5 pl-3.5 pr-2 text-sm">
-              <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-[repeating-linear-gradient(-45deg,var(--hazard)_0_5px,var(--background)_5px_10px)]" />
-              <span><b className="font-mono text-warn">24</b><span className="text-[0.82em] text-muted-foreground">/min</span> has no source yet</span>
-              <span className="flex gap-2">
-                <Button size="sm" variant="outline" className="h-7">Add recipe</Button>
-                <Button size="sm" variant="outline" className="h-7">Pick line</Button>
-              </span>
-            </div>
-          </div>
-          <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Calculated from your production steps. You never type them in.</p>
-        </Panel>
+        <div className="grid min-w-0 gap-4">{line.inputs}</div>
 
         <div className="grid min-w-0 gap-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-lg font-semibold uppercase tracking-[0.06em]">Production steps</h2>
-            <Button variant="ghost" size="sm">Collapse all</Button>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold uppercase tracking-[0.06em]">Production steps <span className="font-sans text-sm font-normal normal-case tracking-normal text-muted-foreground">({line.steps.length})</span></h2>
+            <div className="flex items-center gap-1">
+              {line.compact && (
+                <>
+                  <Button variant={compact ? "ghost" : "secondary"} size="icon-sm" aria-label="Show as cards" aria-pressed={!compact} onClick={() => setCompact(false)}><LayoutGrid /></Button>
+                  <Button variant={compact ? "secondary" : "ghost"} size="icon-sm" aria-label="Show compact" aria-pressed={compact} onClick={() => setCompact(true)}><List /></Button>
+                </>
+              )}
+              <Button variant="ghost" size="sm">Collapse all</Button>
+            </div>
           </div>
-          {steps.map((s, i) => <StepCard key={s.name} step={s} index={i} tracking={tracking} />)}
+          {compact && line.compact ? line.compact : line.steps.map((s, i) => <StepCard key={i} step={s} index={i} tracking={tracking} />)}
           <Button variant="outline" className="h-11 w-full border-dashed text-muted-foreground hover:border-primary hover:text-ink"><Plus />Add step</Button>
           <Panel className="flex-row flex-wrap gap-x-7 gap-y-2 bg-muted px-3.5 py-3">
-            {[["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Export", "12 /min"]].map(([k, v]) => (
+            {line.totals.map(([k, v]) => (
               <div key={k} className="grid gap-0.5"><Label>{k}</Label><b className="font-mono font-medium">{v}</b></div>
             ))}
           </Panel>
         </div>
       </div>
 
-      <p className="mt-7 max-w-[75ch] rounded-sm border border-dashed px-3.5 py-3 text-sm text-muted-foreground">
-        Mockup with example data, built with shadcn/ui components. Inputs, machines, local usage, export and the summary are calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.
-      </p>
+      <p className="mt-7 max-w-[75ch] rounded-sm border border-dashed px-3.5 py-3 text-sm text-muted-foreground">{line.note}</p>
     </section>
   )
+}
+
+const smallLine: LineData = {
+  title: "Reinforced Iron Plates",
+  goal: ["ironplatereinforced", "Reinforced Iron Plate", 12],
+  tracked: "2/4",
+  power: "70.2 MW",
+  steps,
+  totals: [["Machines", "14"], ["Power", "70.2 MW"], ["Input", "144 /min"], ["Export", "12 /min"]],
+  diagram: <DiagramButton />,
+  inputs: (
+    <Panel>
+      <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
+      <div className="grid gap-2.5 p-3.5">
+        <div className="flex items-center gap-2.5">
+          <img src={icon("ironingot")} alt="" className="size-7" />
+          <span className="flex-1 font-semibold">Iron Ingot</span>
+          <Num value={144} unit="/min" />
+        </div>
+        <div className="flex items-center justify-between gap-2 rounded-sm border bg-muted px-2 py-1.5 text-sm">
+          <span>From <b>Iron Ingots</b></span>
+          <Num value={120} unit="/min" />
+        </div>
+        <div className="relative flex flex-wrap items-center justify-between gap-2 overflow-hidden rounded-sm border border-warn/50 bg-warn/10 py-1.5 pl-3.5 pr-2 text-sm">
+          <span aria-hidden className="absolute inset-y-0 left-0 w-1.5 bg-[repeating-linear-gradient(-45deg,var(--hazard)_0_5px,var(--background)_5px_10px)]" />
+          <span><b className="font-mono text-warn">24</b><span className="text-[0.82em] text-muted-foreground">/min</span> has no source yet</span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="outline" className="h-7">Add recipe</Button>
+            <Button size="sm" variant="outline" className="h-7">Pick line</Button>
+          </span>
+        </div>
+      </div>
+      <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Calculated from your production steps. You never type them in.</p>
+    </Panel>
+  ),
+  note: "Mockup with example data, built with shadcn/ui components. Inputs, machines, local usage, export and the summary are calculated in the browser from the recipe, output, clock and Somersloop of each step. None of those numbers are stored.",
 }
 
 /* ---------- Big line: Rocket Fuel ---------- */
@@ -818,89 +860,104 @@ function BigGroupRows({ group }: { group: BigGroup }) {
   )
 }
 
+function bigStep(recipe: string, name: string, itemIcon: string, b: { building: string; buildingIcon: string; baseMW: number }, per: number, rate: number, used: number, left: number, needs: Step["needs"], extra: Partial<Step> = {}): Step {
+  const m = rate / per
+  const whole = Math.ceil(m - 1e-9)
+  return {
+    icon: itemIcon, name, recipe, building: b.building, buildingIcon: b.buildingIcon, per, rate, used, left,
+    machines: fmt(m), hint: Number.isInteger(Number(m.toFixed(6))) ? "at 100%" : `or ${whole} at ${fmt((m / whole) * 100)}%`,
+    power: m * b.baseMW, built: true, tested: true, needs, ...extra,
+  }
+}
+
+const bigSteps: Step[] = [
+  bigStep("Heavy Oil Residue (Alternate)", "Heavy Oil Residue", "heavyoilresidue", REFINERY, 40, 3400, 3400, 0, [["liquidoil", 2550, "Crude Oil", true]], { fluid: true, byproduct: ["polymerresin", "Polymer Resin", 1700] }),
+  bigStep("Diluted Fuel (Alternate)", "Fuel", "liquidfuel", BLENDER, 100, 6200, 6200, 0, [["heavyoilresidue", 3100, "Heavy Oil Residue", true], ["water", 6200, "Water", true]], { fluid: true }),
+  bigStep("Compacted Coal (Alternate)", "Compacted Coal", "compactedcoal", ASSEMBLER, 25, 1380, 1380, 0, [["coal", 1380, "Coal"], ["sulfur", 1380, "Sulfur"]]),
+  bigStep("Turbofuel", "Turbofuel", "liquidturbofuel", REFINERY, 18.75, 2178, 2178, 0, [["liquidfuel", 2613.6, "Fuel", true], ["compactedcoal", 1742.4, "Compacted Coal"]], { fluid: true }),
+  bigStep("Rocket Fuel", "Rocket Fuel", "rocketfuel", BLENDER, 100, 3630, 0, 3630, [["liquidturbofuel", 2178, "Turbofuel", true], ["nitricacid", 363, "Nitric Acid", true]], { fluid: true, byproduct: ["compactedcoal", "Compacted Coal", 363] }),
+  bigStep("Residual Plastic", "Plastic", "plastic", REFINERY, 20, 300, 300, 0, [["polymerresin", 900, "Polymer Resin"], ["water", 300, "Water", true]]),
+  bigStep("Residual Rubber", "Rubber", "rubber", REFINERY, 20, 400, 400, 0, [["polymerresin", 800, "Polymer Resin"], ["water", 800, "Water", true]]),
+  bigStep("Recycled Plastic (Alternate)", "Plastic", "plastic", REFINERY, 60, 800, 800, 0, [["rubber", 400, "Rubber"], ["liquidfuel", 400, "Fuel", true]]),
+  bigStep("Recycled Rubber (Alternate)", "Rubber", "rubber", REFINERY, 60, 600, 600, 0, [["plastic", 300, "Plastic"], ["liquidfuel", 300, "Fuel", true]]),
+  bigStep("Recycled Plastic (Alternate)", "Plastic", "plastic", REFINERY, 60, 1200, 486.4, 713.6, [["rubber", 600, "Rubber"], ["liquidfuel", 600, "Fuel", true]]),
+  bigStep("Recycled Rubber (Alternate)", "Rubber", "rubber", REFINERY, 60, 1600, 1450, 150, [["plastic", 800, "Plastic"], ["liquidfuel", 800, "Fuel", true]]),
+  bigStep("Recycled Plastic (Alternate)", "Plastic", "plastic", REFINERY, 60, 2000, 0, 2000, [["rubber", 1000, "Rubber"], ["liquidfuel", 1000, "Fuel", true]]),
+  bigStep("Recycled Rubber (Alternate)", "Rubber", "rubber", REFINERY, 60, 972.8, 0, 972.8, [["plastic", 486.4, "Plastic"], ["liquidfuel", 486.4, "Fuel", true]]),
+  bigStep("Nitric Acid", "Nitric Acid", "nitricacid", BLENDER, 30, 375, 363, 12, [["nitrogengas", 1500, "Nitrogen Gas", true], ["water", 375, "Water", true], ["ironplate", 125, "Iron Plate"]], { fluid: true }),
+  bigStep("Iron Plate", "Iron Plate", "ironplate", CONSTRUCTOR, 20, 125, 125, 0, [["ironingot", 187.5, "Iron Ingot"]]),
+  bigStep("Pure Iron Ingot (Alternate)", "Iron Ingot", "ironingot", REFINERY, 65, 1448.6, 187.5, 1261.1, [["oreiron", 780, "Iron Ore"], ["water", 445.7, "Water", true]]),
+  bigStep("Petroleum Coke", "Petroleum Coke", "petroleumcoke", REFINERY, 120, 900, 900, 0, [["heavyoilresidue", 300, "Heavy Oil Residue", true]]),
+  bigStep("Electrode Circuit Board (Alternate)", "Circuit Board", "circuitboard", ASSEMBLER, 5, 112.5, 0, 112.5, [["rubber", 450, "Rubber"], ["petroleumcoke", 900, "Petroleum Coke"]]),
+]
+
 function BigLineView() {
-  const allSteps = bigGroups.flatMap((g) => g.steps)
-  const machines = allSteps.reduce((sum, st) => sum + Math.ceil(stepMachines(st)), 0)
-  const power = allSteps.reduce((sum, st) => sum + stepPower(st), 0)
-  return (
-    <section>
-      <Crumbs items={[["Factories", "#factories"], ["Northern Forest base", "#factory"], ["Rocket Fuel"]]} />
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl font-semibold">Rocket Fuel</h1>
-          <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Check className="size-3.5 text-good" strokeWidth={3} />All changes saved</span>
+  const buildings = bigSteps.reduce((sum, st) => sum + Math.ceil(st.rate / st.per - 1e-9), 0)
+  const power = bigSteps.reduce((sum, st) => sum + st.power, 0)
+  const line: LineData = {
+    title: "Rocket Fuel",
+    goal: ["rocketfuel", "Rocket Fuel", 3630],
+    tracked: "18/18",
+    power: `${fmt(power / 1000)} GW`,
+    steps: bigSteps,
+    totals: [["Buildings", fmt(buildings)], ["Power", `${fmt(power)} MW`], ["Inputs", String(bigInputs.length)], ["Exports", String(bigExports.length)]],
+    diagram: (
+      <Dialog>
+        <DialogTrigger asChild><Button variant="outline">Diagram</Button></DialogTrigger>
+        <DialogContent className="rounded-sm">
+          <DialogHeader>
+            <DialogTitle className="font-display text-xl font-semibold uppercase tracking-[0.06em]">Diagram for big lines</DialogTitle>
+            <DialogDescription>
+              This line has 18 steps and a loop: Recycled Plastic needs Rubber and Recycled Rubber needs Plastic. A hand-placed layout can't show that.
+              In the real app the diagram uses automatic layout (Cytoscape with ELK) with zoom and pan, and merges steps with the same recipe into one node. That is not part of this mockup.
+            </DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
+    ),
+    compact: (
+      <Panel>
+        <div className={cn("hidden gap-3 border-b px-3.5 py-2 xl:grid", bigGrid)} aria-hidden>
+          <Label>Product</Label><Label className="text-right">Output</Label><Label>Machines</Label><Label className="text-right">Power</Label><Label>Belt or pipe</Label>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Dialog>
-            <DialogTrigger asChild><Button variant="outline">Diagram</Button></DialogTrigger>
-            <DialogContent className="rounded-sm">
-              <DialogHeader>
-                <DialogTitle className="font-display text-xl font-semibold uppercase tracking-[0.06em]">Diagram for big lines</DialogTitle>
-                <DialogDescription>
-                  This line has 18 steps and a loop: Recycled Plastic needs Rubber and Recycled Rubber needs Plastic. A hand-placed layout can't show that.
-                  In the real app the diagram uses automatic layout (Cytoscape with ELK) with zoom and pan, and merges steps with the same recipe into one node. That is not part of this mockup.
-                </DialogDescription>
-              </DialogHeader>
-            </DialogContent>
-          </Dialog>
-          <Button variant="outline"><Check />Track building <span className="font-mono text-muted-foreground">18/18</span></Button>
-          <Button variant="outline">Power <span className="font-mono text-muted-foreground">{fmt(power / 1000)} GW</span></Button>
-        </div>
-      </div>
-
-      <Panel className="mb-4 flex-row flex-wrap gap-x-8 gap-y-2 px-3.5 py-3">
-        {[["Steps", String(allSteps.length)], ["Buildings", fmt(machines)], ["Power", `${fmt(power)} MW`], ["Inputs", String(bigInputs.length)], ["Exports", String(bigExports.length)]].map(([k, v]) => (
-          <div key={k} className="grid gap-0.5"><Label>{k}</Label><b className="font-mono font-medium">{v}</b></div>
-        ))}
+        {bigGroups.map((g) => <BigGroupRows key={g.item} group={g} />)}
       </Panel>
-
-      <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <div className="grid min-w-0 gap-4">
-          <Panel>
-            <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
-            <ul>
-              {bigInputs.map(([ic, name, rate, fluid]) => (
-                <li key={ic} className="grid gap-1 border-b px-3.5 py-2.5 last:border-b-0">
-                  <span className="flex items-center gap-2.5">
-                    <img src={icon(ic)} alt="" className="size-7" />
-                    <span className="flex-1 font-semibold">{name}</span>
-                    <Num value={fmt(rate)} unit="/min" />
-                  </span>
-                  <span className="pl-[38px] text-muted-foreground"><Transport rate={rate} fluid={fluid} /></span>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-          <Panel>
-            <PanelHeader title="Left over" />
-            <ul>
-              {bigExports.map(([ic, name, rate]) => (
-                <li key={ic} className="flex items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0">
-                  <img src={icon(ic)} alt="" className="size-7" />
-                  <span className="flex-1">{name}</span>
-                  <Num value={fmt(rate)} unit="/min" />
-                </li>
-              ))}
-            </ul>
-            <p className="border-t px-3.5 py-2.5 text-sm text-muted-foreground">Amounts below 0.01/min are hidden. This line had 0.0000061/min Fuel left over from rounding.</p>
-          </Panel>
-        </div>
-
+    ),
+    inputs: (
+      <>
         <Panel>
-          <PanelHeader title="Production steps" action={<span className="text-sm text-muted-foreground">Compact view · grouped by product</span>} />
-          <div className={cn("hidden gap-3 border-b px-3.5 py-2 xl:grid", bigGrid)} aria-hidden>
-            <Label>Product</Label><Label className="text-right">Output</Label><Label>Machines</Label><Label className="text-right">Power</Label><Label>Belt or pipe</Label>
-          </div>
-          {bigGroups.map((g) => <BigGroupRows key={g.item} group={g} />)}
-          <p className="border-t px-3.5 py-2.5 text-sm text-muted-foreground">Click a product with more steps to see them. In the real app, clicking a step opens its full card.</p>
+          <PanelHeader title="Inputs" action={<span className="text-sm text-muted-foreground">calculated</span>} />
+          <ul>
+            {bigInputs.map(([ic, name, rate, fluid]) => (
+              <li key={ic} className="grid gap-1 border-b px-3.5 py-2.5 last:border-b-0">
+                <span className="flex items-center gap-2.5">
+                  <img src={icon(ic)} alt="" className="size-7" />
+                  <span className="flex-1 font-semibold">{name}</span>
+                  <Num value={fmt(rate)} unit="/min" />
+                </span>
+                <span className="pl-[38px] text-muted-foreground"><Transport rate={rate} fluid={fluid} /></span>
+              </li>
+            ))}
+          </ul>
         </Panel>
-      </div>
-
-      <p className="mt-7 max-w-[75ch] rounded-sm border border-dashed px-3.5 py-3 text-sm text-muted-foreground">
-        Real data from the Rocket Fuel line (id 52). Machine counts and power per step are calculated from the recipe rates at 100% clock, so they differ slightly from the underclocked machines in the export.
-      </p>
-    </section>
-  )
+        <Panel>
+          <PanelHeader title="Left over" />
+          <ul>
+            {bigExports.map(([ic, name, rate]) => (
+              <li key={ic} className="flex items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0">
+                <img src={icon(ic)} alt="" className="size-7" />
+                <span className="flex-1">{name}</span>
+                <Num value={fmt(rate)} unit="/min" />
+              </li>
+            ))}
+          </ul>
+          <p className="border-t px-3.5 py-2.5 text-sm text-muted-foreground">Amounts below 0.01/min are hidden. This line had 0.0000061/min Fuel left over from rounding.</p>
+        </Panel>
+      </>
+    ),
+    note: "Real data from the Rocket Fuel line (id 52), shown in the same editor as the small line. Machine counts, power and inputs per step are calculated from the recipe rates at 100% clock, so they differ slightly from the underclocked machines in the export.",
+  }
+  return <LineView line={line} />
 }
 
 /* ---------- App shell ---------- */
@@ -970,7 +1027,7 @@ export default function App() {
       <main className={cn("mx-auto max-w-[1280px] pb-12 pt-6", gutter)}>
         {view === "factories" && <FactoriesView />}
         {view === "factory" && <FactoryView />}
-        {view === "line" && <LineView />}
+        {view === "line" && <LineView line={smallLine} />}
         {view === "big" && <BigLineView />}
       </main>
     </>
