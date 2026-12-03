@@ -471,7 +471,10 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
                 <Num value={step.power.toFixed(1)} unit="MW" />
               </Field>
               <Field label="Belt needed">
-                <span className="flex items-baseline gap-1.5"><b className="font-semibold">{step.belt}</b><span className="text-sm text-muted-foreground">up to {BELTS[step.belt]}/min</span></span>
+                <span className="flex items-center gap-2">
+                  <img src={icon(`conveyorbelt${step.belt.replace(".", "").toLowerCase()}`)} alt="" className="size-7" />
+                  <span className="text-sm leading-tight"><b className="font-semibold">Conveyor Belt {step.belt}</b><span className="block text-muted-foreground">max {BELTS[step.belt]}/min</span></span>
+                </span>
               </Field>
             </div>
           </div>
