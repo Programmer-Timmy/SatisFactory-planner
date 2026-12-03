@@ -490,15 +490,17 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
           <ChevronDown className={cn("transition-transform", !collapsed && "rotate-180")} />
         </Button>
         <div className="min-w-[220px] flex-1"><RecipeSelect step={step} /></div>
-        {goal && <Badge variant="outline" className="shrink-0 rounded-full border-primary/50 bg-primary/10 text-ink">Goal</Badge>}
-        <div className="ml-auto w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
-        {tracking && (
-          <span className="flex shrink-0 items-center gap-3 rounded-sm border bg-muted px-2.5 py-1.5 text-sm">
-            <label className="flex items-center gap-1.5"><Checkbox id={`built-${index}`} defaultChecked={step.built} />Built</label>
-            <label className="flex items-center gap-1.5"><Checkbox id={`tested-${index}`} defaultChecked={step.tested} />Tested</label>
-          </span>
-        )}
-        <Button variant="ghost" size="icon" aria-label="Remove step"><Trash2 /></Button>
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {goal && <Badge variant="outline" className="shrink-0 rounded-full border-primary/50 bg-primary/10 text-ink">Goal</Badge>}
+          {tracking && (
+            <span className="flex shrink-0 items-center gap-3 rounded-sm border bg-muted px-2.5 py-1.5 text-sm">
+              <label className="flex items-center gap-1.5"><Checkbox id={`built-${index}`} defaultChecked={step.built} />Built</label>
+              <label className="flex items-center gap-1.5"><Checkbox id={`tested-${index}`} defaultChecked={step.tested} />Tested</label>
+            </span>
+          )}
+          <div className="w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
+          <Button variant="ghost" size="icon" aria-label="Remove step"><Trash2 /></Button>
+        </div>
       </div>
 
       {collapsed ? null : (
