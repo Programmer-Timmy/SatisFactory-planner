@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\SaveProductionLine;
+use App\Http\Requests\SaveFactoryRequest;
 use App\Http\Requests\SaveProductionLineRequest;
 use App\Models\Factory;
 use App\Models\ProductionLine;
@@ -12,7 +13,7 @@ use Inertia\Response;
 
 class ProductionLineController extends Controller
 {
-    public function store(\App\Http\Requests\SaveFactoryRequest $request, Factory $factory): RedirectResponse
+    public function store(SaveFactoryRequest $request, Factory $factory): RedirectResponse
     {
         $this->authorize('update', $factory);
 

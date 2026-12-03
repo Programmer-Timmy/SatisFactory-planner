@@ -30,6 +30,12 @@ const toLine = (id: number, steps: StepRow[], extra: LineData['extra_power']): L
     extraPower: extra.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
 });
 
+const toImport = (row: LineData['imports'][number]): ImportRow => ({
+    exporting_line_id: row.exporting_line_id,
+    item_id: row.item_id,
+    rate: Number(row.rate),
+});
+
 const num = (value: string) => (value === '' ? 0 : Number(value));
 
 function NumberInput({
@@ -66,7 +72,7 @@ export default function Show({ factory, line, otherLines }: Props) {
     const [steps, setSteps] = useState<StepRow[]>(
         line.steps.map((step) => ({ ...step, rate: Number(step.rate), clock_speed: Number(step.clock_speed) })),
     );
-    const [imports, setImports] = useState<ImportRow[]>(line.imports.map(({ importing_line_id: _, ...row }) => ({ ...row, rate: Number(row.rate) })));
+    const [imports, setImports] = useState<ImportRow[]>(line.imports.map(toImport));
     const [saving, setSaving] = useState(false);
 
     const payload = useMemo(
@@ -81,7 +87,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                 goals: line.goals.map((g) => ({ ...g, rate: Number(g.rate) })),
                 steps: line.steps.map((s) => ({ ...s, rate: Number(s.rate), clock_speed: Number(s.clock_speed) })),
                 extra_power: line.extra_power,
-                imports: line.imports.map(({ importing_line_id: _, ...row }) => ({ ...row, rate: Number(row.rate) })),
+                imports: line.imports.map(toImport),
             }),
         [line],
     );
