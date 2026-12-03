@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Switch } from "@/components/ui/switch"
 import { Progress } from "@/components/ui/progress"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -421,7 +422,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-const BELTS: Record<string, number> = { "Mk.1": 60, "Mk.2": 120, "Mk.3": 270 }
+const BELTS: Record<string, number> = { "Mk.1": 60, "Mk.2": 120, "Mk.3": 270, "Mk.4": 480, "Mk.5": 780, "Mk.6": 1200 }
+const beltFor = (rate: number) => Object.keys(BELTS).find((mk) => rate <= BELTS[mk]) ?? "Mk.6"
 
 function StepCard({ step, index, tracking }: { step: Step; index: number; tracking: boolean }) {
   const [collapsed, setCollapsed] = useState(false)
@@ -463,6 +465,7 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
                     <span key={ic} className="inline-flex items-center gap-1.5 text-sm">
                       <img src={icon(ic)} alt="" className="size-5" />
                       <span className="font-mono">{n}</span> {name}
+                      <span className="text-xs text-muted-foreground">· belt {beltFor(n)}</span>
                     </span>
                   ))}
                 </span>
@@ -470,7 +473,7 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
               <Field label="Power">
                 <Num value={step.power.toFixed(1)} unit="MW" />
               </Field>
-              <Field label="Belt needed">
+              <Field label="Output belt">
                 <span className="flex items-center gap-2">
                   <img src={icon(`conveyorbelt${step.belt.replace(".", "").toLowerCase()}`)} alt="" className="size-7" />
                   <span className="text-sm leading-tight"><b className="font-semibold">Conveyor Belt {step.belt}</b><span className="block text-muted-foreground">max {BELTS[step.belt]}/min</span></span>
@@ -496,6 +499,97 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
   )
 }
 
+type DiagramNode = { id: string; x: number; y: number; icon: string; title: string; sub: string; kind?: "input" | "export" | "missing" }
+
+const NODE_W = 180
+const NODE_H = 64
+
+const diagramNodes: DiagramNode[] = [
+  { id: "ingot", x: 0, y: 108, icon: "ironingot", title: "Iron Ingot", sub: "144/min · 24 missing", kind: "missing" },
+  { id: "plate", x: 240, y: 24, icon: "ironplate", title: "Iron Plate", sub: "3.6 × Constructor" },
+  { id: "rod", x: 240, y: 192, icon: "ironrod", title: "Iron Rod", sub: "2.4 × Constructor" },
+  { id: "screw", x: 480, y: 192, icon: "ironscrew", title: "Screw", sub: "3.6 × Constructor" },
+  { id: "rip", x: 720, y: 108, icon: "ironplatereinforced", title: "Reinforced Iron Plate", sub: "2.4 × Assembler" },
+  { id: "export", x: 960, y: 108, icon: "ironplatereinforced", title: "Export", sub: "12/min left over", kind: "export" },
+]
+
+const diagramEdges: [string, string, string][] = [
+  ["ingot", "plate", "108/min"],
+  ["ingot", "rod", "36/min"],
+  ["rod", "screw", "36/min"],
+  ["plate", "rip", "72/min"],
+  ["screw", "rip", "144/min"],
+  ["rip", "export", "12/min"],
+]
+
+function LineDiagram() {
+  const byId = Object.fromEntries(diagramNodes.map((n) => [n.id, n]))
+  const width = 960 + NODE_W
+  const height = 320
+  return (
+    <div className="overflow-x-auto rounded-sm border bg-muted">
+      <div className="relative" style={{ width, height }}>
+        <svg className="absolute inset-0" width={width} height={height} aria-hidden>
+          {diagramEdges.map(([from, to]) => {
+            const a = byId[from], b = byId[to]
+            const x1 = a.x + NODE_W, y1 = a.y + NODE_H / 2, x2 = b.x, y2 = b.y + NODE_H / 2
+            const mx = (x1 + x2) / 2
+            const warn = false
+            return (
+              <g key={from + to}>
+                <path d={`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`} fill="none" strokeWidth={2}
+                      stroke={warn ? "var(--warn)" : "var(--muted-foreground)"} strokeDasharray={warn ? "5 4" : undefined} />
+                <circle cx={x2} cy={y2} r={3.5} fill={warn ? "var(--warn)" : "var(--muted-foreground)"} />
+              </g>
+            )
+          })}
+        </svg>
+        {diagramEdges.map(([from, to, label]) => {
+          const a = byId[from], b = byId[to]
+          const x = (a.x + NODE_W + b.x) / 2, y = (a.y + b.y) / 2 + NODE_H / 2
+          return (
+            <span key={`l-${from}${to}`} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-sm border bg-card px-1.5 py-0.5 font-mono text-xs" style={{ left: x, top: y }}>
+              {label}
+            </span>
+          )
+        })}
+        {diagramNodes.map((n) => (
+          <div key={n.id} className={cn("absolute flex items-center gap-2.5 rounded-sm border bg-card px-2.5 shadow-xs",
+            n.kind === "input" && "border-secondary",
+            n.kind === "export" && "border-primary",
+            n.kind === "missing" && "border-dashed border-warn bg-warn/10")}
+               style={{ left: n.x, top: n.y, width: NODE_W, height: NODE_H }}>
+            <img src={icon(n.icon)} alt="" className={cn("size-8 shrink-0", n.kind === "missing" && "opacity-60")} />
+            <span className="min-w-0 leading-tight">
+              <b className="block truncate text-sm font-semibold">{n.title}</b>
+              <span className="block truncate text-xs text-muted-foreground">{n.sub}</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function DiagramButton() {
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button variant="outline">Diagram</Button></DialogTrigger>
+      <DialogContent className="rounded-sm sm:max-w-[min(1240px,95vw)]">
+        <DialogHeader>
+          <DialogTitle className="font-display text-xl font-semibold uppercase tracking-[0.06em]">Reinforced Iron Plates</DialogTitle>
+          <DialogDescription>How items flow through this line, per minute. Calculated from the steps.</DialogDescription>
+        </DialogHeader>
+        <LineDiagram />
+        <div className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+                    <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] border-2 border-dashed border-warn" />Input partly without source</span>
+          <span className="flex items-center gap-1.5"><span className="size-3 rounded-[2px] border-2 border-primary" />Export</span>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 function LineView() {
   const [tracking, setTracking] = useState(false)
   return (
@@ -507,7 +601,7 @@ function LineView() {
           <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><Check className="size-3.5 text-good" strokeWidth={3} />All changes saved</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline">Diagram</Button>
+          <DiagramButton />
           <Button variant={tracking ? "secondary" : "outline"} aria-pressed={tracking} onClick={() => setTracking(!tracking)}><Check />Track building <span className="font-mono text-muted-foreground">2/4</span></Button>
           <Button variant="outline">Power <span className="font-mono text-muted-foreground">70.2 MW</span></Button>
           <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
@@ -544,7 +638,7 @@ function LineView() {
               </span>
             </div>
           </div>
-          <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Inputs come from the steps on the right. You never type them in.</p>
+          <p className="border-t px-3.5 py-3 text-sm text-muted-foreground">Calculated from your production steps. You never type them in.</p>
         </Panel>
 
         <div className="grid min-w-0 gap-3">
