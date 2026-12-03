@@ -522,7 +522,7 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
             </div>
           </div>
 
-          <div className="grid grid-cols-[auto_1fr] items-start gap-3 rounded-sm border bg-muted p-3">
+          <div className="grid grid-cols-[auto_1fr] content-center items-center gap-3 rounded-sm border bg-muted p-3">
             <div className="grid justify-items-center gap-1">
               <img src={icon(step.buildingIcon)} alt={step.building} className="size-12" />
               <b className="font-mono text-lg font-medium">{step.machines}</b>
