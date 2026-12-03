@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Check, ChevronDown, LayoutGrid, List, Moon, MoreHorizontal, Plus, Sun, Trash2, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -380,21 +380,45 @@ function FactoryView() {
 
 type Step = { icon: string; name: string; recipe?: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; fluid?: boolean; byproduct?: [string, string, number, number, number]; needs: [string, number, string, boolean?][] }
 
-const screwRecipes = [
-  { group: "Makes Screw", items: [
-    { icon: "ironscrew", name: "Screw", detail: "10 Iron Rod → 40 Screw · Constructor" },
-    { icon: "ironscrew", name: "Cast Screw", detail: "12.5 Iron Ingot → 50 Screw · Constructor", alt: true },
-    { icon: "ironscrew", name: "Steel Screw", detail: "5 Steel Beam → 260 Screw · Constructor", alt: true },
-  ] },
-  { group: "Uses Screw", items: [
-    { icon: "ironplatereinforced", name: "Reinforced Iron Plate", detail: "30 Iron Plate + 60 Screw → 5 · Assembler" },
-    { icon: "rotor", name: "Rotor", detail: "20 Iron Rod + 100 Screw → 4 · Assembler" },
-  ] },
-]
+type CatalogRecipe = { recipe: string; building: string; buildingIcon: string; ingredients: [string, string, number][]; products: [string, string, number][] }
+
+function recipeCatalog(): CatalogRecipe[] {
+  const seen = new Map<string, CatalogRecipe>()
+  for (const st of bigSteps) {
+    const recipe = st.recipe ?? st.name
+    if (seen.has(recipe)) continue
+    const perMachine = (n: number) => (n * st.per) / st.rate
+    seen.set(recipe, {
+      recipe, building: st.building, buildingIcon: st.buildingIcon,
+      ingredients: st.needs.map(([ic, n, name]) => [ic, name, perMachine(n)]),
+      products: [[st.icon, st.name, st.per], ...(st.byproduct ? [[st.byproduct[0], st.byproduct[1], perMachine(st.byproduct[2])] as [string, string, number]] : [])],
+    })
+  }
+  return [...seen.values()]
+}
+
+function RecipeVisual({ r }: { r: CatalogRecipe }) {
+  const part = ([ic, name, n]: [string, string, number]) => (
+    <span key={ic} className="inline-flex items-center gap-0.5" title={name}>
+      <img src={icon(ic)} alt={name} className="size-6" />
+      <span className="font-mono text-xs text-muted-foreground">{fmt(n)}</span>
+    </span>
+  )
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1.5">
+      {r.ingredients.map(part)}
+      <span className="text-xs text-muted-foreground">→</span>
+      <img src={icon(r.buildingIcon)} alt={r.building} title={r.building} className="size-6" />
+      <span className="text-xs text-muted-foreground">→</span>
+      {r.products.map(part)}
+    </span>
+  )
+}
 
 function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean }) {
   const [open, setOpen] = useState(!!defaultOpen)
-  const [selected, setSelected] = useState(step.name)
+  const [selected, setSelected] = useState(step.recipe ?? step.name)
+  const catalog = useMemo(recipeCatalog, [])
   return (
     <Popover open={open} onOpenChange={setOpen} modal={false}>
       <PopoverTrigger asChild>
@@ -407,19 +431,27 @@ function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[min(380px,86vw)] rounded-sm p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+      <PopoverContent align="start" className="w-[min(440px,90vw)] rounded-sm p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
         <Command>
-          <CommandInput placeholder="Search recipe or item" defaultValue={step.name === "Screw" ? "screw" : ""} />
-          <CommandList>
+          <CommandInput placeholder="Search by product, ingredient or recipe" />
+          <CommandList className="max-h-[360px]">
             <CommandEmpty>No recipe found.</CommandEmpty>
-            {(step.name === "Screw" ? screwRecipes : [{ group: `Makes ${step.name}`, items: [{ icon: step.icon, name: step.name, detail: `${step.building}` }] }]).map((g) => (
-              <CommandGroup key={g.group} heading={g.group}>
-                {g.items.map((r) => (
-                  <CommandItem key={r.name} value={r.name} onSelect={() => setSelected(r.name)} className="gap-2.5 rounded-sm">
-                    <img src={icon(r.icon)} alt="" className="size-7" />
-                    <span className="flex-1">{r.name}<small className="block text-[0.8rem] text-muted-foreground">{r.detail}</small></span>
-                    {"alt" in r && r.alt && <span className="rounded-[1px] border border-secondary px-1 font-display text-[0.72rem] font-bold uppercase tracking-wider text-secondary">Alt</span>}
-                    {selected === r.name && <Check className="text-ink" />}
+            {[
+              [`Makes ${step.name}`, catalog.filter((r) => r.products.some(([, n]) => n === step.name))],
+              [`Uses ${step.name}`, catalog.filter((r) => r.ingredients.some(([, n]) => n === step.name))],
+            ].filter(([, list]) => (list as CatalogRecipe[]).length > 0).map(([heading, list]) => (
+              <CommandGroup key={heading as string} heading={heading as string}>
+                {(list as CatalogRecipe[]).map((r) => (
+                  <CommandItem key={r.recipe} value={`${r.recipe} ${r.products.map((x) => x[1]).join(" ")} ${r.ingredients.map((x) => x[1]).join(" ")}`}
+                    onSelect={() => { setSelected(r.recipe); setOpen(false) }} className="items-start gap-2.5 rounded-sm py-2">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <b className="font-semibold">{r.recipe.replace(" (Alternate)", "")}</b>
+                        {r.recipe.includes("(Alternate)") && <span className="rounded-[1px] border border-secondary px-1 font-display text-[0.72rem] font-bold uppercase tracking-wider text-secondary">Alt</span>}
+                      </span>
+                      <RecipeVisual r={r} />
+                    </span>
+                    {selected === r.recipe && <Check className="mt-1 text-ink" />}
                   </CommandItem>
                 ))}
               </CommandGroup>
