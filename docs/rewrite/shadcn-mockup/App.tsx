@@ -522,7 +522,7 @@ function StepCard({ step, index, tracking, goal }: { step: Step; index: number; 
             </div>
           </div>
 
-          <div className="grid content-start gap-2.5 self-start rounded-sm border bg-muted p-3">
+          <div className="flex flex-col justify-between gap-2.5 rounded-sm border bg-muted p-3">
             <Label>Machines</Label>
             <div className="flex items-center gap-2.5">
               <img src={icon(step.buildingIcon)} alt="" className="size-11 shrink-0" />
