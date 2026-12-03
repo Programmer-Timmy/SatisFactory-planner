@@ -3,7 +3,7 @@ import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import type { StepRow } from '@/types/models';
 import dagre from '@dagrejs/dagre';
-import type { Edge, MarkerType, Node } from '@xyflow/react';
+import type { Edge, Node } from '@xyflow/react';
 import { curveMonotoneX, line } from 'd3-shape';
 
 export const WIDTH = 220;
@@ -76,7 +76,6 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
             source,
             target,
             data: { rate, text: `${item.name} ${fmt(rate)}/min`, points: [], label: { x: 0, y: 0 } },
-            markerEnd: { type: 'arrowclosed' as MarkerType },
         });
     });
 

@@ -39,7 +39,7 @@ function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
 
 type Arrow = { x: number; y: number; angle: number };
 
-function FlowEdge({ id, data, markerEnd }: EdgeProps<Edge<EdgeData>>) {
+function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
     const measure = useRef<SVGPathElement>(null);
     const [arrows, setArrows] = useState<Arrow[]>([]);
     const path = edgePath(data?.points ?? [], data?.loop);
@@ -49,7 +49,7 @@ function FlowEdge({ id, data, markerEnd }: EdgeProps<Edge<EdgeData>>) {
         if (!element || !path) return;
         const length = element.getTotalLength();
         setArrows(
-            (length > 360 ? [0.25, 0.75] : []).map((fraction) => {
+            (length > 360 ? [0.3, 0.7] : [0.3]).map((fraction) => {
                 const here = element.getPointAtLength(fraction * length);
                 const before = element.getPointAtLength(fraction * length - 1);
                 const after = element.getPointAtLength(fraction * length + 1);
@@ -64,7 +64,7 @@ function FlowEdge({ id, data, markerEnd }: EdgeProps<Edge<EdgeData>>) {
     return (
         <>
             <path ref={measure} d={path} fill="none" stroke="none" />
-            <BaseEdge id={id} path={path} markerEnd={markerEnd} style={{ strokeWidth: 1.5, strokeDasharray: data.loop ? '6 4' : undefined }} />
+            <BaseEdge id={id} path={path} style={{ strokeWidth: 1.5, strokeDasharray: data.loop ? '6 4' : undefined }} />
             {arrows.map((arrow, i) => (
                 <path
                     key={i}
