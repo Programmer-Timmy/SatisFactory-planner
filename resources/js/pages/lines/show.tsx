@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
@@ -249,6 +250,7 @@ export default function Show({ factory, line, otherLines }: Props) {
     );
     const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
     const [tracking, setTracking] = useState(false);
+    const [confirmFill, setConfirmFill] = useState(false);
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [state, setState] = useState<SaveState>('saved');
@@ -354,12 +356,8 @@ export default function Show({ factory, line, otherLines }: Props) {
 
     const fillFullChain = () => {
         if (!game) return;
-        const sourced = new Set(imports.map((row) => row.item_id));
-        setSteps((rows) => {
-            const filled = fillChain(game.data, rows, goals, sourced);
-
-            return filled.map((row, i) => (rows[i] ? { ...rows[i], rate: row.rate } : keyed([row])[0]));
-        });
+        setSteps(keyed(fillChain(game.data, [], goals, new Set(imports.map((row) => row.item_id)))));
+        setConfirmFill(false);
     };
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
@@ -502,7 +500,12 @@ export default function Show({ factory, line, otherLines }: Props) {
                                     </span>
                                 )}
                                 <div className="ml-auto flex items-center gap-2">
-                                    <Button variant="outline" size="sm" onClick={fillFullChain} disabled={goals.length === 0}>
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => (steps.length > 0 ? setConfirmFill(true) : fillFullChain())}
+                                        disabled={goals.length === 0}
+                                    >
                                         <Wand2 />
                                         <span>
                                             Fill<span className="hidden sm:inline"> in the</span> full chain
@@ -689,6 +692,23 @@ export default function Show({ factory, line, otherLines }: Props) {
                         </div>
                     </>
                 )}
+                <Dialog open={confirmFill} onOpenChange={setConfirmFill}>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Replace all production steps?</DialogTitle>
+                            <DialogDescription>
+                                This line already has {steps.length} {steps.length === 1 ? 'step' : 'steps'}. Filling the full chain starts over and
+                                replaces them, including their clock speeds, Somersloops and built and tested marks.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <DialogFooter>
+                            <Button variant="outline" onClick={() => setConfirmFill(false)}>
+                                Cancel
+                            </Button>
+                            <Button onClick={fillFullChain}>Replace steps</Button>
+                        </DialogFooter>
+                    </DialogContent>
+                </Dialog>
             </section>
         </AppLayout>
     );
