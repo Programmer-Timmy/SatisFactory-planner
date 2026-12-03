@@ -131,7 +131,7 @@ function StepCard({
                         <Field label="Local usage / min">
                             <span className={cn('font-mono', result.used === 0 && 'text-muted-foreground')}>{fmt(result.used)}</span>
                         </Field>
-                        <Field label="Export / min">
+                        <Field label="Left over / min">
                             <span className={cn('font-mono font-semibold', result.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
                                 {fmt(result.left)}
                             </span>
@@ -150,7 +150,7 @@ function StepCard({
                                         {fmt(result.byproduct.used)}
                                     </span>
                                 </Field>
-                                <Field label="Export / min">
+                                <Field label="Left over / min">
                                     <span className={cn('font-mono font-semibold', result.byproduct.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
                                         {fmt(result.byproduct.left)}
                                     </span>
@@ -705,7 +705,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             ['Buildings', fmt(buildings)],
                                             ['Power', `${fmt(result.power)} MW`],
                                             ['Inputs', String(result.imports.length)],
-                                            ['Exports', String(result.exports.length)],
+                                            ['Left over', String(result.exports.length)],
                                         ] as const
                                     ).map(([key, value]) => (
                                         <div key={key} className="grid gap-0.5">
