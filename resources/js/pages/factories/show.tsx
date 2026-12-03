@@ -269,7 +269,7 @@ function NewLineDialog({ factoryId }: { factoryId: number }) {
 }
 
 export default function Show({ factory, role, members, powerPlants, lines }: Props) {
-    const game = useGameData();
+    const { game } = useGameData();
     const [layout, setLayout] = useState<'table' | 'cards'>('cards');
     const canEdit = role !== 'factory_worker';
 

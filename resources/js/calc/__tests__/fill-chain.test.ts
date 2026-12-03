@@ -1,6 +1,7 @@
-import { fillChain } from '@/lib/lines';
+import { fillChain, toCalcLine } from '@/lib/lines';
 import { describe, expect, it } from 'vitest';
-import { data, INGOT, ORE, PLATE } from './fixtures';
+import { calculateLine } from '../line';
+import { data, INGOT, ORE, PLATE, RESIDUE } from './fixtures';
 
 describe('fillChain', () => {
     it('adds every step a goal needs and stops at raw items', () => {
@@ -23,5 +24,15 @@ describe('fillChain', () => {
         const rows = fillChain(data, [existing], [{ item_id: PLATE, rate: 40 }], new Set([ORE]));
 
         expect(rows.find((row) => row.recipe_id === 1)?.rate).toBe(60);
+    });
+
+    it('does not use a recipe that only makes the item as a by-product', () => {
+        expect(fillChain(data, [], [{ item_id: RESIDUE, rate: 10 }], new Set())).toEqual([]);
+    });
+
+    it('leaves no tiny shortfall behind when rates do not divide evenly', () => {
+        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 10 }], new Set());
+
+        expect(calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data).imports).toEqual([{ itemId: ORE, rate: 15 }]);
     });
 });

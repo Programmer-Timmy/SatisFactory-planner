@@ -5,6 +5,7 @@ import { LinePowerDialog } from '@/components/game/line-power-dialog';
 import { Field, NumberField } from '@/components/game/number-field';
 import { RecipeSelect } from '@/components/game/recipe-select';
 import { Crumbs, Label, Num, Panel, PanelHeader } from '@/components/panel';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -19,7 +20,7 @@ import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
 import { Check, ChevronDown, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
     factory: { id: number; name: string };
@@ -65,7 +66,6 @@ function StepCard({
     onToggle,
     onChange,
     onRemove,
-    openPicker,
 }: {
     game: GameLookup;
     step: StepRow;
@@ -76,7 +76,6 @@ function StepCard({
     onToggle: () => void;
     onChange: (patch: Partial<StepRow>) => void;
     onRemove: () => void;
-    openPicker: boolean;
 }) {
     const recipe = game.recipe.get(step.recipe_id);
     const building = recipe ? game.building.get(recipe.building_id) : undefined;
@@ -97,7 +96,7 @@ function StepCard({
                     <ChevronDown className={cn('transition-transform', !collapsed && 'rotate-180')} />
                 </Button>
                 <div className="min-w-[220px] flex-1">
-                    <RecipeSelect game={game} recipeId={step.recipe_id} onSelect={(recipe_id) => onChange({ recipe_id })} defaultOpen={openPicker} />
+                    <RecipeSelect game={game} recipeId={step.recipe_id} onSelect={(recipe_id) => onChange({ recipe_id })} />
                 </div>
                 <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
                     {isGoal && (
@@ -238,7 +237,7 @@ function StepCard({
 }
 
 export default function Show({ factory, line, otherLines }: Props) {
-    const game = useGameData();
+    const { game, error } = useGameData();
     const [name, setName] = useState(line.name);
     const [isActive, setIsActive] = useState(line.is_active);
     const [goals, setGoals] = useState(() => keyed<GoalRow>(line.goals.map((goal) => ({ ...goal, rate: Number(goal.rate) }))));
@@ -252,7 +251,6 @@ export default function Show({ factory, line, otherLines }: Props) {
     const [tracking, setTracking] = useState(false);
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-    const [pickerStep, setPickerStep] = useState<string | null>(null);
     const [state, setState] = useState<SaveState>('saved');
 
     const payload = useMemo(
@@ -278,25 +276,38 @@ export default function Show({ factory, line, otherLines }: Props) {
         setSteps((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.steps[i]?.id })));
     }, [line.goals, line.steps]);
 
-    useEffect(() => {
-        if (contentKey === savedKey.current) return;
-        setState('dirty');
-        const timer = setTimeout(() => {
-            setState('saving');
-            const sent = contentKey;
-            router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {
-                    savedKey.current = sent;
-                    setState('saved');
-                },
-                onError: () => setState('error'),
-            });
-        }, 800);
+    const currentKey = useRef(contentKey);
+    currentKey.current = contentKey;
 
-        return () => clearTimeout(timer);
+    const save = useCallback(() => {
+        if (contentKey === savedKey.current) return;
+        setState('saving');
+        router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                savedKey.current = contentKey;
+                setState(currentKey.current === contentKey ? 'saved' : 'dirty');
+            },
+            onError: () => setState('error'),
+        });
     }, [contentKey, factory.id, line.id]);
+
+    useEffect(() => {
+        if (contentKey !== savedKey.current) setState((current) => (current === 'saving' ? current : 'dirty'));
+    }, [contentKey]);
+
+    useEffect(() => {
+        const onKey = (event: KeyboardEvent) => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+                event.preventDefault();
+                save();
+            }
+        };
+        window.addEventListener('keydown', onKey);
+
+        return () => window.removeEventListener('keydown', onKey);
+    }, [save]);
 
     useEffect(() => {
         if (state === 'saved') return;
@@ -322,12 +333,7 @@ export default function Show({ factory, line, otherLines }: Props) {
     const updateStep = (uidValue: string, patch: Partial<StepRow>) =>
         setSteps((rows) => rows.map((row) => (row.uid === uidValue ? { ...row, ...patch } : row)));
 
-    const addStep = () => {
-        if (!game) return;
-        const row = keyed<StepRow>([newStep(game.data.recipes[0].id)])[0];
-        setSteps((rows) => [...rows, row]);
-        setPickerStep(row.uid);
-    };
+    const addStep = (recipeId: number) => setSteps((rows) => [...rows, ...keyed([newStep(recipeId)])]);
 
     const chooseSource = (itemId: number, need: number, exportingLineId: number) => {
         const rest = imports.filter((row) => row.item_id !== itemId);
@@ -376,7 +382,8 @@ export default function Show({ factory, line, otherLines }: Props) {
                                     All changes saved
                                 </>
                             )}
-                            {(state === 'dirty' || state === 'saving') && (
+                            {state === 'dirty' && 'Unsaved changes'}
+                            {state === 'saving' && (
                                 <>
                                     <Loader2 className="size-3.5 animate-spin" />
                                     Saving
@@ -386,6 +393,9 @@ export default function Show({ factory, line, otherLines }: Props) {
                         </span>
                     </div>
                     <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                        <Button onClick={save} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
+                            Save
+                        </Button>
                         <Button
                             variant={tracking ? 'secondary' : 'outline'}
                             aria-pressed={tracking}
@@ -440,6 +450,11 @@ export default function Show({ factory, line, otherLines }: Props) {
                     </div>
                 </div>
 
+                {error && (
+                    <Alert variant="destructive" className="mb-4">
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
                 {game && result && (
                     <>
                         <Panel className="mb-4">
@@ -624,17 +639,17 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         }
                                         onChange={(patch) => updateStep(step.uid, patch)}
                                         onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
-                                        openPicker={pickerStep === step.uid}
                                     />
                                 ))}
-                                <Button
-                                    variant="outline"
-                                    className="text-muted-foreground hover:border-primary hover:text-ink h-11 w-full border-dashed"
-                                    onClick={addStep}
-                                >
-                                    <Plus />
-                                    Add step
-                                </Button>
+                                <RecipeSelect game={game} onSelect={addStep}>
+                                    <Button
+                                        variant="outline"
+                                        className="text-muted-foreground hover:border-primary hover:text-ink h-11 w-full border-dashed"
+                                    >
+                                        <Plus />
+                                        Add step
+                                    </Button>
+                                </RecipeSelect>
                                 <Panel className="bg-muted flex-row flex-wrap gap-x-7 gap-y-2 px-3.5 py-3">
                                     {(
                                         [

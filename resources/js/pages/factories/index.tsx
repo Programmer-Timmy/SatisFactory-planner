@@ -127,7 +127,7 @@ function NewFactory({ children }: { children: React.ReactNode }) {
 }
 
 export default function Index({ factories, invites }: Props) {
-    const game = useGameData();
+    const { game } = useGameData();
 
     return (
         <AppLayout>

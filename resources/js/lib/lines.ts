@@ -14,7 +14,7 @@ export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: Ex
 
 const CONVERTERS = ['Build_Converter_C', 'Build_QuantumEncoder_C'];
 
-const round = (value: number) => Math.round(value * 10000) / 10000;
+const round = (value: number) => Math.ceil(value * 10000 - 1e-6) / 10000;
 
 export const producersOf = (data: GameData, itemId: number) =>
     data.recipes
@@ -47,7 +47,10 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
         }
         const recipe = producersOf(data, itemId).find(
             (candidate) =>
-                !candidate.is_alternate && !CONVERTERS.includes(data.buildings.find((b) => b.id === candidate.building_id)?.class_name ?? ''),
+                candidate.products[0].item_id === itemId &&
+                !candidate.is_alternate &&
+                !candidate.name.startsWith('Unpackage') &&
+                !CONVERTERS.includes(data.buildings.find((b) => b.id === candidate.building_id)?.class_name ?? ''),
         );
         if (!recipe) return false;
         rows.push(stepForItem(recipe, itemId, rate));

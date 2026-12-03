@@ -4,7 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import { Check, ChevronDown } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 function RecipeVisual({ game, recipe }: { game: GameLookup; recipe: GameRecipe }) {
     const building = game.building.get(recipe.building_id);
@@ -34,15 +34,15 @@ export function RecipeSelect({
     game,
     recipeId,
     onSelect,
-    defaultOpen,
+    children,
 }: {
     game: GameLookup;
-    recipeId: number;
+    recipeId?: number;
     onSelect: (id: number) => void;
-    defaultOpen?: boolean;
+    children?: ReactNode;
 }) {
-    const [open, setOpen] = useState(!!defaultOpen);
-    const current = game.recipe.get(recipeId);
+    const [open, setOpen] = useState(false);
+    const current = recipeId ? game.recipe.get(recipeId) : undefined;
     const product = current?.products[0];
     const productItem = product ? game.item.get(product.item_id) : undefined;
     const building = current ? game.building.get(current.building_id) : undefined;
@@ -70,17 +70,19 @@ export function RecipeSelect({
     return (
         <Popover open={open} onOpenChange={setOpen} modal={false}>
             <PopoverTrigger asChild>
-                <button className="bg-card hover:border-muted-foreground flex h-9 w-full min-w-0 items-center gap-2 rounded-sm border px-2 text-left">
-                    {productItem && <img src={iconUrl(productItem.class_name)} alt="" className="size-6 shrink-0" />}
-                    <span className="min-w-0 flex-1 truncate">
-                        <b className="font-semibold">{current?.name}</b>
-                        <span className="text-muted-foreground text-[0.8rem]">
-                            {' '}
-                            · {building?.name} · {fmt(product?.rate ?? 0)}/min each
+                {children ?? (
+                    <button className="bg-card hover:border-muted-foreground flex h-9 w-full min-w-0 items-center gap-2 rounded-sm border px-2 text-left">
+                        {productItem && <img src={iconUrl(productItem.class_name)} alt="" className="size-6 shrink-0" />}
+                        <span className="min-w-0 flex-1 truncate">
+                            <b className="font-semibold">{current?.name}</b>
+                            <span className="text-muted-foreground text-[0.8rem]">
+                                {' '}
+                                · {building?.name} · {fmt(product?.rate ?? 0)}/min each
+                            </span>
                         </span>
-                    </span>
-                    <ChevronDown className="text-muted-foreground size-3.5 shrink-0" />
-                </button>
+                        <ChevronDown className="text-muted-foreground size-3.5 shrink-0" />
+                    </button>
+                )}
             </PopoverTrigger>
             <PopoverContent align="start" className="w-[min(440px,90vw)] rounded-sm p-0" onOpenAutoFocus={(event) => event.preventDefault()}>
                 <Command>
