@@ -154,7 +154,13 @@ function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult) {
     });
     valid.forEach((edge) => {
         const { points, x, y } = graph.edge(edge.source, edge.target, edge.id);
-        edge.data = { ...(edge.data as EdgeData), points, label: { x, y } };
+        const from = graph.node(edge.source);
+        const to = graph.node(edge.target);
+        edge.data = {
+            ...(edge.data as EdgeData),
+            points: [{ x: from.x + WIDTH / 2, y: from.y }, ...points.slice(1, -1), { x: to.x - WIDTH / 2, y: to.y }],
+            label: { x, y },
+        };
     });
 
     return { nodes: [...nodes.values()], edges: valid };
