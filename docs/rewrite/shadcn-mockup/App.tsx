@@ -647,19 +647,23 @@ function LineView({ line }: { line: LineData }) {
         </div>
       </div>
 
-      <Panel className="mb-4 flex-row flex-wrap items-center gap-x-4 gap-y-2.5 px-3.5 py-2.5">
-        <Label>{line.goals.length > 1 ? "Goals" : "Goal"}</Label>
-        {line.goals.map(([ic, name, rate], i) => (
-          <span key={ic} className="flex items-center gap-2">
-            <img src={icon(ic)} alt="" className="size-7" />
-            <span className="font-semibold">{name}</span>
-            <div className="w-[124px]"><NumberField id={`goal-${i}`} value={rate} suffix="/min" label={`Goal for ${name} per minute`} /></div>
-            {line.goals.length > 1 && <Button variant="ghost" size="icon-sm" aria-label={`Remove goal ${name}`}><X /></Button>}
-          </span>
-        ))}
-        <Button variant="ghost" size="sm" className="text-muted-foreground"><Plus />Add goal</Button>
-        <span className="flex-1" />
-        <Button variant="outline">Fill in the full chain</Button>
+      <Panel className="mb-4">
+        <PanelHeader title={line.goals.length > 1 ? "Goals" : "Goal"} action={
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm"><Plus />Add goal</Button>
+            <Button variant="outline" size="sm">Fill in the full chain</Button>
+          </div>
+        } />
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5">
+          {line.goals.map(([ic, name, rate], i) => (
+            <div key={ic} className="flex items-center gap-2.5 rounded-sm border bg-muted py-2 pl-2.5 pr-1.5">
+              <img src={icon(ic)} alt="" className="size-8 shrink-0" />
+              <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+              <div className="w-[112px] shrink-0"><NumberField id={`goal-${i}`} value={rate} suffix="/min" label={`Goal for ${name} per minute`} /></div>
+              <Button variant="ghost" size="icon-sm" aria-label={`Remove goal ${name}`} className="shrink-0 text-muted-foreground"><X /></Button>
+            </div>
+          ))}
+        </div>
       </Panel>
 
       <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
