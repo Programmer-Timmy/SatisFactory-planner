@@ -1,4 +1,5 @@
 import { calculateLine, type GameData, type LineResult } from '@/calc';
+import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
 import { LineDiagram } from '@/components/game/line-diagram';
 import { LinePowerDialog } from '@/components/game/line-power-dialog';
@@ -21,7 +22,7 @@ import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
-import { Check, ChevronDown, LayoutGrid, List, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
+import { Check, ChevronDown, LayoutGrid, Link2, List, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
@@ -332,7 +333,13 @@ export default function Show({ factory, line, otherLines }: Props) {
         const map = new Map<string, number>();
         if (!game) return map;
         otherLines.forEach((other) =>
-            calculateLine(toCalcLine(other), game.data).exports.forEach((item) => map.set(`${other.id}:${item.itemId}`, item.rate)),
+            calculateLine(toCalcLine(other), game.data).exports.forEach((item) => {
+                const takenByOthers = otherLines
+                    .flatMap((importer) => importer.imports)
+                    .filter((row) => row.exporting_line_id === other.id && row.item_id === item.itemId)
+                    .reduce((sum, row) => sum + Number(row.rate), 0);
+                map.set(`${other.id}:${item.itemId}`, Math.max(item.rate - takenByOthers, 0));
+            }),
         );
 
         return map;
@@ -342,11 +349,6 @@ export default function Show({ factory, line, otherLines }: Props) {
         setSteps((rows) => rows.map((row) => (row.uid === uidValue ? { ...row, ...patch } : row)));
 
     const addStep = (recipeId: number) => setSteps((rows) => [...rows, ...keyed([newStep(recipeId)])]);
-
-    const chooseSource = (itemId: number, need: number, exportingLineId: number) => {
-        const rest = imports.filter((row) => row.item_id !== itemId);
-        setImports(exportingLineId ? [...rest, { exporting_line_id: exportingLineId, item_id: itemId, rate: need }] : rest);
-    };
 
     const addProducer = (recipeId: number, itemId: number, rate: number) => {
         const recipe = game?.recipe.get(recipeId);
@@ -561,7 +563,11 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         {result.imports.length === 0 && <li className="text-muted-foreground px-3.5 py-2.5">Nothing to import.</li>}
                                         {result.imports.map((need) => {
                                             const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
-                                            const chosen = imports.find((row) => row.item_id === need.itemId);
+                                            const rows = imports.filter((row) => row.item_id === need.itemId);
+                                            const shortfall = need.rate - rows.reduce((sum, row) => sum + Number(row.rate), 0);
+                                            const over = rows.some(
+                                                (row) => Number(row.rate) > (available.get(`${row.exporting_line_id}:${row.item_id}`) ?? 0) + 1e-6,
+                                            );
 
                                             return (
                                                 <li key={need.itemId} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
@@ -569,6 +575,29 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
                                                         <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
+                                                        {sources.length > 0 && (
+                                                            <ImportDialog
+                                                                itemId={need.itemId}
+                                                                itemName={game.item.get(need.itemId)?.name ?? ''}
+                                                                need={need.rate}
+                                                                sources={sources.map((other) => ({
+                                                                    id: other.id,
+                                                                    name: other.name,
+                                                                    free: available.get(`${other.id}:${need.itemId}`) ?? 0,
+                                                                }))}
+                                                                rows={rows}
+                                                                onChange={(next) =>
+                                                                    setImports((all) => [
+                                                                        ...all.filter((row) => row.item_id !== need.itemId),
+                                                                        ...next,
+                                                                    ])
+                                                                }
+                                                            >
+                                                                <Button variant="outline" size="icon-sm" aria-label="Take from other lines">
+                                                                    <Link2 />
+                                                                </Button>
+                                                            </ImportDialog>
+                                                        )}
                                                         <RecipeSelect
                                                             game={game}
                                                             recipes={producersOf(game.data, need.itemId)}
@@ -580,20 +609,18 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                             </Button>
                                                         </RecipeSelect>
                                                     </span>
-                                                    {sources.length > 0 && (
-                                                        <select
-                                                            className="bg-card h-8 w-full rounded-sm border px-2 text-sm"
-                                                            value={chosen?.exporting_line_id ?? 0}
-                                                            aria-label={`Source for ${game.item.get(need.itemId)?.name}`}
-                                                            onChange={(event) => chooseSource(need.itemId, need.rate, Number(event.target.value))}
-                                                        >
-                                                            <option value={0}>Not from another line</option>
-                                                            {sources.map((other) => (
-                                                                <option key={other.id} value={other.id}>
-                                                                    {other.name} ({fmt(available.get(`${other.id}:${need.itemId}`) ?? 0)}/min free)
-                                                                </option>
+                                                    {(rows.length > 0 || shortfall > 0) && (
+                                                        <span className="flex flex-wrap gap-1.5 text-xs">
+                                                            {rows.map((row) => (
+                                                                <Badge key={row.exporting_line_id} variant="secondary">
+                                                                    {otherLines.find((other) => other.id === row.exporting_line_id)?.name}:{' '}
+                                                                    {fmt(Number(row.rate))}
+                                                                    /min
+                                                                </Badge>
                                                             ))}
-                                                        </select>
+                                                            {shortfall > 0 && <span className="text-warn">Still external: {fmt(shortfall)}/min</span>}
+                                                            {over && <span className="text-destructive">Over source capacity</span>}
+                                                        </span>
                                                     )}
                                                 </li>
                                             );

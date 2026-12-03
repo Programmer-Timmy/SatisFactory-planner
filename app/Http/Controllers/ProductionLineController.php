@@ -29,7 +29,7 @@ class ProductionLineController extends Controller
         return Inertia::render('lines/show', [
             'factory' => ['id' => $factory->id, 'name' => $factory->name],
             'line' => $line->load(['goals', 'steps', 'extraPower', 'imports']),
-            'otherLines' => $factory->lines()->whereKeyNot($line->id)->with(['goals', 'steps', 'extraPower'])->get(),
+            'otherLines' => $factory->lines()->whereKeyNot($line->id)->with(['goals', 'steps', 'extraPower', 'imports'])->get(),
         ]);
     }
 
