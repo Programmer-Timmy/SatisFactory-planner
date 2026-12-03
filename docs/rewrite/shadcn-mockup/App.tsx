@@ -369,11 +369,11 @@ function RecipeSelect({ step, defaultOpen }: { step: Step; defaultOpen?: boolean
   return (
     <Popover open={open} onOpenChange={setOpen} modal={false}>
       <PopoverTrigger asChild>
-        <button className="flex w-full min-w-0 items-center gap-2.5 rounded-sm border bg-card px-2 py-1 text-left hover:border-muted-foreground">
-          <img src={icon(step.icon)} alt="" className="size-7 shrink-0" />
-          <span className="min-w-0 flex-1">
-            <b className="block truncate font-semibold">{step.name}</b>
-            <span className="block truncate text-[0.8rem] text-muted-foreground">{step.building} · {step.per}/min each</span>
+        <button className="flex h-9 w-full min-w-0 items-center gap-2 rounded-sm border bg-card px-2 text-left hover:border-muted-foreground">
+          <img src={icon(step.icon)} alt="" className="size-6 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">
+            <b className="font-semibold">{step.name}</b>
+            <span className="text-[0.8rem] text-muted-foreground"> · {step.building} · {step.per}/min each</span>
           </span>
           <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
         </button>
@@ -424,12 +424,12 @@ function StepCard({ step, index }: { step: Step; index: number }) {
   const [collapsed, setCollapsed] = useState(false)
   return (
     <Panel className={cn(index === 0 && "border-primary/50")}>
-      <div className="flex items-end gap-2.5 p-3.5">
+      <div className="flex items-center gap-2 px-3.5 py-2.5">
         <Button variant="ghost" size="icon" aria-label={collapsed ? "Expand step" : "Collapse step"} onClick={() => setCollapsed(!collapsed)}>
           <ChevronDown className={cn("transition-transform", !collapsed && "rotate-180")} />
         </Button>
-        <div className="min-w-0 flex-1"><Field label="Recipe"><RecipeSelect step={step} /></Field></div>
-        <div className="w-32 shrink-0"><Field label="Qty / min"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></Field></div>
+        <div className="min-w-0 flex-1"><RecipeSelect step={step} /></div>
+        <div className="w-28 shrink-0"><NumberField id={`rate-${index}`} value={step.rate} suffix="/min" label="Quantity per minute" /></div>
         <Button variant="ghost" size="icon" aria-label="Remove step"><Trash2 /></Button>
       </div>
 
