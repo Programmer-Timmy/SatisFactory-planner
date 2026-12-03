@@ -344,7 +344,7 @@ function FactoryView() {
 
 /* ---------- Production line editor ---------- */
 
-type Step = { icon: string; name: string; recipe?: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; fluid?: boolean; byproduct?: [string, string, number]; needs: [string, number, string, boolean?][] }
+type Step = { icon: string; name: string; recipe?: string; building: string; buildingIcon: string; per: number; rate: number; machines: string; hint: string; used: number; left: number; power: number; built: boolean; tested: boolean; fluid?: boolean; byproduct?: [string, string, number, number, number]; needs: [string, number, string, boolean?][] }
 
 const steps: Step[] = [
   { icon: "ironplatereinforced", name: "Reinforced Iron Plate", building: "Assembler", buildingIcon: "assemblermk1", per: 5, rate: 12, machines: "2.4", hint: "or 3 at 80%", used: 0, left: 12, power: 33.5, built: false, tested: false, needs: [["ironplate", 72, "Iron Plate"], ["ironscrew", 144, "Screw"]] },
@@ -447,11 +447,6 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
             <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3">
               <Field label="Output">
                 <span className="flex items-center gap-2 font-semibold"><img src={icon(step.icon)} alt="" className="size-7" />{step.name}</span>
-                {step.byproduct && (
-                  <span className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                    + <img src={icon(step.byproduct[0])} alt="" className="size-5" /><span className="font-mono">{fmt(step.byproduct[2])}</span> {step.byproduct[1]}
-                  </span>
-                )}
               </Field>
               <Field label="Local usage / min">
                 <span className={cn("font-mono", step.used === 0 && "text-muted-foreground")}>{fmt(step.used)}</span>
@@ -459,6 +454,19 @@ function StepCard({ step, index, tracking }: { step: Step; index: number; tracki
               <Field label="Export / min">
                 <span className={cn("font-mono font-semibold", step.left > 0 ? "text-ink" : "text-muted-foreground")}>{fmt(step.left)}</span>
               </Field>
+              {step.byproduct && (
+                <>
+                  <Field label="By-product">
+                    <span className="flex items-center gap-2 font-semibold"><img src={icon(step.byproduct[0])} alt="" className="size-7" />{step.byproduct[1]}<span className="font-mono text-sm font-normal text-muted-foreground">{fmt(step.byproduct[2])}/min</span></span>
+                  </Field>
+                  <Field label="Local usage / min">
+                    <span className={cn("font-mono", step.byproduct[3] === 0 && "text-muted-foreground")}>{fmt(step.byproduct[3])}</span>
+                  </Field>
+                  <Field label="Export / min">
+                    <span className={cn("font-mono font-semibold", step.byproduct[4] > 0 ? "text-ink" : "text-muted-foreground")}>{fmt(step.byproduct[4])}</span>
+                  </Field>
+                </>
+              )}
             </div>
             <div className="grid grid-cols-[minmax(0,1.4fr)_1fr_1fr] gap-3 border-t pt-3">
               <Field label="Needs / min">
@@ -867,11 +875,11 @@ function bigStep(recipe: string, name: string, itemIcon: string, b: { building: 
 }
 
 const bigSteps: Step[] = [
-  bigStep("Heavy Oil Residue (Alternate)", "Heavy Oil Residue", "heavyoilresidue", REFINERY, 40, 3400, 3400, 0, [["liquidoil", 2550, "Crude Oil", true]], { fluid: true, byproduct: ["polymerresin", "Polymer Resin", 1700] }),
+  bigStep("Heavy Oil Residue (Alternate)", "Heavy Oil Residue", "heavyoilresidue", REFINERY, 40, 3400, 3400, 0, [["liquidoil", 2550, "Crude Oil", true]], { fluid: true, byproduct: ["polymerresin", "Polymer Resin", 1700, 1700, 0] }),
   bigStep("Diluted Fuel (Alternate)", "Fuel", "liquidfuel", BLENDER, 100, 6200, 6200, 0, [["heavyoilresidue", 3100, "Heavy Oil Residue", true], ["water", 6200, "Water", true]], { fluid: true }),
   bigStep("Compacted Coal (Alternate)", "Compacted Coal", "compactedcoal", ASSEMBLER, 25, 1380, 1380, 0, [["coal", 1380, "Coal"], ["sulfur", 1380, "Sulfur"]]),
   bigStep("Turbofuel", "Turbofuel", "liquidturbofuel", REFINERY, 18.75, 2178, 2178, 0, [["liquidfuel", 2613.6, "Fuel", true], ["compactedcoal", 1742.4, "Compacted Coal"]], { fluid: true }),
-  bigStep("Rocket Fuel", "Rocket Fuel", "rocketfuel", BLENDER, 100, 3630, 0, 3630, [["liquidturbofuel", 2178, "Turbofuel", true], ["nitricacid", 363, "Nitric Acid", true]], { fluid: true, byproduct: ["compactedcoal", "Compacted Coal", 363] }),
+  bigStep("Rocket Fuel", "Rocket Fuel", "rocketfuel", BLENDER, 100, 3630, 0, 3630, [["liquidturbofuel", 2178, "Turbofuel", true], ["nitricacid", 363, "Nitric Acid", true]], { fluid: true, byproduct: ["compactedcoal", "Compacted Coal", 363, 362.4, 0.6] }),
   bigStep("Residual Plastic", "Plastic", "plastic", REFINERY, 20, 300, 300, 0, [["polymerresin", 900, "Polymer Resin"], ["water", 300, "Water", true]]),
   bigStep("Residual Rubber", "Rubber", "rubber", REFINERY, 20, 400, 400, 0, [["polymerresin", 800, "Polymer Resin"], ["water", 800, "Water", true]]),
   bigStep("Recycled Plastic (Alternate)", "Plastic", "plastic", REFINERY, 60, 800, 800, 0, [["rubber", 400, "Rubber"], ["liquidfuel", 400, "Fuel", true]]),
