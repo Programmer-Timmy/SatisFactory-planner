@@ -10,7 +10,9 @@ export default function Welcome() {
             <Head title="Plan your factories" />
             <div className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
                 <h1 className="font-display text-5xl font-semibold">Satisfactory Planner</h1>
-                <p className="max-w-md text-muted-foreground">Plan production lines, see the machines, power and imports you need, and share factories with your friends.</p>
+                <p className="text-muted-foreground max-w-md">
+                    Plan production lines, see the machines, power and imports you need, and share factories with your friends.
+                </p>
                 <div className="flex gap-3">
                     {auth.user ? (
                         <Button asChild>

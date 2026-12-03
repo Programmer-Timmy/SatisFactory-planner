@@ -1,22 +1,24 @@
-import { calculateLine, type GameData, type LineResult } from '@/calc';
+import { calculateLine, machinePower, type GameData, type LineResult } from '@/calc';
 import { ItemSelect } from '@/components/game/item-select';
+import { LineDiagram } from '@/components/game/line-diagram';
+import { LinePowerDialog } from '@/components/game/line-power-dialog';
 import { Field, NumberField } from '@/components/game/number-field';
 import { RecipeSelect } from '@/components/game/recipe-select';
 import { Crumbs, Label, Num, Panel, PanelHeader } from '@/components/panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
-import { toCalcLine } from '@/lib/lines';
+import { fillChain, newStep, producersOf, stepForItem, toCalcLine } from '@/lib/lines';
 import { transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
-import { Check, ChevronDown, Loader2, MoreHorizontal, Plus, Trash2, X, Zap } from 'lucide-react';
+import { Check, ChevronDown, Loader2, MoreHorizontal, Network, Plus, Trash2, Wand2, X, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
@@ -238,17 +240,19 @@ function StepCard({
 export default function Show({ factory, line, otherLines }: Props) {
     const game = useGameData();
     const [name, setName] = useState(line.name);
-    const [isActive] = useState(line.is_active);
+    const [isActive, setIsActive] = useState(line.is_active);
     const [goals, setGoals] = useState(() => keyed<GoalRow>(line.goals.map((goal) => ({ ...goal, rate: Number(goal.rate) }))));
     const [steps, setSteps] = useState(() =>
         keyed<StepRow>(line.steps.map((step) => ({ ...step, rate: Number(step.rate), clock_speed: Number(step.clock_speed) }))),
     );
-    const [extraPower] = useState(() => keyed<ExtraPowerRow>(line.extra_power.map((row) => ({ ...row, clock_speed: Number(row.clock_speed) }))));
+    const [extraPower, setExtraPower] = useState(() =>
+        keyed<ExtraPowerRow>(line.extra_power.map((row) => ({ ...row, clock_speed: Number(row.clock_speed) }))),
+    );
     const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
     const [tracking, setTracking] = useState(false);
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-    const [newStep, setNewStep] = useState<string | null>(null);
+    const [pickerStep, setPickerStep] = useState<string | null>(null);
     const [state, setState] = useState<SaveState>('saved');
 
     const payload = useMemo(
@@ -320,11 +324,9 @@ export default function Show({ factory, line, otherLines }: Props) {
 
     const addStep = () => {
         if (!game) return;
-        const row = keyed<StepRow>([
-            { recipe_id: game.data.recipes[0].id, rate: 0, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false },
-        ])[0];
+        const row = keyed<StepRow>([newStep(game.data.recipes[0].id)])[0];
         setSteps((rows) => [...rows, row]);
-        setNewStep(row.uid);
+        setPickerStep(row.uid);
     };
 
     const chooseSource = (itemId: number, need: number, exportingLineId: number) => {
@@ -332,8 +334,26 @@ export default function Show({ factory, line, otherLines }: Props) {
         setImports(exportingLineId ? [...rest, { exporting_line_id: exportingLineId, item_id: itemId, rate: need }] : rest);
     };
 
+    const addProducer = (recipeId: number, itemId: number, rate: number) => {
+        const recipe = game?.recipe.get(recipeId);
+        if (recipe) setSteps((rows) => [...rows, ...keyed([stepForItem(recipe, itemId, rate)])]);
+    };
+
+    const fillFullChain = () => {
+        if (!game) return;
+        const sourced = new Set(imports.map((row) => row.item_id));
+        setSteps((rows) => {
+            const filled = fillChain(game.data, rows, goals, sourced);
+
+            return filled.map((row, i) => (rows[i] ? { ...rows[i], rate: row.rate } : keyed([row])[0]));
+        });
+    };
+
     const goalItems = new Set(goals.map((goal) => goal.item_id));
     const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
+    const extraPowerTotal = game
+        ? extraPower.reduce((sum, row) => sum + row.count * machinePower(game.building.get(row.building_id)?.power_used ?? 0, row.clock_speed), 0)
+        : 0;
     const builtCount = steps.filter((step) => step.is_built).length;
 
     return (
@@ -380,10 +400,22 @@ export default function Show({ factory, line, otherLines }: Props) {
                                 {builtCount}/{steps.length}
                             </span>
                         </Button>
-                        <Badge variant="outline" className="h-9 flex-1 justify-center gap-1.5 rounded-sm px-3 text-sm sm:flex-none">
-                            <Zap className="size-4" />
-                            <span className="font-mono">{fmt(result?.power ?? 0)} MW</span>
-                        </Badge>
+                        {game && result && (
+                            <>
+                                <LineDiagram game={game} steps={steps} result={result}>
+                                    <Button variant="outline" className="flex-1 sm:flex-none">
+                                        <Network />
+                                        <span className="hidden sm:inline">Diagram</span>
+                                    </Button>
+                                </LineDiagram>
+                                <LinePowerDialog game={game} stepsPower={result.power - extraPowerTotal} rows={extraPower} onChange={setExtraPower}>
+                                    <Button variant="outline" aria-label="Power" className="flex-1 sm:flex-none">
+                                        <Zap />
+                                        <span className="font-mono">{fmt(result.power)} MW</span>
+                                    </Button>
+                                </LinePowerDialog>
+                            </>
+                        )}
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="icon" aria-label="More actions">
@@ -391,6 +423,10 @@ export default function Show({ factory, line, otherLines }: Props) {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                                <DropdownMenuItem onSelect={() => setIsActive(!isActive)}>
+                                    <Zap /> {isActive ? 'Mark as inactive' : 'Mark as active'}
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                     className="text-destructive"
                                     onSelect={() =>
@@ -431,6 +467,12 @@ export default function Show({ factory, line, otherLines }: Props) {
                                     </span>
                                 )}
                                 <div className="ml-auto flex items-center gap-2">
+                                    <Button variant="outline" size="sm" onClick={fillFullChain} disabled={goals.length === 0}>
+                                        <Wand2 />
+                                        <span>
+                                            Fill<span className="hidden sm:inline"> in the</span> full chain
+                                        </span>
+                                    </Button>
                                     <ItemSelect
                                         game={game}
                                         onSelect={(item_id) => setGoals((rows) => [...rows, ...keyed<GoalRow>([{ item_id, rate: 0 }])])}
@@ -490,6 +532,24 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
                                                         <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
+                                                        <DropdownMenu>
+                                                            <DropdownMenuTrigger asChild>
+                                                                <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
+                                                                    <Plus />
+                                                                </Button>
+                                                            </DropdownMenuTrigger>
+                                                            <DropdownMenuContent align="end" className="max-h-72 overflow-auto">
+                                                                {producersOf(game.data, need.itemId).map((recipe) => (
+                                                                    <DropdownMenuItem
+                                                                        key={recipe.id}
+                                                                        onSelect={() => addProducer(recipe.id, need.itemId, need.rate)}
+                                                                    >
+                                                                        {recipe.name}
+                                                                        {recipe.is_alternate && ' (Alt)'}
+                                                                    </DropdownMenuItem>
+                                                                ))}
+                                                            </DropdownMenuContent>
+                                                        </DropdownMenu>
                                                     </span>
                                                     {sources.length > 0 && (
                                                         <select
@@ -564,7 +624,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         }
                                         onChange={(patch) => updateStep(step.uid, patch)}
                                         onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
-                                        openPicker={newStep === step.uid}
+                                        openPicker={pickerStep === step.uid}
                                     />
                                 ))}
                                 <Button

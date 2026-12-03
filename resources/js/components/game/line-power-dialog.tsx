@@ -1,0 +1,100 @@
+import { machinePower } from '@/calc';
+import { NumberField } from '@/components/game/number-field';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import type { GameLookup } from '@/hooks/use-game-data';
+import { fmt } from '@/lib/format';
+import type { ExtraPowerRow } from '@/types/models';
+import { Plus, Trash2 } from 'lucide-react';
+import type { ReactNode } from 'react';
+
+type Row = ExtraPowerRow & { uid: string };
+
+export function LinePowerDialog({
+    game,
+    stepsPower,
+    rows,
+    onChange,
+    children,
+}: {
+    game: GameLookup;
+    stepsPower: number;
+    rows: Row[];
+    onChange: (rows: Row[]) => void;
+    children: ReactNode;
+}) {
+    const consumers = game.data.buildings.filter((building) => building.power_used > 0);
+    const rowPower = (row: Row) => row.count * machinePower(game.building.get(row.building_id)?.power_used ?? 0, row.clock_speed);
+    const update = (uid: string, patch: Partial<Row>) => onChange(rows.map((row) => (row.uid === uid ? { ...row, ...patch } : row)));
+    const total = stepsPower + rows.reduce((sum, row) => sum + rowPower(row), 0);
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>{children}</DialogTrigger>
+            <DialogContent className="sm:max-w-2xl">
+                <DialogHeader>
+                    <DialogTitle>Power</DialogTitle>
+                    <DialogDescription>
+                        Production steps are counted automatically. Add other machines of this line here, like storage or a train station.
+                    </DialogDescription>
+                </DialogHeader>
+                <div className="flex justify-between border-b pb-2 text-sm">
+                    <span>Production steps</span>
+                    <span className="font-mono">{fmt(stepsPower)} MW</span>
+                </div>
+                {rows.map((row) => (
+                    <div key={row.uid} className="flex flex-wrap items-center gap-2">
+                        <select
+                            className="bg-card h-9 min-w-44 flex-1 rounded-sm border px-2 text-sm"
+                            aria-label="Building"
+                            value={row.building_id}
+                            onChange={(event) => update(row.uid, { building_id: Number(event.target.value) })}
+                        >
+                            {consumers.map((building) => (
+                                <option key={building.id} value={building.id}>
+                                    {building.name}
+                                </option>
+                            ))}
+                        </select>
+                        <div className="w-24">
+                            <NumberField
+                                value={row.count}
+                                onChange={(count) => update(row.uid, { count: Math.floor(count) })}
+                                suffix="×"
+                                label="Count"
+                            />
+                        </div>
+                        <div className="w-32">
+                            <NumberField
+                                value={row.clock_speed}
+                                onChange={(clock_speed) => update(row.uid, { clock_speed: Math.min(Math.max(clock_speed, 1), 250) })}
+                                suffix="% clock"
+                                label="Clock speed"
+                            />
+                        </div>
+                        <span className="w-20 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>
+                        <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Remove"
+                            onClick={() => onChange(rows.filter((other) => other.uid !== row.uid))}
+                        >
+                            <Trash2 />
+                        </Button>
+                    </div>
+                ))}
+                <Button
+                    variant="outline"
+                    className="border-dashed"
+                    onClick={() => onChange([...rows, { uid: `extra-${Date.now()}`, building_id: consumers[0].id, count: 1, clock_speed: 100 }])}
+                >
+                    <Plus /> Add machines
+                </Button>
+                <div className="flex justify-between border-t pt-2 font-semibold">
+                    <span>Total</span>
+                    <span className="font-mono">{fmt(total)} MW</span>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}
