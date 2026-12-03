@@ -563,6 +563,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         {result.imports.length === 0 && <li className="text-muted-foreground px-3.5 py-2.5">Nothing to import.</li>}
                                         {result.imports.map((need) => {
                                             const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
+                                            const producers = producersOf(game.data, need.itemId);
                                             const rows = imports.filter((row) => row.item_id === need.itemId);
                                             const shortfall = need.rate - rows.reduce((sum, row) => sum + Number(row.rate), 0);
                                             const over = rows.some(
@@ -598,16 +599,18 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                                 </Button>
                                                             </ImportDialog>
                                                         )}
-                                                        <RecipeSelect
-                                                            game={game}
-                                                            recipes={producersOf(game.data, need.itemId)}
-                                                            heading={`Makes ${game.item.get(need.itemId)?.name}`}
-                                                            onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
-                                                        >
-                                                            <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
-                                                                <Plus />
-                                                            </Button>
-                                                        </RecipeSelect>
+                                                        {producers.length > 0 && (
+                                                            <RecipeSelect
+                                                                game={game}
+                                                                recipes={producers}
+                                                                heading={`Makes ${game.item.get(need.itemId)?.name}`}
+                                                                onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
+                                                            >
+                                                                <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
+                                                                    <Plus />
+                                                                </Button>
+                                                            </RecipeSelect>
+                                                        )}
                                                     </span>
                                                     {(rows.length > 0 || shortfall > 0) && (
                                                         <span className="flex flex-wrap gap-1.5 text-xs">
