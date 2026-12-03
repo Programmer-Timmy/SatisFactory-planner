@@ -62,8 +62,6 @@ function StepCard({
     result,
     tracking,
     isGoal,
-    collapsed,
-    onToggle,
     onChange,
     onRemove,
 }: {
@@ -72,8 +70,6 @@ function StepCard({
     result: LineResult['steps'][number];
     tracking: boolean;
     isGoal: boolean;
-    collapsed: boolean;
-    onToggle: () => void;
     onChange: (patch: Partial<StepRow>) => void;
     onRemove: () => void;
 }) {
@@ -92,9 +88,6 @@ function StepCard({
     return (
         <Panel>
             <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
-                <Button variant="ghost" size="icon" aria-label={collapsed ? 'Expand step' : 'Collapse step'} onClick={onToggle}>
-                    <ChevronDown className={cn('transition-transform', !collapsed && 'rotate-180')} />
-                </Button>
                 <div className="min-w-[220px] flex-1">
                     <RecipeSelect game={game} recipeId={step.recipe_id} onSelect={(recipe_id) => onChange({ recipe_id })} />
                 </div>
@@ -125,115 +118,106 @@ function StepCard({
                 </div>
             </div>
 
-            {!collapsed && (
-                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
-                    <div className="grid content-start gap-3">
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
-                            <Field label="Output" className="col-span-2 sm:col-span-1">
-                                <span className="flex items-center gap-2 font-semibold">
-                                    {product && <ItemIcon game={game} itemId={product.item_id} className="size-7" />}
-                                    {productItem?.name}
-                                </span>
-                            </Field>
-                            <Field label="Local usage / min">
-                                <span className={cn('font-mono', result.used === 0 && 'text-muted-foreground')}>{fmt(result.used)}</span>
-                            </Field>
-                            <Field label="Export / min">
-                                <span className={cn('font-mono font-semibold', result.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
-                                    {fmt(result.left)}
-                                </span>
-                            </Field>
-                            {result.byproduct && (
-                                <>
-                                    <Field label="By-product" className="col-span-2 sm:col-span-1">
-                                        <span className="flex items-center gap-2 font-semibold">
-                                            <ItemIcon game={game} itemId={result.byproduct.itemId} className="size-7" />
-                                            {byproductItem?.name}
-                                            <span className="text-muted-foreground font-mono text-sm font-normal">
-                                                {fmt(result.byproduct.rate)}/min
-                                            </span>
-                                        </span>
-                                    </Field>
-                                    <Field label="Local usage / min">
-                                        <span className={cn('font-mono', result.byproduct.used === 0 && 'text-muted-foreground')}>
-                                            {fmt(result.byproduct.used)}
-                                        </span>
-                                    </Field>
-                                    <Field label="Export / min">
-                                        <span
-                                            className={cn(
-                                                'font-mono font-semibold',
-                                                result.byproduct.left > 0 ? 'text-ink' : 'text-muted-foreground',
-                                            )}
-                                        >
-                                            {fmt(result.byproduct.left)}
-                                        </span>
-                                    </Field>
-                                </>
-                            )}
-                        </div>
-                        <div className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
-                            <Field label="Needs / min" className="col-span-2 sm:col-span-1">
-                                <span className="grid gap-1">
-                                    {result.needs.length === 0 && <span className="text-muted-foreground text-sm">Nothing</span>}
-                                    {result.needs.map((need) => (
-                                        <span key={need.itemId} className="inline-flex items-center gap-1.5 text-sm">
-                                            <ItemIcon game={game} itemId={need.itemId} className="size-5" />
-                                            <span className="font-mono">{fmt(need.rate)}</span> {game.item.get(need.itemId)?.name}
-                                        </span>
-                                    ))}
-                                </span>
-                            </Field>
-                            <Field label="Power">
-                                <Num value={fmt(result.power)} unit="MW" />
-                            </Field>
-                            <Field label={fluid ? 'Output pipe' : 'Output belt'}>
-                                <span className="flex items-center gap-2">
-                                    <img loading="lazy" src={iconUrl(belt.className)} alt="" className="size-7" />
-                                    <span className="text-sm leading-tight">
-                                        <b className="font-semibold">
-                                            {belt.count > 1 ? `${belt.count} × ` : ''}
-                                            {belt.name}
-                                        </b>
-                                        <span className="text-muted-foreground block">for {fmt(Number(step.rate))}/min</span>
-                                    </span>
-                                </span>
-                            </Field>
-                        </div>
-                    </div>
-
-                    <div className="bg-muted flex flex-col justify-between gap-2.5 rounded-sm border p-3">
-                        <Label>Machines</Label>
-                        <div className="flex items-center gap-2.5">
-                            {building && <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-11 shrink-0" />}
-                            <span className="min-w-0 leading-tight">
-                                <span className="block">
-                                    <b className="font-mono text-xl font-medium">{count}</b> <span className="text-sm">× {building?.name}</span>
-                                </span>
-                                <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
+            <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
+                <div className="grid content-start gap-3">
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+                        <Field label="Output" className="col-span-2 sm:col-span-1">
+                            <span className="flex items-center gap-2 font-semibold">
+                                {product && <ItemIcon game={game} itemId={product.item_id} className="size-7" />}
+                                {productItem?.name}
                             </span>
-                        </div>
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                            <NumberField
-                                value={Number(step.clock_speed)}
-                                onChange={(clock_speed) => onChange({ clock_speed })}
-                                min={1}
-                                max={250}
-                                suffix="% clock"
-                                label="Clock speed"
-                            />
-                            <label className="flex items-center gap-1.5 text-sm">
-                                <Switch
-                                    checked={step.use_somersloop}
-                                    onCheckedChange={(use_somersloop) => onChange({ use_somersloop })}
-                                    className="data-[state=checked]:bg-secondary"
-                                />
-                                Sloop
-                            </label>
-                        </div>
+                        </Field>
+                        <Field label="Local usage / min">
+                            <span className={cn('font-mono', result.used === 0 && 'text-muted-foreground')}>{fmt(result.used)}</span>
+                        </Field>
+                        <Field label="Export / min">
+                            <span className={cn('font-mono font-semibold', result.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
+                                {fmt(result.left)}
+                            </span>
+                        </Field>
+                        {result.byproduct && (
+                            <>
+                                <Field label="By-product" className="col-span-2 sm:col-span-1">
+                                    <span className="flex items-center gap-2 font-semibold">
+                                        <ItemIcon game={game} itemId={result.byproduct.itemId} className="size-7" />
+                                        {byproductItem?.name}
+                                        <span className="text-muted-foreground font-mono text-sm font-normal">{fmt(result.byproduct.rate)}/min</span>
+                                    </span>
+                                </Field>
+                                <Field label="Local usage / min">
+                                    <span className={cn('font-mono', result.byproduct.used === 0 && 'text-muted-foreground')}>
+                                        {fmt(result.byproduct.used)}
+                                    </span>
+                                </Field>
+                                <Field label="Export / min">
+                                    <span className={cn('font-mono font-semibold', result.byproduct.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
+                                        {fmt(result.byproduct.left)}
+                                    </span>
+                                </Field>
+                            </>
+                        )}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
+                        <Field label="Needs / min" className="col-span-2 sm:col-span-1">
+                            <span className="grid gap-1">
+                                {result.needs.length === 0 && <span className="text-muted-foreground text-sm">Nothing</span>}
+                                {result.needs.map((need) => (
+                                    <span key={need.itemId} className="inline-flex items-center gap-1.5 text-sm">
+                                        <ItemIcon game={game} itemId={need.itemId} className="size-5" />
+                                        <span className="font-mono">{fmt(need.rate)}</span> {game.item.get(need.itemId)?.name}
+                                    </span>
+                                ))}
+                            </span>
+                        </Field>
+                        <Field label="Power">
+                            <Num value={fmt(result.power)} unit="MW" />
+                        </Field>
+                        <Field label={fluid ? 'Output pipe' : 'Output belt'}>
+                            <span className="flex items-center gap-2">
+                                <img loading="lazy" src={iconUrl(belt.className)} alt="" className="size-7" />
+                                <span className="text-sm leading-tight">
+                                    <b className="font-semibold">
+                                        {belt.count > 1 ? `${belt.count} × ` : ''}
+                                        {belt.name}
+                                    </b>
+                                    <span className="text-muted-foreground block">for {fmt(Number(step.rate))}/min</span>
+                                </span>
+                            </span>
+                        </Field>
                     </div>
                 </div>
-            )}
+
+                <div className="bg-muted flex flex-col justify-between gap-2.5 rounded-sm border p-3">
+                    <Label>Machines</Label>
+                    <div className="flex items-center gap-2.5">
+                        {building && <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-11 shrink-0" />}
+                        <span className="min-w-0 leading-tight">
+                            <span className="block">
+                                <b className="font-mono text-xl font-medium">{count}</b> <span className="text-sm">× {building?.name}</span>
+                            </span>
+                            <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
+                        </span>
+                    </div>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                        <NumberField
+                            value={Number(step.clock_speed)}
+                            onChange={(clock_speed) => onChange({ clock_speed })}
+                            min={1}
+                            max={250}
+                            suffix="% clock"
+                            label="Clock speed"
+                        />
+                        <label className="flex items-center gap-1.5 text-sm">
+                            <Switch
+                                checked={step.use_somersloop}
+                                onCheckedChange={(use_somersloop) => onChange({ use_somersloop })}
+                                className="data-[state=checked]:bg-secondary"
+                            />
+                            Sloop
+                        </label>
+                    </div>
+                </div>
+            </div>
         </Panel>
     );
 }
@@ -268,7 +252,6 @@ export default function Show({ factory, line, otherLines }: Props) {
         }
     };
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
-    const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
     const [state, setState] = useState<SaveState>('saved');
 
     const payload = useMemo(
@@ -661,17 +644,6 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         >
                                             <List />
                                         </Button>
-                                        {!compact && (
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                                onClick={() =>
-                                                    setCollapsed(collapsed.size === steps.length ? new Set() : new Set(steps.map((step) => step.uid)))
-                                                }
-                                            >
-                                                {collapsed.size === steps.length && steps.length > 0 ? 'Expand all' : 'Collapse all'}
-                                            </Button>
-                                        )}
                                     </div>
                                 </div>
                                 {compact && <StepsTable game={game} steps={steps} results={result.steps} />}
@@ -686,14 +658,6 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             isGoal={
                                                 result.steps[index].left > 0 &&
                                                 goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)
-                                            }
-                                            collapsed={collapsed.has(step.uid)}
-                                            onToggle={() =>
-                                                setCollapsed((set) =>
-                                                    set.has(step.uid)
-                                                        ? new Set([...set].filter((id) => id !== step.uid))
-                                                        : new Set(set).add(step.uid),
-                                                )
                                             }
                                             onChange={(patch) => updateStep(step.uid, patch)}
                                             onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
