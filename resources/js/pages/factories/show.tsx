@@ -591,16 +591,17 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                             className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0"
                                         >
                                             <ItemIcon game={game} itemId={itemId} className="size-7" />
-                                            <span>
-                                                {game.item.get(itemId)?.name}
-                                                <small className="text-muted-foreground block text-[0.82rem]">
-                                                    from{' '}
-                                                    {rows
-                                                        .map((row) => (rows.length > 1 ? `${row.line.name} ${fmt(row.rate)}` : row.line.name))
-                                                        .join(', ')}
-                                                </small>
-                                            </span>
+                                            <span>{game.item.get(itemId)?.name}</span>
                                             <Num value={fmt(rows.reduce((sum, row) => sum + row.rate, 0))} unit="/min" />
+                                            {rows.map((row) => (
+                                                <small
+                                                    key={row.line.id}
+                                                    className="text-muted-foreground col-start-2 col-end-4 flex justify-between gap-2 text-[0.82rem]"
+                                                >
+                                                    <span className="truncate">{row.line.name}</span>
+                                                    <span className="font-mono">{fmt(row.rate)}</span>
+                                                </small>
+                                            ))}
                                         </li>
                                     ))}
                                 </ul>
