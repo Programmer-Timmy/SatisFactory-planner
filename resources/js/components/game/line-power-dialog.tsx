@@ -63,12 +63,6 @@ export function LinePowerDialog({
                 </div>
                 {rows.map((row) => (
                     <div key={row.uid} className="flex flex-wrap items-center gap-2">
-                        <img
-                            loading="lazy"
-                            src={buildingIconUrl(game.building.get(row.building_id)?.class_name ?? '')}
-                            alt=""
-                            className="size-8 shrink-0"
-                        />
                         <BuildingSelect
                             className="min-w-44 flex-1"
                             buildings={consumers}
