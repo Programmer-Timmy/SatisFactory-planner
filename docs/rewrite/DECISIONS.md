@@ -27,6 +27,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Use `ui/select` for dropdowns (`BuildingSelect` for buildings). No native `<select>`.
 - Warn in a visible way when a number is wrong for the user, like power use above power production.
 
+- Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
+
 ## Code style
 
 - Keep the diff as small as possible. Check for a smaller solution before adding code.
