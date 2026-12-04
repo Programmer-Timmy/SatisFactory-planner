@@ -15,7 +15,7 @@ class DocsParser
     private const BUILDING_CLASSES = [
         'FGBuildableResourceExtractor', 'FGBuildableManufacturer', 'FGBuildableManufacturerVariablePower',
         'FGBuildableGeneratorNuclear', 'FGBuildableGeneratorFuel', 'FGBuildableWaterPump', 'FGBuildablePortal',
-        'FGBuildablePortalSatellite', 'FGBuildablePowerBooster', 'FGBuildablePipelinePump',
+        'FGBuildablePortalSatellite', 'FGBuildablePowerBooster', 'FGBuildablePipelinePump', 'FGBuildableResourceSink', 'FGPipeHyperStart',
     ];
 
     /**
