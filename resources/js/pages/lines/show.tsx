@@ -18,7 +18,7 @@ import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import { useHistory } from '@/hooks/use-history';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
-import { fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
+import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
@@ -36,6 +36,7 @@ import {
     Network,
     Plus,
     Redo2,
+    Scale,
     Trash2,
     Undo2,
     Wand2,
@@ -387,6 +388,8 @@ export default function Show({ factory, line, otherLines }: Props) {
         if (recipe) setSteps((rows) => [...rows, ...keyed([stepForItem(recipe, itemId, rate)])]);
     };
 
+    const balance = () => game && setSteps(keyed(balanceChain(game.data, steps, goals, new Set(imports.map((row) => row.item_id)))));
+
     const fillFullChain = () => {
         if (!game) return;
         setSteps(keyed(fillChain(game.data, [], goals, new Set(imports.map((row) => row.item_id)))));
@@ -553,6 +556,18 @@ export default function Show({ factory, line, otherLines }: Props) {
                                     </span>
                                 )}
                                 <div className="ml-auto flex items-center gap-2">
+                                    {steps.length > 0 && (
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={balance}
+                                            disabled={goals.length === 0}
+                                            title="Keep the chosen recipes and recalculate the amounts"
+                                        >
+                                            <Scale />
+                                            <span>Balance</span>
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="outline"
                                         size="sm"

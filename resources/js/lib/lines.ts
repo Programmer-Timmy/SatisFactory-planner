@@ -97,3 +97,11 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
 
     return rows;
 }
+
+export const balanceChain = (data: GameData, steps: StepRow[], goals: GoalRow[], sourced: Set<number>) =>
+    fillChain(
+        data,
+        steps.map((step) => ({ ...step, rate: 0 })),
+        goals,
+        sourced,
+    ).filter((row) => Number(row.rate) > 0);
