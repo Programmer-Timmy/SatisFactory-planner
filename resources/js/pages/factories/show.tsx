@@ -101,16 +101,19 @@ function PowerPanel({
                         <Num value={fmt(free)} unit="MW" />
                     </li>
                 </ul>
-                {plants.map((plant) => {
-                    const building = game.building.get(plant.building_id);
+                {[...Map.groupBy(plants, (plant) => plant.building_id)].map(([buildingId, group]) => {
+                    const building = game.building.get(buildingId);
+                    const count = group.reduce((sum, plant) => sum + plant.count, 0);
+                    const power =
+                        group.reduce((sum, plant) => sum + plant.count * (Number(plant.clock_speed) / 100), 0) * (building?.power_generation ?? 0);
 
                     return building ? (
-                        <div key={plant.id} className="flex items-center gap-2.5 border-t pt-3 text-sm">
+                        <div key={buildingId} className="flex items-center gap-2.5 border-t pt-3 text-sm">
                             <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
                             <span className="flex-1">
-                                {plant.count} × {building.name}
+                                {count} × {building.name}
                             </span>
-                            <Num value={fmt(building.power_generation * plant.count * (Number(plant.clock_speed) / 100))} unit="MW" />
+                            <Num value={fmt(power)} unit="MW" />
                         </div>
                     ) : null;
                 })}
