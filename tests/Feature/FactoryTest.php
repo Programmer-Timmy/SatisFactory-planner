@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Building;
 use App\Models\Factory;
 use App\Models\ProductionLine;
 use App\Models\Recipe;
@@ -125,6 +126,20 @@ class FactoryTest extends TestCase
 
         $this->assertSame([$first->id], $line->steps()->pluck('id')->all());
         $this->assertEquals(60, $first->fresh()->rate);
+    }
+
+    public function test_power_plants_remember_a_fueled_augmenter(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $augmenter = Building::where('class_name', 'Build_AlienPowerBuilding_C')->firstOrFail();
+
+        $this->actingAs($user)->put("/factories/{$factory->id}/power-plants", [
+            'plants' => [['building_id' => $augmenter->id, 'count' => 2, 'clock_speed' => 100, 'fueled' => true]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue($factory->powerPlants()->sole()->fueled);
     }
 
     public function test_saving_a_removed_step_again_after_undo_creates_it_anew(): void

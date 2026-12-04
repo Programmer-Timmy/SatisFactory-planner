@@ -21,6 +21,7 @@ export type ExtraPowerRow = {
     building_id: number;
     count: number;
     clock_speed: number;
+    fueled?: boolean;
 };
 
 export type ImportRow = {
@@ -44,4 +45,5 @@ export type PlantRow = {
     building_id: number;
     count: number;
     clock_speed: number;
+    fueled?: boolean;
 };

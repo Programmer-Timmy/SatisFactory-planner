@@ -54,4 +54,14 @@ describe('powerProduction', () => {
 
         expect(powerProduction(plants, data)).toBeCloseTo(300 * 1.2);
     });
+
+    it('adds 30 percent per augmenter fueled with Alien Power Matrix', () => {
+        const plants = [
+            { buildingId: 4, count: 4, clockSpeed: 100 },
+            { buildingId: 5, count: 1, clockSpeed: 100 },
+            { buildingId: 5, count: 1, clockSpeed: 100, fueled: true },
+        ];
+
+        expect(powerProduction(plants, data)).toBeCloseTo(300 * 1.4);
+    });
 });

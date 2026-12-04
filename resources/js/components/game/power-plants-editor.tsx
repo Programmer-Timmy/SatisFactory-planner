@@ -2,8 +2,10 @@ import { powerProduction } from '@/calc';
 import { BuildingSelect } from '@/components/game/building-select';
 import { NumberField } from '@/components/game/number-field';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { fmt } from '@/lib/format';
+import { toPowerPlants } from '@/lib/lines';
 import type { PlantRow } from '@/types/models';
 import { router } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
@@ -24,10 +26,7 @@ export function PowerPlantsEditor({
     const [rows, setRows] = useState<PlantRow[]>(plants.map((plant) => ({ ...plant, clock_speed: Number(plant.clock_speed) })));
     const dirty = JSON.stringify(rows) !== JSON.stringify(plants.map((plant) => ({ ...plant, clock_speed: Number(plant.clock_speed) })));
     const update = (index: number, patch: Partial<PlantRow>) => setRows(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
-    const total = powerProduction(
-        rows.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
-        game.data,
-    );
+    const total = powerProduction(toPowerPlants(rows), game.data);
     const rowPower = (row: PlantRow) => (game.building.get(row.building_id)?.power_generation ?? 0) * row.count * (Number(row.clock_speed) / 100);
     const sum = rows.reduce((value, row) => value + rowPower(row), 0);
 
@@ -54,17 +53,24 @@ export function PowerPlantsEditor({
                                 disabled={!canEdit}
                             />
                         </div>
-                        <div className="w-32">
-                            <NumberField
-                                value={Number(row.clock_speed)}
-                                onChange={(clock_speed) => update(index, { clock_speed })}
-                                min={1}
-                                max={250}
-                                suffix="% clock"
-                                label="Clock speed"
-                                disabled={!canEdit}
-                            />
-                        </div>
+                        {game.building.get(row.building_id)?.class_name === 'Build_AlienPowerBuilding_C' ? (
+                            <label className="flex h-9 w-32 items-center gap-2 text-sm" title="Fueled with Alien Power Matrix: +30% instead of +10%">
+                                <Switch disabled={!canEdit} checked={row.fueled ?? false} onCheckedChange={(fueled) => update(index, { fueled })} />
+                                Matrix
+                            </label>
+                        ) : (
+                            <div className="w-32">
+                                <NumberField
+                                    value={Number(row.clock_speed)}
+                                    onChange={(clock_speed) => update(index, { clock_speed })}
+                                    min={1}
+                                    max={250}
+                                    suffix="% clock"
+                                    label="Clock speed"
+                                    disabled={!canEdit}
+                                />
+                            </div>
+                        )}
                         <span className="w-24 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>
                         {canEdit && (
                             <Button

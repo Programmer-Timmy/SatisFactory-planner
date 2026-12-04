@@ -33,6 +33,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Use `ui/select` for short fixed lists. Lists of game data (items, recipes, buildings) use a searchable Popover with Command and show icons. No native `<select>`.
 - Charts use the 8 fixed series colors (`--series-1` to `--series-8`, validated for both themes with the dataviz validator). Colors never repeat: with more than 8 lines the 7 largest keep a color and the rest fold into Other.
 - The factory Left over panel shows one row per item with the total and the lines it comes from.
+- An Alien Power Augmenter adds +10% to the factory's power, or +30% when the row is marked as fueled with Alien Power Matrix (`power_plants.fueled`). Bonuses of several augmenters add up. The MW per row is without the bonus, the total includes it.
 - Warn in a visible way when a number is wrong for the user, like power use above power production.
 
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.

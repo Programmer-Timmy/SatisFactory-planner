@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { fmt, iconUrl, roleLabel, timeAgo } from '@/lib/format';
-import { toCalcLine } from '@/lib/lines';
+import { toCalcLine, toPowerPlants } from '@/lib/lines';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -34,12 +34,7 @@ interface Props {
 function FactoryCard({ factory, game }: { factory: FactorySummary; game: GameLookup | null }) {
     const running = factory.lines.filter((line) => line.is_active);
     const used = game ? running.reduce((sum, line) => sum + calculateLine(toCalcLine(line), game.data).power, 0) : 0;
-    const max = game
-        ? powerProduction(
-              factory.power_plants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed) })),
-              game.data,
-          )
-        : 0;
+    const max = game ? powerProduction(toPowerPlants(factory.power_plants), game.data) : 0;
     const percent = max > 0 ? (used / max) * 100 : used > 0 ? 100 : 0;
     const warn = percent >= 90;
     const outputs = [...new Set(running.flatMap((line) => line.goals.map((goal) => goal.item_id)))].slice(0, 6);

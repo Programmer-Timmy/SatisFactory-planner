@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
-import { toCalcLine } from '@/lib/lines';
+import { toCalcLine, toPowerPlants } from '@/lib/lines';
 import { cn } from '@/lib/utils';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -363,12 +363,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
     }));
 
     const used = summaries.filter((summary) => summary.line.is_active).reduce((sum, summary) => sum + summary.power, 0);
-    const capacity = game
-        ? powerProduction(
-              powerPlants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed) })),
-              game.data,
-          )
-        : 0;
+    const capacity = game ? powerProduction(toPowerPlants(powerPlants), game.data) : 0;
 
     const leftovers = useMemo(() => {
         if (!results) return [];

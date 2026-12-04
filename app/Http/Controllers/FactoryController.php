@@ -65,7 +65,7 @@ class FactoryController extends Controller
                 'role' => $member->pivot->role,
                 'accepted' => $member->pivot->accepted_at !== null,
             ]),
-            'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed']),
+            'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed', 'fueled']),
             'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'imports'])->get(),
         ]);
     }

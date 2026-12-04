@@ -17,6 +17,7 @@ class PowerPlantController extends Controller
             'plants.*.building_id' => ['required', 'exists:buildings,id'],
             'plants.*.count' => ['required', 'integer', 'min:1', 'max:100000'],
             'plants.*.clock_speed' => ['required', 'numeric', 'min:1', 'max:250'],
+            'plants.*.fueled' => ['boolean'],
         ])['plants'] ?? [];
 
         $factory->powerPlants()->delete();
