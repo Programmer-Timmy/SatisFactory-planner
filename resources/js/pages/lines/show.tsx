@@ -18,7 +18,7 @@ import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import { useHistory } from '@/hooks/use-history';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
-import { fillChain, newStep, producersOf, stepForItem, toCalcLine } from '@/lib/lines';
+import { fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
@@ -702,6 +702,23 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <ItemIcon game={game} itemId={item.itemId} className="size-7" />
                                                         <span className="flex-1">{game.item.get(item.itemId)?.name}</span>
                                                         <Num value={fmt(item.rate)} unit="/min" />
+                                                        {!goalItems.has(item.itemId) && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                className="size-7"
+                                                                aria-label="Add to goals"
+                                                                title="Add to goals"
+                                                                onClick={() =>
+                                                                    setGoals((rows) => [
+                                                                        ...rows,
+                                                                        ...keyed<GoalRow>([{ item_id: item.itemId, rate: round(item.rate) }]),
+                                                                    ])
+                                                                }
+                                                            >
+                                                                <Plus />
+                                                            </Button>
+                                                        )}
                                                     </span>
                                                     {takers.length > 0 && (
                                                         <span className="flex flex-wrap gap-1.5 text-xs">

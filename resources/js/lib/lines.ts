@@ -14,7 +14,7 @@ export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: Ex
 
 const CONVERTERS = ['Build_Converter_C', 'Build_QuantumEncoder_C'];
 
-const round = (value: number) => Math.ceil(value * 10000 - 1e-6) / 10000;
+export const round = (value: number) => Math.ceil(value * 10000 - 1e-6) / 10000;
 
 export const producersOf = (data: GameData, itemId: number) =>
     data.recipes
