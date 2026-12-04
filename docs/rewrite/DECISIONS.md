@@ -20,6 +20,10 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Show the "+" on an input only when a recipe makes that item.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 
+## Data
+
+- `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
+
 ## Frontend components
 
 - Use the shadcn components in `components/ui` first. Only write a custom component when shadcn has none, and keep it small.
