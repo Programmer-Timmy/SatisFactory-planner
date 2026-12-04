@@ -1,3 +1,4 @@
+import { Hint } from '@/components/hint';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -39,11 +40,13 @@ export function Members({ names }: { names: string[] }) {
     return (
         <div className="flex">
             {names.slice(0, 4).map((name, i) => (
-                <Avatar key={`${name}-${i}`} className={cn('border-card size-6 border-2', i > 0 && '-ml-1.5')} title={name}>
-                    <AvatarFallback className={cn('text-[0.7rem] font-semibold', tones[i % tones.length])}>
-                        {name.charAt(0).toUpperCase()}
-                    </AvatarFallback>
-                </Avatar>
+                <Hint key={`${name}-${i}`} label={name}>
+                    <Avatar className={cn('border-card size-6 border-2', i > 0 && '-ml-1.5')}>
+                        <AvatarFallback className={cn('text-[0.7rem] font-semibold', tones[i % tones.length])}>
+                            {name.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                    </Avatar>
+                </Hint>
             ))}
         </div>
     );

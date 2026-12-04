@@ -6,6 +6,7 @@ import { LinePowerDialog } from '@/components/game/line-power-dialog';
 import { Field, NumberField } from '@/components/game/number-field';
 import { RecipeSelect } from '@/components/game/recipe-select';
 import { StepsTable } from '@/components/game/steps-table';
+import { Hint } from '@/components/hint';
 import { Crumbs, Label, Num, Panel, PanelHeader } from '@/components/panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -75,7 +76,11 @@ const withoutId = <T extends { id?: number }>(row: T) => omit(row, 'id');
 function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
     const item = game.item.get(itemId);
 
-    return item ? <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+    return item ? (
+        <Hint label={item.name}>
+            <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} className={className} />
+        </Hint>
+    ) : null;
 }
 
 function StepCard({
@@ -459,26 +464,16 @@ export default function Show({ factory, line, otherLines }: Props) {
                         </span>
                     </div>
                     <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            aria-label="Undo"
-                            title="Undo (Ctrl+Z)"
-                            onClick={history.undo}
-                            disabled={!history.canUndo}
-                        >
-                            <Undo2 />
-                        </Button>
-                        <Button
-                            variant="outline"
-                            size="icon"
-                            aria-label="Redo"
-                            title="Redo (Ctrl+Shift+Z)"
-                            onClick={history.redo}
-                            disabled={!history.canRedo}
-                        >
-                            <Redo2 />
-                        </Button>
+                        <Hint label="Undo (Ctrl+Z)">
+                            <Button variant="outline" size="icon" aria-label="Undo" onClick={history.undo} disabled={!history.canUndo}>
+                                <Undo2 />
+                            </Button>
+                        </Hint>
+                        <Hint label="Redo (Ctrl+Shift+Z)">
+                            <Button variant="outline" size="icon" aria-label="Redo" onClick={history.redo} disabled={!history.canRedo}>
+                                <Redo2 />
+                            </Button>
+                        </Hint>
                         <Button onClick={save} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
                             Save
                         </Button>
@@ -585,16 +580,12 @@ export default function Show({ factory, line, otherLines }: Props) {
                                 )}
                                 <div className="ml-auto flex items-center gap-2">
                                     {steps.length > 0 && (
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={balance}
-                                            disabled={goals.length === 0}
-                                            title="Keep the chosen recipes and recalculate the amounts"
-                                        >
-                                            <Scale />
-                                            <span>Balance</span>
-                                        </Button>
+                                        <Hint label="Keep the chosen recipes and recalculate the amounts">
+                                            <Button variant="outline" size="sm" onClick={balance} disabled={goals.length === 0}>
+                                                <Scale />
+                                                <span>Balance</span>
+                                            </Button>
+                                        </Hint>
                                     )}
                                     <Button
                                         variant="outline"
@@ -746,21 +737,22 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <span className="flex-1">{game.item.get(item.itemId)?.name}</span>
                                                         <Num value={fmt(item.rate)} unit="/min" />
                                                         {!goalItems.has(item.itemId) && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                className="size-7"
-                                                                aria-label="Add to goals"
-                                                                title="Add to goals"
-                                                                onClick={() =>
-                                                                    setGoals((rows) => [
-                                                                        ...rows,
-                                                                        ...keyed<GoalRow>([{ item_id: item.itemId, rate: round(item.rate) }]),
-                                                                    ])
-                                                                }
-                                                            >
-                                                                <Plus />
-                                                            </Button>
+                                                            <Hint label="Add to goals">
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    className="size-7"
+                                                                    aria-label="Add to goals"
+                                                                    onClick={() =>
+                                                                        setGoals((rows) => [
+                                                                            ...rows,
+                                                                            ...keyed<GoalRow>([{ item_id: item.itemId, rate: round(item.rate) }]),
+                                                                        ])
+                                                                    }
+                                                                >
+                                                                    <Plus />
+                                                                </Button>
+                                                            </Hint>
                                                         )}
                                                     </span>
                                                     {takers.length > 0 && (

@@ -36,6 +36,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - An Alien Power Augmenter adds +10% to the factory's power, or +30% when the row is marked as fueled with Alien Power Matrix (`power_plants.fueled`). Bonuses of several augmenters add up. The MW per row is without the bonus, the total includes it.
 - Warn in a visible way when a number is wrong for the user, like power use above power production.
 
+- Hover hints use `Hint` (shadcn Tooltip), never the `title` attribute. The `TooltipProvider` sits once in `app.tsx`.
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
 
 ## Code style

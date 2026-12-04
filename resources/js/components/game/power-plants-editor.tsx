@@ -1,6 +1,7 @@
 import { powerProduction } from '@/calc';
 import { BuildingSelect } from '@/components/game/building-select';
 import { NumberField } from '@/components/game/number-field';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { GameLookup } from '@/hooks/use-game-data';
@@ -54,10 +55,16 @@ export function PowerPlantsEditor({
                             />
                         </div>
                         {game.building.get(row.building_id)?.class_name === 'Build_AlienPowerBuilding_C' ? (
-                            <label className="flex h-9 w-32 items-center gap-2 text-sm" title="Fueled with Alien Power Matrix: +30% instead of +10%">
-                                <Switch disabled={!canEdit} checked={row.fueled ?? false} onCheckedChange={(fueled) => update(index, { fueled })} />
-                                Matrix
-                            </label>
+                            <Hint label="Fueled with Alien Power Matrix: +30% instead of +10%">
+                                <label className="flex h-9 w-32 items-center gap-2 text-sm">
+                                    <Switch
+                                        disabled={!canEdit}
+                                        checked={row.fueled ?? false}
+                                        onCheckedChange={(fueled) => update(index, { fueled })}
+                                    />
+                                    Matrix
+                                </label>
+                            </Hint>
                         ) : (
                             <div className="w-32">
                                 <NumberField

@@ -1,5 +1,6 @@
 import { calculateFactory, powerProduction } from '@/calc';
 import { PowerPlantsEditor } from '@/components/game/power-plants-editor';
+import { Hint } from '@/components/hint';
 import { Crumbs, Label, Members, Meter, Num, Panel, PanelHeader, RolePill } from '@/components/panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
@@ -40,7 +40,11 @@ const SERIES = 8;
 function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
     const item = game.item.get(itemId);
 
-    return item ? <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+    return item ? (
+        <Hint label={item.name}>
+            <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} className={className} />
+        </Hint>
+    ) : null;
 }
 
 function Outputs({ game, outputs, limit, className }: { game: GameLookup; outputs: LineSummary['outputs']; limit: number; className: string }) {
@@ -55,9 +59,9 @@ function Outputs({ game, outputs, limit, className }: { game: GameLookup; output
                 </span>
             ))}
             {hidden.length > 0 && (
-                <span className="text-muted-foreground text-sm" title={hidden.map((output) => game.item.get(output.itemId)?.name).join(', ')}>
-                    +{hidden.length} more
-                </span>
+                <Hint label={hidden.map((output) => game.item.get(output.itemId)?.name).join(', ')}>
+                    <span className="text-muted-foreground text-sm">+{hidden.length} more</span>
+                </Hint>
             )}
         </div>
     );
@@ -92,7 +96,6 @@ function PowerPanel({
                 name: summary.line.name,
                 power: summary.power,
                 color: `var(--series-${i + 1})`,
-                title: summary.line.name,
             })),
         ...(rest.length
             ? [
@@ -101,7 +104,6 @@ function PowerPanel({
                       name: `Other (${rest.length})`,
                       power: rest.reduce((sum, summary) => sum + summary.power, 0),
                       color: 'var(--muted-foreground)',
-                      title: rest.map((summary) => summary.line.name).join(', '),
                   },
               ]
             : []),
@@ -110,90 +112,79 @@ function PowerPanel({
     const scale = Math.max(capacity, used) || 1;
     const over = used > capacity + 1e-6;
 
+    const otherList = (
+        <span className="grid min-w-52 gap-1">
+            {rest.map((summary) => (
+                <span key={summary.line.id} className="flex justify-between gap-4">
+                    <span>{summary.line.name}</span>
+                    <span className="font-mono">{fmt(summary.power)} MW</span>
+                </span>
+            ))}
+        </span>
+    );
+
     return (
-        <TooltipProvider delayDuration={100}>
-            <Panel>
-                <PanelHeader
-                    title="Power"
-                    action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} className={over ? 'text-destructive' : undefined} />}
-                />
-                <div className="grid gap-3 p-3.5">
-                    {over && (
-                        <p
-                            role="alert"
-                            className="border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-sm"
-                        >
-                            <TriangleAlert className="size-4 shrink-0" />
-                            Using {fmt(used - capacity)} MW more than the power plants make.
-                        </p>
-                    )}
-                    <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
-                        {slices.map((slice) => (
-                            <div
-                                key={slice.key}
-                                title={`${slice.title}: ${fmt(slice.power)} MW`}
-                                className="rounded-[4px]"
-                                style={{ width: `${(slice.power / scale) * 100}%`, background: slice.color }}
-                            />
-                        ))}
-                        <div title={`Free: ${fmt(free)} MW`} className="bg-muted flex-1 rounded-[4px]" />
-                    </div>
-                    <ul className="grid gap-1.5 text-sm">
-                        {slices.map((slice) => {
-                            const row = (
-                                <li key={slice.key} className="flex items-center gap-2">
-                                    <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: slice.color }} />
-                                    <span
-                                        className={cn('min-w-0 flex-1 truncate', slice.key === 'other' && 'cursor-help underline decoration-dotted')}
-                                    >
-                                        {slice.name}
-                                    </span>
-                                    <Num value={fmt(slice.power)} unit="MW" />
-                                </li>
-                            );
-
-                            return slice.key === 'other' ? (
-                                <Tooltip key={slice.key}>
-                                    <TooltipTrigger asChild>{row}</TooltipTrigger>
-                                    <TooltipContent side="left" className="grid min-w-52 gap-1">
-                                        {rest.map((summary) => (
-                                            <span key={summary.line.id} className="flex justify-between gap-4">
-                                                <span>{summary.line.name}</span>
-                                                <span className="font-mono">{fmt(summary.power)} MW</span>
-                                            </span>
-                                        ))}
-                                    </TooltipContent>
-                                </Tooltip>
-                            ) : (
-                                row
-                            );
-                        })}
-                        <li className="text-muted-foreground flex items-center gap-2">
-                            <span className="bg-muted size-2.5 shrink-0 rounded-[2px] border" />
-                            <span className="flex-1">Free</span>
-                            <Num value={fmt(free)} unit="MW" />
-                        </li>
-                    </ul>
-                    {[...Map.groupBy(plants, (plant) => plant.building_id)].map(([buildingId, group]) => {
-                        const building = game.building.get(buildingId);
-                        const count = group.reduce((sum, plant) => sum + plant.count, 0);
-                        const power =
-                            group.reduce((sum, plant) => sum + plant.count * (Number(plant.clock_speed) / 100), 0) *
-                            (building?.power_generation ?? 0);
-
-                        return building ? (
-                            <div key={buildingId} className="flex items-center gap-2.5 border-t pt-3 text-sm">
-                                <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
-                                <span className="flex-1">
-                                    {count} × {building.name}
-                                </span>
-                                <Num value={fmt(power)} unit="MW" />
-                            </div>
-                        ) : null;
-                    })}
+        <Panel>
+            <PanelHeader
+                title="Power"
+                action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} className={over ? 'text-destructive' : undefined} />}
+            />
+            <div className="grid gap-3 p-3.5">
+                {over && (
+                    <p
+                        role="alert"
+                        className="border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-sm"
+                    >
+                        <TriangleAlert className="size-4 shrink-0" />
+                        Using {fmt(used - capacity)} MW more than the power plants make.
+                    </p>
+                )}
+                <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
+                    {slices.map((slice) => (
+                        <Hint key={slice.key} label={slice.key === 'other' ? otherList : `${slice.name}: ${fmt(slice.power)} MW`}>
+                            <div className="rounded-[4px]" style={{ width: `${(slice.power / scale) * 100}%`, background: slice.color }} />
+                        </Hint>
+                    ))}
+                    <Hint label={`Free: ${fmt(free)} MW`}>
+                        <div className="bg-muted flex-1 rounded-[4px]" />
+                    </Hint>
                 </div>
-            </Panel>
-        </TooltipProvider>
+                <ul className="grid gap-1.5 text-sm">
+                    {slices.map((slice) => (
+                        <Hint key={slice.key} label={slice.key === 'other' ? otherList : undefined} side="left">
+                            <li className="flex items-center gap-2">
+                                <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: slice.color }} />
+                                <span className={cn('min-w-0 flex-1 truncate', slice.key === 'other' && 'cursor-help underline decoration-dotted')}>
+                                    {slice.name}
+                                </span>
+                                <Num value={fmt(slice.power)} unit="MW" />
+                            </li>
+                        </Hint>
+                    ))}
+                    <li className="text-muted-foreground flex items-center gap-2">
+                        <span className="bg-muted size-2.5 shrink-0 rounded-[2px] border" />
+                        <span className="flex-1">Free</span>
+                        <Num value={fmt(free)} unit="MW" />
+                    </li>
+                </ul>
+                {[...Map.groupBy(plants, (plant) => plant.building_id)].map(([buildingId, group]) => {
+                    const building = game.building.get(buildingId);
+                    const count = group.reduce((sum, plant) => sum + plant.count, 0);
+                    const power =
+                        group.reduce((sum, plant) => sum + plant.count * (Number(plant.clock_speed) / 100), 0) * (building?.power_generation ?? 0);
+
+                    return building ? (
+                        <div key={buildingId} className="flex items-center gap-2.5 border-t pt-3 text-sm">
+                            <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
+                            <span className="flex-1">
+                                {count} × {building.name}
+                            </span>
+                            <Num value={fmt(power)} unit="MW" />
+                        </div>
+                    ) : null;
+                })}
+            </div>
+        </Panel>
     );
 }
 
