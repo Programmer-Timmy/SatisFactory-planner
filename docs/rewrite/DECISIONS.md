@@ -31,6 +31,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Custom components exist for the game domain (`components/game`) and the page look (`components/panel.tsx`).
 - Exception: the name of a factory or line is a bare `<input>` styled as a heading. It grows with its text (`field-sizing-content`) and saves on blur or Enter (factory) or with the line (line).
 - Use `ui/select` for short fixed lists. Lists of game data (items, recipes, buildings) use a searchable Popover with Command and show icons. No native `<select>`.
+- Charts use the 8 fixed series colors (`--series-1` to `--series-8`, validated for both themes with the dataviz validator). Colors never repeat: with more than 8 lines the 7 largest keep a color and the rest fold into Other.
+- The factory Left over panel shows one row per item with the total and the lines it comes from.
 - Warn in a visible way when a number is wrong for the user, like power use above power production.
 
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.

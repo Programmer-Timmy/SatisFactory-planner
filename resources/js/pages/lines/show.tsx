@@ -28,6 +28,7 @@ import {
     ArrowUpFromLine,
     Check,
     ChevronDown,
+    ChevronsUpDown,
     LayoutGrid,
     Link2,
     List,
@@ -298,6 +299,7 @@ export default function Show({ factory, line, otherLines }: Props) {
             /* the choice just is not remembered */
         }
     };
+    const [allOpen, setAllOpen] = useState({ open: line.steps.length <= 5, version: 0 });
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [state, setState] = useState<SaveState>('saved');
 
@@ -787,6 +789,16 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         </span>
                                     </h2>
                                     <div className="flex items-center gap-1">
+                                        {!compact && (
+                                            <Button
+                                                variant="ghost"
+                                                size="sm"
+                                                onClick={() => setAllOpen((all) => ({ open: !all.open, version: all.version + 1 }))}
+                                            >
+                                                <ChevronsUpDown />
+                                                {allOpen.open ? 'Collapse all' : 'Expand all'}
+                                            </Button>
+                                        )}
                                         <Button
                                             variant={compact ? 'ghost' : 'secondary'}
                                             size="icon-sm"
@@ -811,12 +823,12 @@ export default function Show({ factory, line, otherLines }: Props) {
                                 {!compact &&
                                     steps.map((step, index) => (
                                         <StepCard
-                                            key={step.uid}
+                                            key={`${step.uid}:${allOpen.version}`}
                                             game={game}
                                             step={step}
                                             result={result.steps[index]}
                                             tracking={tracking}
-                                            defaultOpen={steps.length <= 5}
+                                            defaultOpen={allOpen.open}
                                             isGoal={
                                                 result.steps[index].left > 0 &&
                                                 goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)

@@ -34,7 +34,7 @@ interface LineSummary {
     outputs: { itemId: number; rate: number }[];
 }
 
-const series = (index: number) => `var(--series-${(index % 4) + 1})`;
+const SERIES = 8;
 
 function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
     const item = game.item.get(itemId);
@@ -56,6 +56,35 @@ function PowerPanel({
     capacity: number;
 }) {
     const running = summaries.filter((summary) => summary.line.is_active && summary.power > 0);
+    const largest = new Set(
+        [...running]
+            .sort((a, b) => b.power - a.power)
+            .slice(0, running.length > SERIES ? SERIES - 1 : SERIES)
+            .map((summary) => summary.line.id),
+    );
+    const rest = running.filter((summary) => !largest.has(summary.line.id));
+    const slices = [
+        ...running
+            .filter((summary) => largest.has(summary.line.id))
+            .map((summary, i) => ({
+                key: String(summary.line.id),
+                name: summary.line.name,
+                power: summary.power,
+                color: `var(--series-${i + 1})`,
+                title: summary.line.name,
+            })),
+        ...(rest.length
+            ? [
+                  {
+                      key: 'other',
+                      name: `Other (${rest.length})`,
+                      power: rest.reduce((sum, summary) => sum + summary.power, 0),
+                      color: 'var(--muted-foreground)',
+                      title: rest.map((summary) => summary.line.name).join(', '),
+                  },
+              ]
+            : []),
+    ];
     const free = Math.max(capacity - used, 0);
     const scale = Math.max(capacity, used) || 1;
     const over = used > capacity + 1e-6;
@@ -77,22 +106,22 @@ function PowerPanel({
                     </p>
                 )}
                 <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
-                    {running.map((summary, i) => (
+                    {slices.map((slice) => (
                         <div
-                            key={summary.line.id}
-                            title={`${summary.line.name}: ${fmt(summary.power)} MW`}
+                            key={slice.key}
+                            title={`${slice.title}: ${fmt(slice.power)} MW`}
                             className="rounded-[4px]"
-                            style={{ width: `${(summary.power / scale) * 100}%`, background: series(i) }}
+                            style={{ width: `${(slice.power / scale) * 100}%`, background: slice.color }}
                         />
                     ))}
                     <div title={`Free: ${fmt(free)} MW`} className="bg-muted flex-1 rounded-[4px]" />
                 </div>
                 <ul className="grid gap-1.5 text-sm">
-                    {running.map((summary, i) => (
-                        <li key={summary.line.id} className="flex items-center gap-2">
-                            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: series(i) }} />
-                            <span className="min-w-0 flex-1 truncate">{summary.line.name}</span>
-                            <Num value={fmt(summary.power)} unit="MW" />
+                    {slices.map((slice) => (
+                        <li key={slice.key} className="flex items-center gap-2" title={slice.title}>
+                            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: slice.color }} />
+                            <span className="min-w-0 flex-1 truncate">{slice.name}</span>
+                            <Num value={fmt(slice.power)} unit="MW" />
                         </li>
                     ))}
                     <li className="text-muted-foreground flex items-center gap-2">
@@ -549,17 +578,22 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                 <PanelHeader title="Left over" description="Output that no other line uses yet. Other lines can import it." />
                                 <ul>
                                     {leftovers.length === 0 && <li className="text-muted-foreground px-3.5 py-2">Nothing left over.</li>}
-                                    {leftovers.map((row) => (
+                                    {[...Map.groupBy(leftovers, (row) => row.itemId)].map(([itemId, rows]) => (
                                         <li
-                                            key={`${row.line.id}:${row.itemId}`}
+                                            key={itemId}
                                             className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0"
                                         >
-                                            <ItemIcon game={game} itemId={row.itemId} className="size-7" />
+                                            <ItemIcon game={game} itemId={itemId} className="size-7" />
                                             <span>
-                                                {game.item.get(row.itemId)?.name}
-                                                <small className="text-muted-foreground block text-[0.82rem]">from {row.line.name}</small>
+                                                {game.item.get(itemId)?.name}
+                                                <small className="text-muted-foreground block text-[0.82rem]">
+                                                    from{' '}
+                                                    {rows
+                                                        .map((row) => (rows.length > 1 ? `${row.line.name} ${fmt(row.rate)}` : row.line.name))
+                                                        .join(', ')}
+                                                </small>
                                             </span>
-                                            <Num value={fmt(row.rate)} unit="/min" />
+                                            <Num value={fmt(rows.reduce((sum, row) => sum + row.rate, 0))} unit="/min" />
                                         </li>
                                     ))}
                                 </ul>
