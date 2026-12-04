@@ -16,7 +16,7 @@ export type NodeData = { title: string; sub: string; icon: string; rate: number;
 const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW;
 
 export type Point = { x: number; y: number };
-export type EdgeData = { itemId: number; points: Point[]; label: Point; text: string; rate: number; loop?: boolean };
+export type EdgeData = { itemId: number; icon: string; points: Point[]; label: Point; text: string; rate: number; loop?: boolean };
 
 export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult) {
     const nodes = new Map<string, Node<NodeData>>();
@@ -86,7 +86,14 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
             source,
             target,
             sourceHandle: outputs ? `out-${flow.itemId}` : undefined,
-            data: { itemId: flow.itemId, rate, text: `${item.name} ${fmt(rate)}/min`, points: [], label: { x: 0, y: 0 } },
+            data: {
+                itemId: flow.itemId,
+                icon: iconUrl(item.class_name),
+                rate,
+                text: `${item.name} ${fmt(rate)}/min`,
+                points: [],
+                label: { x: 0, y: 0 },
+            },
         });
     });
 

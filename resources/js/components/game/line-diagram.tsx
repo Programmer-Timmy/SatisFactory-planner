@@ -85,9 +85,10 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
             ))}
             <EdgeLabelRenderer>
                 <div
-                    className="bg-card text-foreground pointer-events-none absolute rounded-sm border px-1.5 py-0.5 text-[11px] whitespace-nowrap"
+                    className="bg-card text-foreground pointer-events-none absolute flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] whitespace-nowrap"
                     style={{ transform: `translate(-50%, -50%) translate(${data.label.x}px, ${data.label.y}px)` }}
                 >
+                    <img src={data.icon} alt="" className="size-4" />
                     {data.text}
                 </div>
             </EdgeLabelRenderer>
