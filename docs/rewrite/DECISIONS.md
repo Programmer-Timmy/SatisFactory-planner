@@ -17,6 +17,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Fill in the full chain uses non-alternate, non-converter recipes. A converter recipe is only used for a goal item, never for inputs.
 - Undo and redo of the line editor use snapshots (`useHistory`). Edits within 0.8 s merge into one step. Ctrl+Z is ignored while typing in a field, so the field keeps its own text undo.
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
+- Step cards start collapsed when a line has more than 5 steps. A collapsed card shows its header and the machine count.
 - Show the "+" on an input only when a recipe makes that item.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 
