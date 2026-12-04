@@ -7,6 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
@@ -110,64 +111,89 @@ function PowerPanel({
     const over = used > capacity + 1e-6;
 
     return (
-        <Panel>
-            <PanelHeader
-                title="Power"
-                action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} className={over ? 'text-destructive' : undefined} />}
-            />
-            <div className="grid gap-3 p-3.5">
-                {over && (
-                    <p
-                        role="alert"
-                        className="border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-sm"
-                    >
-                        <TriangleAlert className="size-4 shrink-0" />
-                        Using {fmt(used - capacity)} MW more than the power plants make.
-                    </p>
-                )}
-                <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
-                    {slices.map((slice) => (
-                        <div
-                            key={slice.key}
-                            title={`${slice.title}: ${fmt(slice.power)} MW`}
-                            className="rounded-[4px]"
-                            style={{ width: `${(slice.power / scale) * 100}%`, background: slice.color }}
-                        />
-                    ))}
-                    <div title={`Free: ${fmt(free)} MW`} className="bg-muted flex-1 rounded-[4px]" />
-                </div>
-                <ul className="grid gap-1.5 text-sm">
-                    {slices.map((slice) => (
-                        <li key={slice.key} className="flex items-center gap-2" title={slice.title}>
-                            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: slice.color }} />
-                            <span className="min-w-0 flex-1 truncate">{slice.name}</span>
-                            <Num value={fmt(slice.power)} unit="MW" />
-                        </li>
-                    ))}
-                    <li className="text-muted-foreground flex items-center gap-2">
-                        <span className="bg-muted size-2.5 shrink-0 rounded-[2px] border" />
-                        <span className="flex-1">Free</span>
-                        <Num value={fmt(free)} unit="MW" />
-                    </li>
-                </ul>
-                {[...Map.groupBy(plants, (plant) => plant.building_id)].map(([buildingId, group]) => {
-                    const building = game.building.get(buildingId);
-                    const count = group.reduce((sum, plant) => sum + plant.count, 0);
-                    const power =
-                        group.reduce((sum, plant) => sum + plant.count * (Number(plant.clock_speed) / 100), 0) * (building?.power_generation ?? 0);
+        <TooltipProvider delayDuration={100}>
+            <Panel>
+                <PanelHeader
+                    title="Power"
+                    action={<Num value={fmt(used)} unit={` / ${fmt(capacity)} MW`} className={over ? 'text-destructive' : undefined} />}
+                />
+                <div className="grid gap-3 p-3.5">
+                    {over && (
+                        <p
+                            role="alert"
+                            className="border-destructive/40 bg-destructive/10 text-destructive flex items-center gap-2 rounded-sm border px-2.5 py-1.5 text-sm"
+                        >
+                            <TriangleAlert className="size-4 shrink-0" />
+                            Using {fmt(used - capacity)} MW more than the power plants make.
+                        </p>
+                    )}
+                    <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
+                        {slices.map((slice) => (
+                            <div
+                                key={slice.key}
+                                title={`${slice.title}: ${fmt(slice.power)} MW`}
+                                className="rounded-[4px]"
+                                style={{ width: `${(slice.power / scale) * 100}%`, background: slice.color }}
+                            />
+                        ))}
+                        <div title={`Free: ${fmt(free)} MW`} className="bg-muted flex-1 rounded-[4px]" />
+                    </div>
+                    <ul className="grid gap-1.5 text-sm">
+                        {slices.map((slice) => {
+                            const row = (
+                                <li key={slice.key} className="flex items-center gap-2">
+                                    <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: slice.color }} />
+                                    <span
+                                        className={cn('min-w-0 flex-1 truncate', slice.key === 'other' && 'cursor-help underline decoration-dotted')}
+                                    >
+                                        {slice.name}
+                                    </span>
+                                    <Num value={fmt(slice.power)} unit="MW" />
+                                </li>
+                            );
 
-                    return building ? (
-                        <div key={buildingId} className="flex items-center gap-2.5 border-t pt-3 text-sm">
-                            <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
-                            <span className="flex-1">
-                                {count} × {building.name}
-                            </span>
-                            <Num value={fmt(power)} unit="MW" />
-                        </div>
-                    ) : null;
-                })}
-            </div>
-        </Panel>
+                            return slice.key === 'other' ? (
+                                <Tooltip key={slice.key}>
+                                    <TooltipTrigger asChild>{row}</TooltipTrigger>
+                                    <TooltipContent side="left" className="grid min-w-52 gap-1">
+                                        {rest.map((summary) => (
+                                            <span key={summary.line.id} className="flex justify-between gap-4">
+                                                <span>{summary.line.name}</span>
+                                                <span className="font-mono">{fmt(summary.power)} MW</span>
+                                            </span>
+                                        ))}
+                                    </TooltipContent>
+                                </Tooltip>
+                            ) : (
+                                row
+                            );
+                        })}
+                        <li className="text-muted-foreground flex items-center gap-2">
+                            <span className="bg-muted size-2.5 shrink-0 rounded-[2px] border" />
+                            <span className="flex-1">Free</span>
+                            <Num value={fmt(free)} unit="MW" />
+                        </li>
+                    </ul>
+                    {[...Map.groupBy(plants, (plant) => plant.building_id)].map(([buildingId, group]) => {
+                        const building = game.building.get(buildingId);
+                        const count = group.reduce((sum, plant) => sum + plant.count, 0);
+                        const power =
+                            group.reduce((sum, plant) => sum + plant.count * (Number(plant.clock_speed) / 100), 0) *
+                            (building?.power_generation ?? 0);
+
+                        return building ? (
+                            <div key={buildingId} className="flex items-center gap-2.5 border-t pt-3 text-sm">
+                                <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
+                                <span className="flex-1">
+                                    {count} × {building.name}
+                                </span>
+                                <Num value={fmt(power)} unit="MW" />
+                            </div>
+                        ) : null;
+                    })}
+                </div>
+            </Panel>
+        </TooltipProvider>
     );
 }
 
