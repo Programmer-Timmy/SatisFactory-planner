@@ -698,7 +698,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                             </RecipeSelect>
                                                         )}
                                                     </span>
-                                                    {(rows.length > 0 || shortfall > 0) && (
+                                                    {rows.length > 0 && (
                                                         <span className="flex flex-wrap gap-1.5 text-xs">
                                                             {rows.map((row) => (
                                                                 <Badge key={row.exporting_line_id} variant="secondary">
