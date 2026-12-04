@@ -10,7 +10,7 @@ export const HEADER = 60;
 export const ROW = 26;
 
 export type Output = { itemId: number; name: string; icon: string; rate: number };
-export type NodeData = { title: string; sub: string; icon: string; rate: number; tone: string; outputs: Output[] };
+export type NodeData = { title: string; sub: string; icon: string; rate: number; tone: string; outputs: Output[]; inputs: number[] };
 
 const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW;
 
@@ -45,6 +45,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
                 rate,
                 tone: 'border-primary/70',
                 outputs: [],
+                inputs: [],
             },
         });
     });
@@ -61,6 +62,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
                 rate: flow.rate,
                 tone: 'border-warn',
                 outputs: [],
+                inputs: [],
             });
         if (flow.to === null)
             addNode(key(null, flow.itemId, 'out'), {
@@ -70,6 +72,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
                 rate: flow.rate,
                 tone: 'border-good',
                 outputs: [],
+                inputs: [],
             });
         const source = flow.from === null ? key(null, flow.itemId, 'in') : key(flow.from, flow.itemId, 'out');
         const target = flow.to === null ? key(null, flow.itemId, 'out') : key(flow.to, flow.itemId, 'in');
@@ -131,7 +134,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
     const start = (edge: Edge) => {
         const node = nodes.get(edge.source)!;
         const index = node.data.outputs.findIndex((output) => output.itemId === dataOf(edge).itemId);
-        const y = index < 0 ? graph.node(edge.source).y : node.position.y + HEADER + index * ROW + ROW / 2;
+        const y = node.position.y + (index < 0 ? heightOf(node.data) / 2 : HEADER + index * ROW + ROW / 2);
 
         return { x: node.position.x + WIDTH, y };
     };
@@ -141,7 +144,14 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         const order = (edge: Edge) => (loops.includes(edge) ? Infinity : starts.get(edge.id)!.y);
         const incoming = valid.filter((edge) => edge.target === node.id).sort((a, b) => order(a) - order(b));
         const height = heightOf(node.data);
-        incoming.forEach((edge, i) => ends.set(edge.id, { x: node.position.x, y: node.position.y + (height * (i + 1)) / (incoming.length + 1) }));
+        const wanted = incoming.map((edge) => (loops.includes(edge) ? height : starts.get(edge.id)!.y - node.position.y));
+        const inputs = wanted.reduce<number[]>((ys, y, i) => [...ys, Math.max(Math.min(Math.max(y, 8), height - 8), i ? ys[i - 1] + 12 : 0)], []);
+        for (let i = inputs.length - 1; i >= 0; i--) inputs[i] = Math.min(inputs[i], i === inputs.length - 1 ? height - 8 : inputs[i + 1] - 12);
+        node.data.inputs = inputs;
+        incoming.forEach((edge, i) => {
+            edge.targetHandle = `in-${i}`;
+            ends.set(edge.id, { x: node.position.x, y: node.position.y + inputs[i] });
+        });
     });
     const crosses = (begin: Point, end: Point, edge: Edge) =>
         [...nodes.values()].some((node) => {

@@ -25,7 +25,9 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
     return (
         <div className={cn('bg-card rounded-sm border-2', data.tone)} style={{ width: WIDTH }}>
-            <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
+            {data.inputs.map((top, i) => (
+                <Handle key={i} id={`in-${i}`} type="target" position={Position.Left} style={{ top }} className="!bg-muted-foreground" />
+            ))}
             <div className="flex items-center gap-2 px-2" style={{ height: HEADER - 2 }}>
                 <img loading="lazy" src={data.icon} alt="" className="size-9 shrink-0" />
                 <span className="min-w-0 flex-1 leading-tight">
