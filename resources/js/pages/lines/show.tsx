@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
+import { useHistory } from '@/hooks/use-history';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import { fillChain, newStep, producersOf, stepForItem, toCalcLine } from '@/lib/lines';
@@ -34,7 +35,9 @@ import {
     MoreHorizontal,
     Network,
     Plus,
+    Redo2,
     Trash2,
+    Undo2,
     Wand2,
     X,
     Zap,
@@ -294,6 +297,19 @@ export default function Show({ factory, line, otherLines }: Props) {
         setSteps((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.steps[i]?.id })));
     }, [line.goals, line.steps]);
 
+    const history = useHistory(
+        useMemo(() => ({ name, isActive, goals, steps, extraPower, imports }), [name, isActive, goals, steps, extraPower, imports]),
+        contentKey,
+        (snapshot) => {
+            setName(snapshot.name);
+            setIsActive(snapshot.isActive);
+            setGoals(snapshot.goals);
+            setSteps(snapshot.steps);
+            setExtraPower(snapshot.extraPower);
+            setImports(snapshot.imports);
+        },
+    );
+
     const currentKey = useRef(contentKey);
     currentKey.current = contentKey;
 
@@ -412,6 +428,26 @@ export default function Show({ factory, line, otherLines }: Props) {
                         </span>
                     </div>
                     <div className="flex w-full flex-wrap gap-2 sm:w-auto">
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Undo"
+                            title="Undo (Ctrl+Z)"
+                            onClick={history.undo}
+                            disabled={!history.canUndo}
+                        >
+                            <Undo2 />
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="icon"
+                            aria-label="Redo"
+                            title="Redo (Ctrl+Shift+Z)"
+                            onClick={history.redo}
+                            disabled={!history.canRedo}
+                        >
+                            <Redo2 />
+                        </Button>
                         <Button onClick={save} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
                             Save
                         </Button>
