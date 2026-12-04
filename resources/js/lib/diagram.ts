@@ -4,7 +4,6 @@ import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import type { StepRow } from '@/types/models';
 import dagre from '@dagrejs/dagre';
 import type { Edge, Node } from '@xyflow/react';
-import { curveBasis, line } from 'd3-shape';
 
 export const WIDTH = 260;
 export const HEADER = 60;
@@ -136,21 +135,38 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
 
         return { x: node.position.x + WIDTH, y };
     };
+    const starts = new Map(valid.map((edge) => [edge.id, start(edge)]));
+    const ends = new Map<string, Point>();
+    nodes.forEach((node) => {
+        const order = (edge: Edge) => (loops.includes(edge) ? Infinity : starts.get(edge.id)!.y);
+        const incoming = valid.filter((edge) => edge.target === node.id).sort((a, b) => order(a) - order(b));
+        const height = heightOf(node.data);
+        incoming.forEach((edge, i) => ends.set(edge.id, { x: node.position.x, y: node.position.y + (height * (i + 1)) / (incoming.length + 1) }));
+    });
+    const crosses = (begin: Point, end: Point, edge: Edge) =>
+        [...nodes.values()].some((node) => {
+            if (node.id === edge.source || node.id === edge.target) return false;
+            const { x, y } = node.position;
+
+            return Array.from({ length: 19 }, (_, i) => curvePoint(begin, end, (i + 1) / 20)).some(
+                (point) => point.x > x && point.x < x + WIDTH && point.y > y - 8 && point.y < y + heightOf(node.data) + 8,
+            );
+        });
     forward.forEach((edge) => {
-        const { points, x, y } = graph.edge(edge.source, edge.target, edge.id);
-        const to = graph.node(edge.target);
-        edge.data = {
-            ...(edge.data as EdgeData),
-            points: [start(edge), ...points.slice(1, -1), { x: to.x - WIDTH / 2, y: to.y }],
-            label: { x, y },
-        };
+        const begin = starts.get(edge.id)!;
+        const end = ends.get(edge.id)!;
+        const lane = graph.edge(edge.source, edge.target, edge.id).points.slice(1, -1);
+        const route = crosses(begin, end, edge) && lane.length > 0 ? lane.map((point) => ({ x: point.x, y: lane[0].y })) : [];
+        const points = [begin, ...route, end];
+        const middle = Math.floor((points.length - 1) / 2);
+        const label = { x: (points[middle].x + points[middle + 1].x) / 2, y: (points[middle].y + points[middle + 1].y) / 2 };
+        edge.data = { ...dataOf(edge), points, label };
     });
 
     const bottom = Math.max(0, ...[...nodes.values()].map((node) => node.position.y + heightOf(node.data)));
     loops.forEach((edge, index) => {
-        const to = graph.node(edge.target);
-        const begin = start(edge);
-        const end = { x: to.x - WIDTH / 2, y: to.y };
+        const begin = starts.get(edge.id)!;
+        const end = ends.get(edge.id)!;
         const lane = bottom + 40 + index * 24;
         edge.data = {
             ...(edge.data as EdgeData),
@@ -170,23 +186,38 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
     return { nodes: [...nodes.values()], edges: valid, loops: loops.length };
 }
 
+const curvePoint = (begin: Point, end: Point, t: number) => {
+    const bend = (end.x - begin.x) / 2;
+    const at = (a: number, b: number, c: number, d: number) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t ** 2 * c + t ** 3 * d;
+
+    return { x: at(begin.x, begin.x + bend, end.x - bend, end.x), y: at(begin.y, begin.y, end.y, end.y) };
+};
+
 export function edgePath(points: Point[], loop = false) {
     if (!loop) {
-        const steady = points.filter((point, i) => i === 0 || point.x > points[i - 1].x);
+        return points.reduce((d, point, i) => {
+            if (i === 0) return `M${point.x},${point.y}`;
+            const previous = points[i - 1];
+            const bend = (point.x - previous.x) / 2;
 
-        return (
-            line<Point>()
-                .x((point) => point.x)
-                .y((point) => point.y)
-                .curve(curveBasis)(steady) ?? ''
-        );
+            return `${d} C${previous.x + bend},${previous.y} ${point.x - bend},${point.y} ${point.x},${point.y}`;
+        }, '');
     }
+
+    const toward = (from: Point, to: Point) => {
+        const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+        const step = Math.min(12, length / 2);
+
+        return { x: from.x + ((to.x - from.x) / length) * step, y: from.y + ((to.y - from.y) / length) * step };
+    };
 
     return points.reduce((d, point, i) => {
         if (i === 0) return `M${point.x},${point.y}`;
         const next = points[i + 1];
         if (!next) return `${d} L${point.x},${point.y}`;
+        const before = toward(point, points[i - 1]);
+        const after = toward(point, next);
 
-        return `${d} Q${point.x},${point.y} ${(point.x + next.x) / 2},${(point.y + next.y) / 2}`;
+        return `${d} L${before.x},${before.y} Q${point.x},${point.y} ${after.x},${after.y}`;
     }, '');
 }
