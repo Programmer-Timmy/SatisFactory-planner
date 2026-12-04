@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\GameData;
 
+use App\Models\Building;
 use App\Models\Recipe;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -18,6 +19,16 @@ class ImportGameDataTest extends TestCase
 
         $this->assertEquals(30, $plastic->ingredients->first()->pivot->amount_per_min);
         $this->assertEquals([20, 10], $plastic->products->map(fn ($item) => (float) $item->pivot->amount_per_min)->all());
+    }
+
+    public function test_import_stores_power_consumers_that_have_their_own_native_class(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->assertSame(
+            ['Build_PipeHyperStart_C', 'Build_ResourceSink_C'],
+            Building::whereIn('class_name', ['Build_ResourceSink_C', 'Build_PipeHyperStart_C'])->orderBy('class_name')->pluck('class_name')->all(),
+        );
     }
 
     public function test_import_can_run_twice_without_duplicates(): void
