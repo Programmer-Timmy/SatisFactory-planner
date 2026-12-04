@@ -421,7 +421,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                 <DialogTrigger asChild>
                                     <Button variant="outline">Power plants</Button>
                                 </DialogTrigger>
-                                <DialogContent>
+                                <DialogContent className="sm:max-w-2xl">
                                     <DialogHeader>
                                         <DialogTitle>Power plants</DialogTitle>
                                         <DialogDescription>The generators that supply this factory.</DialogDescription>
