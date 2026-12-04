@@ -42,6 +42,26 @@ function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: numbe
     return item ? <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
 }
 
+function Outputs({ game, outputs, limit, className }: { game: GameLookup; outputs: LineSummary['outputs']; limit: number; className: string }) {
+    const hidden = outputs.slice(limit);
+
+    return (
+        <div className="flex flex-wrap items-center gap-2.5">
+            {outputs.slice(0, limit).map((output) => (
+                <span key={output.itemId} className="inline-flex items-center gap-1">
+                    <ItemIcon game={game} itemId={output.itemId} className={className} />
+                    <Num value={fmt(output.rate)} unit="/min" />
+                </span>
+            ))}
+            {hidden.length > 0 && (
+                <span className="text-muted-foreground text-sm" title={hidden.map((output) => game.item.get(output.itemId)?.name).join(', ')}>
+                    +{hidden.length} more
+                </span>
+            )}
+        </div>
+    );
+}
+
 function PowerPanel({
     game,
     summaries,
@@ -473,18 +493,12 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                         </Badge>
                                                     )}
                                                 </div>
-                                                <div className="flex flex-wrap gap-2.5">
-                                                    {summary.outputs.map((output) => (
-                                                        <span key={output.itemId} className="inline-flex items-center gap-1">
-                                                            <ItemIcon
-                                                                game={game}
-                                                                itemId={output.itemId}
-                                                                className={cn('size-7', !summary.line.is_active && 'opacity-50')}
-                                                            />
-                                                            <Num value={fmt(output.rate)} unit="/min" />
-                                                        </span>
-                                                    ))}
-                                                </div>
+                                                <Outputs
+                                                    game={game}
+                                                    outputs={summary.outputs}
+                                                    limit={4}
+                                                    className={cn('size-7', !summary.line.is_active && 'opacity-50')}
+                                                />
                                                 <div className="flex items-center justify-between text-sm">
                                                     <Label>Power</Label>
                                                     <Num value={fmt(summary.power)} unit="MW" />
@@ -541,14 +555,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                     </Link>
                                                 </TableCell>
                                                 <TableCell className="px-3.5">
-                                                    <div className="flex flex-wrap gap-2.5">
-                                                        {summary.outputs.map((output) => (
-                                                            <span key={output.itemId} className="inline-flex items-center gap-1">
-                                                                <ItemIcon game={game} itemId={output.itemId} className="size-5" />
-                                                                <Num value={fmt(output.rate)} unit="/min" />
-                                                            </span>
-                                                        ))}
-                                                    </div>
+                                                    <Outputs game={game} outputs={summary.outputs} limit={6} className="size-5" />
                                                 </TableCell>
                                                 <TableCell className="px-3.5 text-right">
                                                     <Num value={fmt(summary.power)} unit="MW" />
