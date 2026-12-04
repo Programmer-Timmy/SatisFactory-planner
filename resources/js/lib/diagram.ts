@@ -4,7 +4,7 @@ import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import type { StepRow } from '@/types/models';
 import dagre from '@dagrejs/dagre';
 import type { Edge, Node } from '@xyflow/react';
-import { curveMonotoneX, line } from 'd3-shape';
+import { curveBasis, line } from 'd3-shape';
 
 export const WIDTH = 260;
 export const HEADER = 60;
@@ -171,7 +171,7 @@ export function edgePath(points: Point[], loop = false) {
             line<Point>()
                 .x((point) => point.x)
                 .y((point) => point.y)
-                .curve(curveMonotoneX)(steady) ?? ''
+                .curve(curveBasis)(steady) ?? ''
         );
     }
 
