@@ -156,7 +156,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         const begin = starts.get(edge.id)!;
         const end = ends.get(edge.id)!;
         const lane = graph.edge(edge.source, edge.target, edge.id).points.slice(1, -1);
-        const route = crosses(begin, end, edge) && lane.length > 0 ? lane.map((point) => ({ x: point.x, y: lane[0].y })) : [];
+        const route = crosses(begin, end, edge) && lane.length > 0 ? lane.map((point: Point) => ({ x: point.x, y: lane[0].y })) : [];
         const points = [begin, ...route, end];
         const middle = Math.floor((points.length - 1) / 2);
         const label = { x: (points[middle].x + points[middle + 1].x) / 2, y: (points[middle].y + points[middle + 1].y) / 2 };
