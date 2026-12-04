@@ -1,7 +1,7 @@
 import type { LineResult } from '@/calc';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { GameLookup } from '@/hooks/use-game-data';
-import { buildGraph, edgePath, HEIGHT, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
+import { buildGraph, edgePath, HEADER, ROW, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
 import { fmt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { StepRow } from '@/types/models';
@@ -24,15 +24,27 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
     return (
-        <div className={cn('bg-card flex items-center gap-2 rounded-sm border-2 px-2', data.tone)} style={{ width: WIDTH, height: HEIGHT }}>
-            <Handle type="target" position={Position.Left} className="!bg-muted-foreground" />
-            <img loading="lazy" src={data.icon} alt="" className="size-9 shrink-0" />
-            <span className="min-w-0 flex-1 leading-tight">
-                <b className="block truncate text-sm">{data.title}</b>
-                <small className="text-muted-foreground block truncate">{data.sub}</small>
-            </span>
-            <span className="font-mono text-sm whitespace-nowrap">{fmt(data.rate)}/min</span>
-            <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />
+        <div className={cn('bg-card rounded-sm border-2', data.tone)} style={{ width: WIDTH }}>
+            {data.inputs.map((top, i) => (
+                <Handle key={i} id={`in-${i}`} type="target" position={Position.Left} style={{ top }} className="!bg-muted-foreground" />
+            ))}
+            <div className="flex items-center gap-2 px-2" style={{ height: HEADER - 2 }}>
+                <img loading="lazy" src={data.icon} alt="" className="size-9 shrink-0" />
+                <span className="min-w-0 flex-1 leading-tight">
+                    <b className="line-clamp-2 text-sm">{data.title}</b>
+                    <small className="text-muted-foreground block truncate">{data.sub}</small>
+                </span>
+                {data.outputs.length === 0 && <span className="font-mono text-sm whitespace-nowrap">{fmt(data.rate)}/min</span>}
+            </div>
+            {data.outputs.map((output) => (
+                <div key={output.itemId} className="relative flex items-center gap-2 border-t px-2 text-xs" style={{ height: ROW }}>
+                    <img loading="lazy" src={output.icon} alt="" className="size-5 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate">{output.name}</span>
+                    <span className="font-mono">{fmt(output.rate)}/min</span>
+                    <Handle id={`out-${output.itemId}`} type="source" position={Position.Right} className="!bg-muted-foreground" />
+                </div>
+            ))}
+            {data.outputs.length === 0 && <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />}
         </div>
     );
 }
@@ -75,9 +87,10 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
             ))}
             <EdgeLabelRenderer>
                 <div
-                    className="bg-card text-foreground pointer-events-none absolute rounded-sm border px-1.5 py-0.5 text-[11px] whitespace-nowrap"
+                    className="bg-card text-foreground pointer-events-none absolute flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] whitespace-nowrap"
                     style={{ transform: `translate(-50%, -50%) translate(${data.label.x}px, ${data.label.y}px)` }}
                 >
+                    <img src={data.icon} alt="" className="size-4" />
                     {data.text}
                 </div>
             </EdgeLabelRenderer>

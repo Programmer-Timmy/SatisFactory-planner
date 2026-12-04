@@ -127,6 +127,24 @@ class FactoryTest extends TestCase
         $this->assertEquals(60, $first->fresh()->rate);
     }
 
+    public function test_saving_a_removed_step_again_after_undo_creates_it_anew(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Plastic']);
+        $step = ['recipe_id' => Recipe::where('class_name', 'Recipe_Plastic_C')->firstOrFail()->id, 'rate' => 40, 'clock_speed' => 100];
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [$step]]);
+        $removed = $line->steps()->first()->id;
+        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => []]);
+
+        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [['id' => $removed] + $step]])->assertSessionHasNoErrors();
+
+        $this->assertSame(1, $line->steps()->count());
+    }
+
     public function test_saving_rejects_invalid_clock_speed_and_imports_from_another_factory(): void
     {
         $this->artisan('game-data:import');

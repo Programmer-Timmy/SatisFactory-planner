@@ -1,4 +1,4 @@
-import { fillChain, toCalcLine } from '@/lib/lines';
+import { balanceChain, fillChain, toCalcLine } from '@/lib/lines';
 import { describe, expect, it } from 'vitest';
 import { calculateLine } from '../line';
 import { data, FUEL, INGOT, OIL, ORE, PLASTIC, PLATE, RESIDUE } from './fixtures';
@@ -86,6 +86,37 @@ describe('fillChain', () => {
 
         expect(rows.find((row) => row.recipe_id === 9)?.rate).toBe(50);
         expect(result.exports.map((row) => row.itemId).sort()).toEqual([PLASTIC, FUEL].sort());
+    });
+
+    it('balances the chain around the recipes the user picked', () => {
+        const withAlternate = {
+            ...data,
+            recipes: [
+                ...data.recipes,
+                {
+                    id: 9,
+                    name: 'Alternate: Plate',
+                    is_alternate: true,
+                    building_id: 2,
+                    ingredients: [{ item_id: INGOT, rate: 20 }],
+                    products: [{ item_id: PLATE, rate: 20 }],
+                },
+            ],
+        };
+        const existing = (recipe_id: number, rate: number) => ({
+            recipe_id,
+            rate,
+            clock_speed: 150,
+            use_somersloop: false,
+            is_built: true,
+            is_tested: false,
+        });
+        const rows = balanceChain(withAlternate, [existing(9, 5), existing(1, 999), existing(3, 10)], [{ item_id: PLATE, rate: 40 }], new Set());
+
+        expect(rows.map((row) => [row.recipe_id, row.rate, row.clock_speed, row.is_built])).toEqual([
+            [9, 40, 150, true],
+            [1, 40, 150, true],
+        ]);
     });
 
     it('keeps a goal as leftover when another goal also consumes that item', () => {
