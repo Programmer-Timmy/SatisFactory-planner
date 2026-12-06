@@ -8,16 +8,27 @@ import type { Edge, Node } from '@xyflow/react';
 export const WIDTH = 260;
 export const HEADER = 60;
 export const ROW = 26;
+export const FOOTER = 30;
 
 export type Output = { itemId: number; name: string; icon: string; rate: number };
-export type NodeData = { title: string; sub: string; icon: string; rate: number; tone: string; outputs: Output[]; inputs: number[] };
+export type NodeData = {
+    title: string;
+    sub: string;
+    icon: string;
+    rate: number;
+    tone: string;
+    outputs: Output[];
+    inputs: number[];
+    recipeId?: number;
+    footer?: number;
+};
 
-const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW;
+const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW + (data.footer ?? 0);
 
 export type Point = { x: number; y: number };
 export type EdgeData = { itemId: number; icon: string; points: Point[]; label: Point; text: string; rate: number; loop?: boolean };
 
-export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult) {
+export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult, footer = 0) {
     const nodes = new Map<string, Node<NodeData>>();
     const key = (index: number | null, itemId: number, side: 'in' | 'out') =>
         index === null ? `${side === 'in' ? 'import' : 'export'}-${itemId}` : `recipe-${steps[index].recipe_id}`;
@@ -46,6 +57,8 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
                 tone: 'border-primary/70',
                 outputs: [],
                 inputs: [],
+                recipeId: recipe.id,
+                footer,
             },
         });
     });
@@ -230,4 +243,24 @@ export function edgePath(points: Point[], loop = false) {
 
         return `${d} L${before.x},${before.y} Q${point.x},${point.y} ${after.x},${after.y}`;
     }, '');
+}
+
+export function chainOf(edges: { id: string; source: string; target: string }[], start: string) {
+    const nodes = new Set([start]);
+    const lines = new Set<string>();
+    (['source', 'target'] as const).forEach((from) => {
+        const to = from === 'source' ? 'target' : 'source';
+        const seen = new Set([start]);
+        for (const id of seen) {
+            edges
+                .filter((edge) => edge[from] === id)
+                .forEach((edge) => {
+                    lines.add(edge.id);
+                    seen.add(edge[to]);
+                    nodes.add(edge[to]);
+                });
+        }
+    });
+
+    return { nodes, edges: lines };
 }

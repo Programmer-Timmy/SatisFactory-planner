@@ -12,6 +12,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 ## Production lines
 
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
+- Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.
 - Fill in the full chain uses non-alternate, non-converter recipes. A converter recipe is only used for a goal item, never for inputs.
@@ -19,6 +20,12 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
 - Step cards start collapsed when a line has more than 5 steps. A collapsed card shows its header and the machine count.
 - Show the "+" on an input only when a recipe makes that item.
+- Without edit rights the line page is read only: edit actions are hidden and fields sit in a disabled `fieldset`.
+- A line export is a JSON file that names game objects by class name, so it works in any install. It holds goals, steps and added machines, not the inputs from other lines. Importing replaces those three, keeps the name and can be undone.
+- Shortcuts are single keys that are ignored while typing or while a dialog or menu is open. Never take over browser keys like Ctrl+P, Ctrl+V or Ctrl+H. A button opts in with `data-shortcut` (`useShortcuts`).
+- The diagram highlights and zooms to the chain of a clicked block instead of showing tooltips. Inputs and left over can be hidden, which lays the graph out again. Build progress adds Built and Tested boxes to the step blocks, a merged block sets all its steps. Green border is tested, dashed is not built.
+- Track building works in both views. A grouped table row shows counts, its boxes are on the rows inside.
+- The input recipe picker shows the machines needed per recipe at 100% clock without Somersloop. A collapsed step card shows its by-product.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 
 ## Data

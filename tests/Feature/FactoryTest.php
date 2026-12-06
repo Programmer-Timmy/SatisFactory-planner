@@ -126,6 +126,31 @@ class FactoryTest extends TestCase
 
         $this->assertSame([$first->id], $line->steps()->pluck('id')->all());
         $this->assertEquals(60, $first->fresh()->rate);
+        $this->assertFalse($first->fresh()->is_built);
+    }
+
+    public function test_a_factory_worker_gets_a_read_only_line(): void
+    {
+        $worker = User::factory()->create();
+        $factory = $this->factoryFor($worker, Role::FactoryWorker);
+        $line = $factory->lines()->create(['name' => 'Line']);
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->actingAs($worker)->get($url)->assertInertia(fn ($page) => $page->where('role', 'factory_worker'));
+        $this->actingAs($worker)->put($url, ['name' => 'Changed'])->assertForbidden();
+    }
+
+    public function test_lines_are_ordered_by_last_update(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $first = $factory->lines()->create(['name' => 'First']);
+        $second = $factory->lines()->create(['name' => 'Second', 'position' => 1]);
+
+        $this->travel(1)->minutes();
+        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$second->id}", ['name' => 'Second'])->assertSessionHasNoErrors();
+
+        $this->assertSame([$second->id, $first->id], $factory->lines()->pluck('id')->all());
     }
 
     public function test_power_plants_remember_a_fueled_augmenter(): void

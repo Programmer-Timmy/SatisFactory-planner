@@ -21,6 +21,7 @@ export const data: GameData = {
     recipes: [
         {
             id: 1,
+            class_name: 'Recipe_Test_C',
             name: 'Iron Ingot',
             is_alternate: false,
             building_id: 1,
@@ -29,6 +30,7 @@ export const data: GameData = {
         },
         {
             id: 2,
+            class_name: 'Recipe_Test_C',
             name: 'Iron Plate',
             is_alternate: false,
             building_id: 2,
@@ -37,6 +39,7 @@ export const data: GameData = {
         },
         {
             id: 3,
+            class_name: 'Recipe_Test_C',
             name: 'Plastic',
             is_alternate: false,
             building_id: 3,
@@ -48,6 +51,7 @@ export const data: GameData = {
         },
         {
             id: 4,
+            class_name: 'Recipe_Test_C',
             name: 'Residual Fuel',
             is_alternate: false,
             building_id: 3,

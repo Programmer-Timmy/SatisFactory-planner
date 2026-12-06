@@ -11,7 +11,7 @@ class SaveProductionLine
     public function handle(ProductionLine $line, array $data): void
     {
         DB::transaction(function () use ($line, $data) {
-            $line->update(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true]);
+            $line->fill(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true])->touch();
 
             $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
             $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'use_somersloop', 'is_built', 'is_tested']);

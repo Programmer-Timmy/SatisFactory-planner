@@ -39,6 +39,7 @@ describe('fillChain', () => {
                 ...data.recipes,
                 {
                     id: 9,
+                    class_name: 'Recipe_Test_C',
                     name: 'Ore (Plate)',
                     is_alternate: false,
                     building_id: 6,
@@ -65,6 +66,7 @@ describe('fillChain', () => {
                 ...data.recipes,
                 {
                     id: 9,
+                    class_name: 'Recipe_Test_C',
                     name: 'Heavy Oil Residue',
                     is_alternate: false,
                     building_id: 3,
@@ -95,6 +97,7 @@ describe('fillChain', () => {
                 ...data.recipes,
                 {
                     id: 9,
+                    class_name: 'Recipe_Test_C',
                     name: 'Alternate: Plate',
                     is_alternate: true,
                     building_id: 2,

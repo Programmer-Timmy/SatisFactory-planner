@@ -1,0 +1,86 @@
+import type { GameData } from '@/calc';
+import type { ExtraPowerRow, GoalRow, StepRow } from '@/types/models';
+
+const TYPE = 'satisfactory-planner-line';
+
+export type LineContent = { goals: GoalRow[]; steps: StepRow[]; extraPower: ExtraPowerRow[] };
+
+export function exportLine(data: GameData, name: string, { goals, steps, extraPower }: LineContent): string {
+    const classOf = (rows: { id: number; class_name: string }[], id: number) => rows.find((row) => row.id === id)?.class_name;
+
+    return JSON.stringify(
+        {
+            type: TYPE,
+            version: 1,
+            name,
+            goals: goals.map((goal) => ({ item: classOf(data.items, goal.item_id), rate: Number(goal.rate) })),
+            steps: steps.map((step) => ({
+                recipe: classOf(data.recipes, step.recipe_id),
+                rate: Number(step.rate),
+                clock_speed: Number(step.clock_speed),
+                use_somersloop: step.use_somersloop,
+                is_built: step.is_built,
+                is_tested: step.is_tested,
+            })),
+            extra_power: extraPower.map((row) => ({
+                building: classOf(data.buildings, row.building_id),
+                count: row.count,
+                clock_speed: Number(row.clock_speed),
+            })),
+        },
+        null,
+        2,
+    );
+}
+
+type Raw = Record<string, unknown>;
+
+export function parseLineFile(data: GameData, text: string): LineContent & { name: string; skipped: number } {
+    let file: Raw;
+    try {
+        file = JSON.parse(text);
+    } catch {
+        throw new Error('This file is not valid JSON.');
+    }
+    if (file?.type !== TYPE || file.version !== 1) throw new Error('This is not a production line export.');
+
+    let skipped = 0;
+    const number = (value: unknown, min: number, max: number, fallback: number) =>
+        typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+    const rows = <T>(list: unknown, known: { id: number; class_name: string }[], key: string, build: (id: number, row: Raw) => T): T[] =>
+        (Array.isArray(list) ? list : []).flatMap((row: Raw) => {
+            const found = known.find((entry) => entry.class_name === row?.[key]);
+            if (!found) skipped++;
+
+            return found ? [build(found.id, row)] : [];
+        });
+    const rate = (row: Raw) => number(row.rate, 0, 99999999, 0);
+    const clock = (row: Raw) => number(row.clock_speed, 1, 250, 100);
+
+    const goals = rows(file.goals, data.items, 'item', (item_id, row): GoalRow => ({ item_id, rate: rate(row) }));
+    const steps = rows(
+        file.steps,
+        data.recipes,
+        'recipe',
+        (recipe_id, row): StepRow => ({
+            recipe_id,
+            rate: rate(row),
+            clock_speed: clock(row),
+            use_somersloop: row.use_somersloop === true,
+            is_built: row.is_built === true,
+            is_tested: row.is_tested === true,
+        }),
+    );
+    const extraPower = rows(
+        file.extra_power,
+        data.buildings,
+        'building',
+        (building_id, row): ExtraPowerRow => ({
+            building_id,
+            count: Math.round(number(row.count, 1, 100000, 1)),
+            clock_speed: clock(row),
+        }),
+    );
+
+    return { name: typeof file.name === 'string' ? file.name : '', goals, steps, extraPower, skipped };
+}

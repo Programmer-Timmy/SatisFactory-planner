@@ -18,12 +18,13 @@ class GameData
 
     public function all(): array
     {
-        return Cache::rememberForever('game-data:v'.$this->version(), fn () => [
+        return Cache::rememberForever('game-data:recipes-with-class:v'.$this->version(), fn () => [
             'version' => $this->version(),
             'items' => Item::orderBy('name')->get(['id', 'class_name', 'name', 'form'])->toArray(),
             'buildings' => Building::orderBy('name')->get(['id', 'class_name', 'name', 'power_used', 'power_generation'])->toArray(),
             'recipes' => Recipe::with(['ingredients', 'products'])->orderBy('name')->get()->map(fn (Recipe $recipe) => [
                 'id' => $recipe->id,
+                'class_name' => $recipe->class_name,
                 'name' => $recipe->name,
                 'is_alternate' => $recipe->is_alternate,
                 'building_id' => $recipe->building_id,

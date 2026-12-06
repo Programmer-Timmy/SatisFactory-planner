@@ -2,23 +2,27 @@ import { calculateLine, type GameData, type LineResult } from '@/calc';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
 import { LineDiagram } from '@/components/game/line-diagram';
+import { LineFileDialog } from '@/components/game/line-file-dialog';
 import { LinePowerDialog } from '@/components/game/line-power-dialog';
 import { Field, NumberField } from '@/components/game/number-field';
 import { RecipeSelect } from '@/components/game/recipe-select';
+import { ShortcutsDialog } from '@/components/game/shortcuts-dialog';
 import { StepsTable } from '@/components/game/steps-table';
+import { TrackBoxes } from '@/components/game/track-boxes';
 import { Hint } from '@/components/hint';
 import { Crumbs, Label, Num, Panel, PanelHeader } from '@/components/panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import { useHistory } from '@/hooks/use-history';
+import { useShortcuts } from '@/hooks/use-shortcuts';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
+import { exportLine } from '@/lib/line-file';
 import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
@@ -30,6 +34,7 @@ import {
     Check,
     ChevronDown,
     ChevronsUpDown,
+    Download,
     LayoutGrid,
     Link2,
     List,
@@ -41,6 +46,7 @@ import {
     Scale,
     Trash2,
     Undo2,
+    Upload,
     Wand2,
     X,
     Zap,
@@ -49,6 +55,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
     factory: { id: number; name: string };
+    role: string;
     line: LineData;
     otherLines: LineData[];
 }
@@ -89,6 +96,7 @@ function StepCard({
     result,
     tracking,
     isGoal,
+    canEdit,
     defaultOpen,
     onChange,
     onRemove,
@@ -98,6 +106,7 @@ function StepCard({
     result: LineResult['steps'][number];
     tracking: boolean;
     isGoal: boolean;
+    canEdit: boolean;
     defaultOpen: boolean;
     onChange: (patch: Partial<StepRow>) => void;
     onRemove: () => void;
@@ -127,10 +136,17 @@ function StepCard({
                 >
                     <ChevronDown className={cn('transition-transform', open && 'rotate-180')} />
                 </Button>
-                <div className="min-w-[220px] flex-1">
+                <fieldset disabled={!canEdit} className="min-w-[220px] flex-1">
                     <RecipeSelect game={game} recipeId={step.recipe_id} onSelect={(recipe_id) => onChange({ recipe_id })} />
-                </div>
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                </fieldset>
+                <fieldset disabled={!canEdit} className="ml-auto flex flex-wrap items-center justify-end gap-2">
+                    {!open && result.byproduct && (
+                        <span className="text-muted-foreground flex shrink-0 items-center gap-1 text-sm">
+                            +
+                            <ItemIcon game={game} itemId={result.byproduct.itemId} className="size-5" />
+                            <span className="font-mono">{fmt(result.byproduct.rate)}</span>/min
+                        </span>
+                    )}
                     {!open && (
                         <span className="text-muted-foreground shrink-0 text-sm">
                             {count} × {building?.name}
@@ -141,25 +157,16 @@ function StepCard({
                             Goal
                         </Badge>
                     )}
-                    {tracking && (
-                        <span className="bg-muted flex shrink-0 items-center gap-3 rounded-sm border px-2.5 py-1.5 text-sm">
-                            <label className="flex items-center gap-1.5">
-                                <Checkbox checked={step.is_built} onCheckedChange={(checked) => onChange({ is_built: checked === true })} />
-                                Built
-                            </label>
-                            <label className="flex items-center gap-1.5">
-                                <Checkbox checked={step.is_tested} onCheckedChange={(checked) => onChange({ is_tested: checked === true })} />
-                                Tested
-                            </label>
-                        </span>
-                    )}
+                    {tracking && <TrackBoxes step={step} onChange={onChange} />}
                     <div className="w-28 shrink-0">
                         <NumberField value={Number(step.rate)} onChange={(rate) => onChange({ rate })} suffix="/min" label="Quantity per minute" />
                     </div>
-                    <Button variant="ghost" size="icon" aria-label="Remove step" onClick={onRemove}>
-                        <Trash2 />
-                    </Button>
-                </div>
+                    {canEdit && (
+                        <Button variant="ghost" size="icon" aria-label="Remove step" onClick={onRemove}>
+                            <Trash2 />
+                        </Button>
+                    )}
+                </fieldset>
             </div>
 
             {open && (
@@ -172,10 +179,10 @@ function StepCard({
                                     {productItem?.name}
                                 </span>
                             </Field>
-                            <Field label="Local usage / min">
+                            <Field label="Local usage / min" hint="What other steps in this line consume.">
                                 <span className={cn('font-mono', result.used === 0 && 'text-muted-foreground')}>{fmt(result.used)}</span>
                             </Field>
-                            <Field label="Left over / min">
+                            <Field label="Left over / min" hint="Output minus local usage. Other lines can take this.">
                                 <span className={cn('font-mono font-semibold', result.left > 0 ? 'text-ink' : 'text-muted-foreground')}>
                                     {fmt(result.left)}
                                 </span>
@@ -191,12 +198,12 @@ function StepCard({
                                             </span>
                                         </span>
                                     </Field>
-                                    <Field label="Local usage / min">
+                                    <Field label="Local usage / min" hint="What other steps in this line consume.">
                                         <span className={cn('font-mono', result.byproduct.used === 0 && 'text-muted-foreground')}>
                                             {fmt(result.byproduct.used)}
                                         </span>
                                     </Field>
-                                    <Field label="Left over / min">
+                                    <Field label="Left over / min" hint="Output minus local usage. Other lines can take this.">
                                         <span
                                             className={cn(
                                                 'font-mono font-semibold',
@@ -239,7 +246,7 @@ function StepCard({
                         </div>
                     </div>
 
-                    <div className="bg-muted flex flex-col justify-between gap-2.5 rounded-sm border p-3">
+                    <fieldset disabled={!canEdit} className="bg-muted flex flex-col justify-between gap-2.5 rounded-sm border p-3">
                         <Label>Machines</Label>
                         <div className="flex items-center gap-2.5">
                             {building && <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-11 shrink-0" />}
@@ -268,14 +275,15 @@ function StepCard({
                                 Sloop
                             </label>
                         </div>
-                    </div>
+                    </fieldset>
                 </div>
             )}
         </Panel>
     );
 }
 
-export default function Show({ factory, line, otherLines }: Props) {
+export default function Show({ factory, role, line, otherLines }: Props) {
+    const canEdit = role !== 'factory_worker';
     const { game, error } = useGameData();
     const [name, setName] = useState(line.name);
     const [isActive, setIsActive] = useState(line.is_active);
@@ -289,6 +297,7 @@ export default function Show({ factory, line, otherLines }: Props) {
     const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
     const [tracking, setTracking] = useState(false);
     const [confirmFill, setConfirmFill] = useState(false);
+    const [importOpen, setImportOpen] = useState(false);
     const [compact, setCompact] = useState(() => {
         try {
             return localStorage.getItem('line-view') === 'table';
@@ -347,19 +356,23 @@ export default function Show({ factory, line, otherLines }: Props) {
     const currentKey = useRef(contentKey);
     currentKey.current = contentKey;
 
-    const save = useCallback(() => {
-        if (contentKey === savedKey.current) return;
-        setState('saving');
-        router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: () => {
-                savedKey.current = contentKey;
-                setState(currentKey.current === contentKey ? 'saved' : 'dirty');
-            },
-            onError: () => setState('error'),
-        });
-    }, [contentKey, factory.id, line.id]);
+    const save = useCallback(
+        (after?: () => void) => {
+            if (contentKey === savedKey.current) return after?.();
+            setState('saving');
+            router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
+                preserveScroll: true,
+                preserveState: true,
+                onSuccess: () => {
+                    savedKey.current = contentKey;
+                    setState(currentKey.current === contentKey ? 'saved' : 'dirty');
+                    after?.();
+                },
+                onError: () => setState('error'),
+            });
+        },
+        [contentKey, factory.id, line.id],
+    );
 
     useEffect(() => {
         if (contentKey !== savedKey.current) setState((current) => (current === 'saving' ? current : 'dirty'));
@@ -367,7 +380,7 @@ export default function Show({ factory, line, otherLines }: Props) {
 
     useEffect(() => {
         if (state !== 'dirty') return;
-        const timer = setTimeout(save, 2500);
+        const timer = setTimeout(() => save(), 2500);
 
         return () => clearTimeout(timer);
     }, [state, contentKey, save]);
@@ -391,6 +404,18 @@ export default function Show({ factory, line, otherLines }: Props) {
 
         return () => window.removeEventListener('beforeunload', warn);
     }, [state]);
+
+    useShortcuts({ f: () => save(() => router.visit(`/factories/${factory.id}`)) });
+
+    const download = () => {
+        if (!game) return;
+        const url = URL.createObjectURL(new Blob([exportLine(game.data, name, { goals, steps, extraPower })], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'production-line'}.json`;
+        link.click();
+        URL.revokeObjectURL(url);
+    };
 
     const calcLine = useMemo(() => toCalcLine({ id: line.id, steps, extra_power: extraPower }), [line.id, steps, extraPower]);
     const result = useMemo(() => (game ? calculateLine(calcLine, game.data as GameData) : null), [game, calcLine]);
@@ -444,41 +469,51 @@ export default function Show({ factory, line, otherLines }: Props) {
                             value={name}
                             onChange={(event) => setName(event.target.value)}
                             aria-label="Line name"
+                            readOnly={!canEdit}
                             className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
                         />
-                        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
-                            {state === 'saved' && (
-                                <>
-                                    <Check className="text-good size-3.5" strokeWidth={3} />
-                                    All changes saved
-                                </>
-                            )}
-                            {state === 'dirty' && 'Unsaved changes'}
-                            {state === 'saving' && (
-                                <>
-                                    <Loader2 className="size-3.5 animate-spin" />
-                                    Saving
-                                </>
-                            )}
-                            {state === 'error' && <span className="text-destructive">Could not save, check the values</span>}
-                        </span>
+                        {canEdit && (
+                            <>
+                                <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
+                                    {state === 'saved' && (
+                                        <>
+                                            <Check className="text-good size-3.5" strokeWidth={3} />
+                                            All changes saved
+                                        </>
+                                    )}
+                                    {state === 'dirty' && 'Unsaved changes'}
+                                    {state === 'saving' && (
+                                        <>
+                                            <Loader2 className="size-3.5 animate-spin" />
+                                            Saving
+                                        </>
+                                    )}
+                                    {state === 'error' && <span className="text-destructive">Could not save, check the values</span>}
+                                </span>
+                            </>
+                        )}
                     </div>
                     <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-                        <Hint label="Undo (Ctrl+Z)">
-                            <Button variant="outline" size="icon" aria-label="Undo" onClick={history.undo} disabled={!history.canUndo}>
-                                <Undo2 />
-                            </Button>
-                        </Hint>
-                        <Hint label="Redo (Ctrl+Shift+Z)">
-                            <Button variant="outline" size="icon" aria-label="Redo" onClick={history.redo} disabled={!history.canRedo}>
-                                <Redo2 />
-                            </Button>
-                        </Hint>
-                        <Button onClick={save} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
-                            Save
-                        </Button>
+                        {canEdit && (
+                            <>
+                                <Hint label="Undo (Ctrl+Z)">
+                                    <Button variant="outline" size="icon" aria-label="Undo" onClick={history.undo} disabled={!history.canUndo}>
+                                        <Undo2 />
+                                    </Button>
+                                </Hint>
+                                <Hint label="Redo (Ctrl+Shift+Z)">
+                                    <Button variant="outline" size="icon" aria-label="Redo" onClick={history.redo} disabled={!history.canRedo}>
+                                        <Redo2 />
+                                    </Button>
+                                </Hint>
+                                <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
+                                    Save
+                                </Button>
+                            </>
+                        )}
                         <Button
                             variant={tracking ? 'secondary' : 'outline'}
+                            data-shortcut="t"
                             aria-pressed={tracking}
                             onClick={() => setTracking(!tracking)}
                             className="flex-1 sm:flex-none"
@@ -487,14 +522,22 @@ export default function Show({ factory, line, otherLines }: Props) {
                             <span>
                                 Track<span className="hidden sm:inline"> building</span>
                             </span>
-                            <span className="text-muted-foreground font-mono">
+                            <span className="font-mono opacity-70">
                                 {builtCount}/{steps.length}
                             </span>
                         </Button>
                         {game && result && (
                             <>
-                                <LineDiagram game={game} steps={steps} result={result}>
-                                    <Button variant="outline" className="flex-1 sm:flex-none">
+                                <LineDiagram
+                                    game={game}
+                                    steps={steps}
+                                    result={result}
+                                    canEdit={canEdit}
+                                    onTrack={(recipeId, patch) =>
+                                        setSteps((rows) => rows.map((row) => (row.recipe_id === recipeId ? { ...row, ...patch } : row)))
+                                    }
+                                >
+                                    <Button variant="outline" data-shortcut="d" className="flex-1 sm:flex-none">
                                         <Network />
                                         <span className="hidden sm:inline">Diagram</span>
                                     </Button>
@@ -514,15 +557,17 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         };
                                     })}
                                     rows={extraPower}
+                                    canEdit={canEdit}
                                     onChange={setExtraPower}
                                 >
-                                    <Button variant="outline" aria-label="Power" className="flex-1 sm:flex-none">
+                                    <Button variant="outline" aria-label="Power" data-shortcut="p" className="flex-1 sm:flex-none">
                                         <Zap />
                                         <span className="font-mono">{fmt(result.power)} MW</span>
                                     </Button>
                                 </LinePowerDialog>
                             </>
                         )}
+                        <ShortcutsDialog canEdit={canEdit} />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="icon" aria-label="More actions">
@@ -530,23 +575,38 @@ export default function Show({ factory, line, otherLines }: Props) {
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
-                                <DropdownMenuItem onSelect={() => setIsActive(!isActive)}>
-                                    <Zap /> {isActive ? 'Mark as inactive' : 'Mark as active'}
+                                <DropdownMenuItem onSelect={download} disabled={!game}>
+                                    <Download /> Export line
                                 </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                    className="text-destructive"
-                                    onSelect={() =>
-                                        confirm('Delete this production line?') && router.delete(`/factories/${factory.id}/lines/${line.id}`)
-                                    }
-                                >
-                                    <Trash2 /> Delete production line
-                                </DropdownMenuItem>
+                                {canEdit && (
+                                    <>
+                                        <DropdownMenuItem onSelect={() => setImportOpen(true)} disabled={!game}>
+                                            <Upload /> Import line
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem onSelect={() => setIsActive(!isActive)}>
+                                            <Zap /> {isActive ? 'Mark as inactive' : 'Mark as active'}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuSeparator />
+                                        <DropdownMenuItem
+                                            className="text-destructive"
+                                            onSelect={() =>
+                                                confirm('Delete this production line?') && router.delete(`/factories/${factory.id}/lines/${line.id}`)
+                                            }
+                                        >
+                                            <Trash2 /> Delete production line
+                                        </DropdownMenuItem>
+                                    </>
+                                )}
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
                 </div>
 
+                {!canEdit && (
+                    <Alert className="mb-4">
+                        <AlertDescription>You can only view this production line.</AlertDescription>
+                    </Alert>
+                )}
                 {error && (
                     <Alert variant="destructive" className="mb-4">
                         <AlertDescription>{error}</AlertDescription>
@@ -579,38 +639,45 @@ export default function Show({ factory, line, otherLines }: Props) {
                                     </span>
                                 )}
                                 <div className="ml-auto flex items-center gap-2">
-                                    {steps.length > 0 && (
-                                        <Hint label="Keep the chosen recipes and recalculate the amounts">
-                                            <Button variant="outline" size="sm" onClick={balance} disabled={goals.length === 0}>
-                                                <Scale />
-                                                <span>Balance</span>
+                                    {canEdit && (
+                                        <>
+                                            {steps.length > 0 && (
+                                                <Hint label="Keep the chosen recipes and recalculate the amounts">
+                                                    <Button variant="outline" size="sm" onClick={balance} disabled={goals.length === 0}>
+                                                        <Scale />
+                                                        <span>Balance</span>
+                                                    </Button>
+                                                </Hint>
+                                            )}
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => (steps.length > 0 ? setConfirmFill(true) : fillFullChain())}
+                                                disabled={goals.length === 0}
+                                            >
+                                                <Wand2 />
+                                                <span>
+                                                    Fill<span className="hidden sm:inline"> in the</span> full chain
+                                                </span>
                                             </Button>
-                                        </Hint>
+                                            <ItemSelect
+                                                game={game}
+                                                onSelect={(item_id) => setGoals((rows) => [...rows, ...keyed<GoalRow>([{ item_id, rate: 0 }])])}
+                                            >
+                                                <Button variant="ghost" size="sm" aria-label="Add goal" data-shortcut="g">
+                                                    <Plus />
+                                                    <span className="hidden sm:inline">Add goal</span>
+                                                </Button>
+                                            </ItemSelect>
+                                        </>
                                     )}
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() => (steps.length > 0 ? setConfirmFill(true) : fillFullChain())}
-                                        disabled={goals.length === 0}
-                                    >
-                                        <Wand2 />
-                                        <span>
-                                            Fill<span className="hidden sm:inline"> in the</span> full chain
-                                        </span>
-                                    </Button>
-                                    <ItemSelect
-                                        game={game}
-                                        onSelect={(item_id) => setGoals((rows) => [...rows, ...keyed<GoalRow>([{ item_id, rate: 0 }])])}
-                                    >
-                                        <Button variant="ghost" size="sm" aria-label="Add goal">
-                                            <Plus />
-                                            <span className="hidden sm:inline">Add goal</span>
-                                        </Button>
-                                    </ItemSelect>
                                 </div>
                             </div>
                             {goalsOpen && (
-                                <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5">
+                                <fieldset
+                                    disabled={!canEdit}
+                                    className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5"
+                                >
                                     {goals.length === 0 && <p className="text-muted-foreground">Add what this line should produce.</p>}
                                     {goals.map((goal) => (
                                         <div key={goal.uid} className="bg-muted flex items-center gap-2.5 rounded-sm border py-2 pr-1.5 pl-2.5">
@@ -637,7 +704,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             </Button>
                                         </div>
                                     ))}
-                                </div>
+                                </fieldset>
                             )}
                         </Panel>
 
@@ -662,40 +729,45 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
                                                         <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
-                                                        {sources.length > 0 && (
-                                                            <ImportDialog
-                                                                itemId={need.itemId}
-                                                                itemName={game.item.get(need.itemId)?.name ?? ''}
-                                                                need={need.rate}
-                                                                sources={sources.map((other) => ({
-                                                                    id: other.id,
-                                                                    name: other.name,
-                                                                    free: available.get(`${other.id}:${need.itemId}`) ?? 0,
-                                                                }))}
-                                                                rows={rows}
-                                                                onChange={(next) =>
-                                                                    setImports((all) => [
-                                                                        ...all.filter((row) => row.item_id !== need.itemId),
-                                                                        ...next,
-                                                                    ])
-                                                                }
-                                                            >
-                                                                <Button variant="outline" size="icon-sm" aria-label="Take from other lines">
-                                                                    <Link2 />
-                                                                </Button>
-                                                            </ImportDialog>
-                                                        )}
-                                                        {producers.length > 0 && (
-                                                            <RecipeSelect
-                                                                game={game}
-                                                                recipes={producers}
-                                                                heading={`Makes ${game.item.get(need.itemId)?.name}`}
-                                                                onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
-                                                            >
-                                                                <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
-                                                                    <Plus />
-                                                                </Button>
-                                                            </RecipeSelect>
+                                                        {canEdit && (
+                                                            <>
+                                                                {sources.length > 0 && (
+                                                                    <ImportDialog
+                                                                        itemId={need.itemId}
+                                                                        itemName={game.item.get(need.itemId)?.name ?? ''}
+                                                                        need={need.rate}
+                                                                        sources={sources.map((other) => ({
+                                                                            id: other.id,
+                                                                            name: other.name,
+                                                                            free: available.get(`${other.id}:${need.itemId}`) ?? 0,
+                                                                        }))}
+                                                                        rows={rows}
+                                                                        onChange={(next) =>
+                                                                            setImports((all) => [
+                                                                                ...all.filter((row) => row.item_id !== need.itemId),
+                                                                                ...next,
+                                                                            ])
+                                                                        }
+                                                                    >
+                                                                        <Button variant="outline" size="icon-sm" aria-label="Take from other lines">
+                                                                            <Link2 />
+                                                                        </Button>
+                                                                    </ImportDialog>
+                                                                )}
+                                                                {producers.length > 0 && (
+                                                                    <RecipeSelect
+                                                                        game={game}
+                                                                        recipes={producers}
+                                                                        need={need}
+                                                                        heading={`Makes ${game.item.get(need.itemId)?.name}`}
+                                                                        onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
+                                                                    >
+                                                                        <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
+                                                                            <Plus />
+                                                                        </Button>
+                                                                    </RecipeSelect>
+                                                                )}
+                                                            </>
                                                         )}
                                                     </span>
                                                     {rows.length > 0 && (
@@ -736,7 +808,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                                         <ItemIcon game={game} itemId={item.itemId} className="size-7" />
                                                         <span className="flex-1">{game.item.get(item.itemId)?.name}</span>
                                                         <Num value={fmt(item.rate)} unit="/min" />
-                                                        {!goalItems.has(item.itemId) && (
+                                                        {canEdit && !goalItems.has(item.itemId) && (
                                                             <Hint label="Add to goals">
                                                                 <Button
                                                                     variant="ghost"
@@ -785,6 +857,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             <Button
                                                 variant="ghost"
                                                 size="sm"
+                                                data-shortcut="e"
                                                 onClick={() => setAllOpen((all) => ({ open: !all.open, version: all.version + 1 }))}
                                             >
                                                 <ChevronsUpDown />
@@ -795,6 +868,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             variant={compact ? 'ghost' : 'secondary'}
                                             size="icon-sm"
                                             aria-label="Show as cards"
+                                            data-shortcut={compact ? 'v' : undefined}
                                             aria-pressed={!compact}
                                             onClick={() => chooseView(false)}
                                         >
@@ -804,6 +878,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             variant={compact ? 'secondary' : 'ghost'}
                                             size="icon-sm"
                                             aria-label="Show as table"
+                                            data-shortcut={compact ? undefined : 'v'}
                                             aria-pressed={compact}
                                             onClick={() => chooseView(true)}
                                         >
@@ -811,7 +886,16 @@ export default function Show({ factory, line, otherLines }: Props) {
                                         </Button>
                                     </div>
                                 </div>
-                                {compact && <StepsTable game={game} steps={steps} results={result.steps} />}
+                                {compact && (
+                                    <StepsTable
+                                        game={game}
+                                        steps={steps}
+                                        results={result.steps}
+                                        tracking={tracking}
+                                        canEdit={canEdit}
+                                        onChange={(index, patch) => updateStep(steps[index].uid, patch)}
+                                    />
+                                )}
                                 {!compact &&
                                     steps.map((step, index) => (
                                         <StepCard
@@ -820,6 +904,7 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             step={step}
                                             result={result.steps[index]}
                                             tracking={tracking}
+                                            canEdit={canEdit}
                                             defaultOpen={allOpen.open}
                                             isGoal={
                                                 result.steps[index].left > 0 &&
@@ -829,15 +914,20 @@ export default function Show({ factory, line, otherLines }: Props) {
                                             onRemove={() => setSteps((rows) => rows.filter((row) => row.uid !== step.uid))}
                                         />
                                     ))}
-                                <RecipeSelect game={game} onSelect={addStep}>
-                                    <Button
-                                        variant="outline"
-                                        className="text-muted-foreground hover:border-primary hover:text-ink h-11 w-full border-dashed"
-                                    >
-                                        <Plus />
-                                        Add step
-                                    </Button>
-                                </RecipeSelect>
+                                {canEdit && (
+                                    <>
+                                        <RecipeSelect game={game} onSelect={addStep}>
+                                            <Button
+                                                variant="outline"
+                                                data-shortcut="a"
+                                                className="text-muted-foreground hover:border-primary hover:text-ink h-11 w-full border-dashed"
+                                            >
+                                                <Plus />
+                                                Add step
+                                            </Button>
+                                        </RecipeSelect>
+                                    </>
+                                )}
                                 <Panel className="bg-muted flex-row flex-wrap gap-x-7 gap-y-2 px-3.5 py-3">
                                     {(
                                         [
@@ -856,6 +946,18 @@ export default function Show({ factory, line, otherLines }: Props) {
                             </div>
                         </div>
                     </>
+                )}
+                {game && (
+                    <LineFileDialog
+                        game={game}
+                        open={importOpen}
+                        onOpenChange={setImportOpen}
+                        onImport={(content) => {
+                            setGoals(keyed(content.goals));
+                            setSteps(keyed(content.steps));
+                            setExtraPower(keyed(content.extraPower));
+                        }}
+                    />
                 )}
                 <Dialog open={confirmFill} onOpenChange={setConfirmFill}>
                     <DialogContent>

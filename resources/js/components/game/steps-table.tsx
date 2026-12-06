@@ -1,4 +1,5 @@
 import type { LineResult } from '@/calc';
+import { TrackBoxes } from '@/components/game/track-boxes';
 import { Label, Num, Panel } from '@/components/panel';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
@@ -9,8 +10,10 @@ import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 
 const grid = 'xl:grid-cols-[minmax(230px,2.4fr)_100px_minmax(170px,1.4fr)_96px_minmax(170px,1.4fr)]';
+const trackedGrid = 'xl:grid-cols-[minmax(170px,2.4fr)_90px_minmax(150px,1.4fr)_80px_minmax(110px,1.2fr)_164px]';
 
 type Entry = { step: StepRow; result: LineResult['steps'][number]; index: number };
+type Tracking = { tracking: boolean; canEdit: boolean; onChange: (index: number, patch: Partial<StepRow>) => void };
 
 function Belt({ game, itemId, rate }: { game: GameLookup; itemId: number; rate: number }) {
     const belt = transport(rate, isFluid(game, itemId));
@@ -26,7 +29,7 @@ function Belt({ game, itemId, rate }: { game: GameLookup; itemId: number; rate: 
     );
 }
 
-function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; indent?: boolean }) {
+function Row({ game, entries, indent, ...track }: { game: GameLookup; entries: Entry[]; indent?: boolean } & Tracking) {
     const [open, setOpen] = useState(false);
     const first = entries[0];
     const recipe = game.recipe.get(first.step.recipe_id);
@@ -40,7 +43,7 @@ function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; in
     const byproduct = first.result.byproduct && game.item.get(first.result.byproduct.itemId);
     const classes = cn(
         'grid w-full grid-cols-2 items-center gap-x-4 gap-y-2 border-b px-3.5 py-2 text-left last:border-b-0 xl:gap-3',
-        grid,
+        track.tracking ? trackedGrid : grid,
         indent && 'bg-muted/60',
         grouped && 'hover:bg-muted',
     );
@@ -78,6 +81,24 @@ function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; in
             </span>
             <Num className="xl:text-right" value={fmt(power)} unit="MW" />
             {product && <Belt game={game} itemId={product.item_id} rate={rate} />}
+            {track.tracking && (
+                <span className="col-span-2 flex justify-end xl:col-span-1">
+                    {grouped ? (
+                        <span className="text-muted-foreground text-right text-[0.8rem] leading-tight">
+                            <span className="block">
+                                {entries.filter((entry) => entry.step.is_built).length}/{entries.length} built
+                            </span>
+                            <span className="block">
+                                {entries.filter((entry) => entry.step.is_tested).length}/{entries.length} tested
+                            </span>
+                        </span>
+                    ) : (
+                        <fieldset disabled={!track.canEdit} className="contents">
+                            <TrackBoxes step={first.step} onChange={(patch) => track.onChange(first.index, patch)} />
+                        </fieldset>
+                    )}
+                </span>
+            )}
         </>
     );
 
@@ -90,12 +111,12 @@ function Row({ game, entries, indent }: { game: GameLookup; entries: Entry[]; in
             ) : (
                 <div className={classes}>{cells}</div>
             )}
-            {grouped && open && entries.map((entry) => <Row key={entry.index} game={game} entries={[entry]} indent />)}
+            {grouped && open && entries.map((entry) => <Row key={entry.index} game={game} entries={[entry]} indent {...track} />)}
         </>
     );
 }
 
-export function StepsTable({ game, steps, results }: { game: GameLookup; steps: StepRow[]; results: LineResult['steps'] }) {
+export function StepsTable({ game, steps, results, ...track }: { game: GameLookup; steps: StepRow[]; results: LineResult['steps'] } & Tracking) {
     const groups = new Map<number, Entry[]>();
     steps.forEach((step, index) => {
         const itemId = game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? 0;
@@ -104,15 +125,16 @@ export function StepsTable({ game, steps, results }: { game: GameLookup; steps: 
 
     return (
         <Panel>
-            <div className={cn('hidden gap-3 border-b px-3.5 py-2 xl:grid', grid)} aria-hidden>
+            <div className={cn('hidden gap-3 border-b px-3.5 py-2 xl:grid', track.tracking ? trackedGrid : grid)} aria-hidden>
                 <Label>Product</Label>
                 <Label className="text-right">Output</Label>
                 <Label>Machines</Label>
                 <Label className="text-right">Power</Label>
                 <Label>Belt or pipe</Label>
+                {track.tracking && <Label className="text-right">Progress</Label>}
             </div>
             {[...groups].map(([itemId, entries]) => (
-                <Row key={itemId} game={game} entries={entries} />
+                <Row key={itemId} game={game} entries={entries} {...track} />
             ))}
         </Panel>
     );

@@ -37,12 +37,24 @@ function RecipeVisual({ game, recipe }: { game: GameLookup; recipe: GameRecipe }
     );
 }
 
+function Needed({ game, recipe, need }: { game: GameLookup; recipe: GameRecipe; need: { itemId: number; rate: number } }) {
+    const made = recipe.products.find((line) => line.item_id === need.itemId);
+
+    return made ? (
+        <span className="mt-1 block text-xs">
+            <b className="font-mono font-medium">{fmt(need.rate / made.rate)}</b> × {game.building.get(recipe.building_id)?.name} for {fmt(need.rate)}
+            /min
+        </span>
+    ) : null;
+}
+
 export function RecipeSelect({
     game,
     recipeId,
     onSelect,
     recipes,
     heading,
+    need,
     children,
 }: {
     game: GameLookup;
@@ -50,6 +62,7 @@ export function RecipeSelect({
     onSelect: (id: number) => void;
     recipes?: GameRecipe[];
     heading?: string;
+    need?: { itemId: number; rate: number };
     children?: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
@@ -175,6 +188,7 @@ export function RecipeSelect({
                                                 )}
                                             </span>
                                             <RecipeVisual game={game} recipe={recipe} />
+                                            {need && <Needed game={game} recipe={recipe} need={need} />}
                                         </span>
                                         {recipe.id === recipeId && <Check className="text-ink mt-1" />}
                                     </CommandItem>

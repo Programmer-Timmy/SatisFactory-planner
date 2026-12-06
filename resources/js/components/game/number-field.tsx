@@ -1,3 +1,4 @@
+import { Hint } from '@/components/hint';
 import { Label } from '@/components/panel';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -48,10 +49,18 @@ export function NumberField({
     );
 }
 
-export function Field({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+export function Field({ label, hint, children, className }: { label: string; hint?: string; children: ReactNode; className?: string }) {
     return (
         <div className={cn('grid min-w-0 content-start gap-1', className)}>
-            <Label>{label}</Label>
+            {hint ? (
+                <Hint label={hint}>
+                    <span tabIndex={0} className="w-fit cursor-help underline decoration-dotted underline-offset-4">
+                        <Label>{label}</Label>
+                    </span>
+                </Hint>
+            ) : (
+                <Label>{label}</Label>
+            )}
             {children}
         </div>
     );
