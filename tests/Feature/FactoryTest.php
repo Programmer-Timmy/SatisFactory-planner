@@ -77,6 +77,38 @@ class FactoryTest extends TestCase
         $this->assertNull($factory->members()->find($target->id)->pivot->accepted_at);
     }
 
+    public function test_deleting_an_account_hands_its_factories_over_or_removes_them(): void
+    {
+        $owner = User::factory()->create();
+        $worker = User::factory()->create();
+        $supervisor = User::factory()->create();
+        $shared = $this->factoryFor($owner);
+        $shared->members()->attach($worker, ['role' => Role::FactoryWorker->value, 'accepted_at' => now()]);
+        $shared->members()->attach($supervisor, ['role' => Role::Supervisor->value, 'accepted_at' => now()]);
+        $alone = $this->factoryFor($owner);
+
+        $this->actingAs($owner)->delete('/settings/profile', ['password' => 'password'])->assertRedirect('/');
+
+        $this->assertSame(Role::Owner, $shared->roleOf($supervisor));
+        $this->assertModelMissing($alone);
+        $this->assertModelMissing($owner);
+    }
+
+    public function test_an_engineer_can_change_a_role_but_a_worker_cannot(): void
+    {
+        $engineer = User::factory()->create();
+        $worker = User::factory()->create();
+        $factory = $this->factoryFor($engineer, Role::Engineer);
+        $factory->members()->attach($worker, ['role' => Role::FactoryWorker->value, 'accepted_at' => now()]);
+        $url = "/factories/{$factory->id}/members/{$engineer->id}";
+
+        $this->actingAs($worker)->patch($url, ['role' => 'supervisor'])->assertForbidden();
+        $this->actingAs($engineer)->patch($url, ['role' => 'supervisor'])->assertForbidden();
+        $this->actingAs($engineer)->patch("/factories/{$factory->id}/members/{$worker->id}", ['role' => 'supervisor'])->assertRedirect();
+
+        $this->assertSame(Role::Supervisor, $factory->roleOf($worker));
+    }
+
     public function test_an_owner_cannot_be_invited_as_owner_or_removed(): void
     {
         $owner = User::factory()->create();

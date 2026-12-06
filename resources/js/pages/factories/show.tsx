@@ -13,8 +13,9 @@ import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
 import { toCalcLine, toPowerPlants } from '@/lib/lines';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 import type { LineData, PlantRow } from '@/types/models';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -242,9 +243,25 @@ function BuiltPanel({ game, factoryId, summaries }: { game: GameLookup; factoryI
     );
 }
 
+function RoleSelect({ label, value, onChange }: { label: string; value: string; onChange: (role: string) => void }) {
+    return (
+        <Select value={value} onValueChange={onChange}>
+            <SelectTrigger aria-label={label} className="w-auto min-w-36">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="engineer">Engineer</SelectItem>
+                <SelectItem value="supervisor">Supervisor</SelectItem>
+                <SelectItem value="factory_worker">Factory worker</SelectItem>
+            </SelectContent>
+        </Select>
+    );
+}
+
 function MembersDialog({ factoryId, role, members }: { factoryId: number; role: string; members: Props['members'] }) {
     const form = useForm({ email: '', role: 'supervisor' });
     const canInvite = role === 'owner' || role === 'engineer';
+    const me = usePage<SharedData>().props.auth.user.id;
 
     return (
         <Dialog>
@@ -260,7 +277,17 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                     {members.map((member) => (
                         <li key={member.id} className="flex items-center gap-2">
                             <span className="flex-1">{member.name}</span>
-                            <RolePill>{roleLabel(member.role)}</RolePill>
+                            {canInvite && member.role !== 'owner' && member.id !== me ? (
+                                <RoleSelect
+                                    label={`Role of ${member.name}`}
+                                    value={member.role}
+                                    onChange={(role) =>
+                                        router.patch(`/factories/${factoryId}/members/${member.id}`, { role }, { preserveScroll: true })
+                                    }
+                                />
+                            ) : (
+                                <RolePill>{roleLabel(member.role)}</RolePill>
+                            )}
                             {!member.accepted && <Badge variant="outline">Invited</Badge>}
                             {canInvite && member.role !== 'owner' && (
                                 <Button
@@ -290,16 +317,7 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                             onChange={(event) => form.setData('email', event.target.value)}
                             aria-label="Email"
                         />
-                        <Select value={form.data.role} onValueChange={(role) => form.setData('role', role)}>
-                            <SelectTrigger aria-label="Role" className="w-auto min-w-36">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="engineer">Engineer</SelectItem>
-                                <SelectItem value="supervisor">Supervisor</SelectItem>
-                                <SelectItem value="factory_worker">Factory worker</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <RoleSelect label="Role" value={form.data.role} onChange={(role) => form.setData('role', role)} />
                         <Button type="submit" disabled={form.processing || !form.data.email}>
                             Invite
                         </Button>
