@@ -10,7 +10,7 @@ export const HEADER = 60;
 export const ROW = 26;
 export const FOOTER = 30;
 
-export type Output = { itemId: number; name: string; icon: string; rate: number };
+export type Output = { id: string; name: string; icon: string; rate: number };
 export type NodeData = {
     title: string;
     sub: string;
@@ -26,7 +26,7 @@ export type NodeData = {
 const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW + (data.footer ?? 0);
 
 export type Point = { x: number; y: number };
-export type EdgeData = { itemId: number; icon: string; points: Point[]; label: Point; text: string; rate: number; loop?: boolean };
+export type EdgeData = { itemId: number; output: string; icon: string; points: Point[]; label: Point; text: string; rate: number; loop?: boolean };
 
 export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult, footer = 0, extractors: ExtractorRow[] = []) {
     const nodes = new Map<string, Node<NodeData>>();
@@ -76,19 +76,20 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         return { text: groups.length > 0 ? groups.map((group) => group.text).join(' + ') : 'Miner', building: groups[0]?.building };
     };
 
+    const minedItems = new Set(result.flows.filter((flow) => flow.mined).map((flow) => flow.itemId));
     const edges = new Map<string, Edge>();
     result.flows.forEach((flow) => {
         const item = game.item.get(flow.itemId);
         if (!item) return;
-        const input = flow.mined ? `mined-${flow.itemId}` : key(null, flow.itemId, 'in');
+        const input = key(null, flow.itemId, 'in');
         const mined = flow.mined ? minedBy(flow.itemId) : null;
         if (flow.from === null)
             addNode(input, {
                 title: item.name,
-                sub: mined ? 'Mined' : 'Input',
+                sub: 'Input',
                 icon: iconUrl(item.class_name),
                 rate: flow.rate,
-                tone: flow.mined ? 'border-primary/70' : 'border-warn',
+                tone: minedItems.has(flow.itemId) ? 'border-primary/70' : 'border-warn',
                 outputs: [],
                 inputs: [],
             });
@@ -104,15 +105,18 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
             });
         const source = flow.from === null ? input : key(flow.from, flow.itemId, 'out');
         const target = flow.to === null ? key(null, flow.itemId, 'out') : key(flow.to, flow.itemId, 'in');
-        const id = `${source}>${target}>${flow.itemId}`;
-        const outputs = flow.from === null && !flow.mined ? undefined : nodes.get(source)?.data.outputs;
-        const output = outputs?.find((row) => row.itemId === flow.itemId);
+        const sourceRows = flow.from !== null || minedItems.has(flow.itemId);
+        const outputId = flow.from !== null ? `${flow.itemId}` : `${flow.itemId}-${flow.mined ? 'mined' : 'other'}`;
+        const id = `${source}>${target}>${outputId}`;
+        const outputs = sourceRows ? nodes.get(source)?.data.outputs : undefined;
+        const output = outputs?.find((row) => row.id === outputId);
         if (output) output.rate += flow.rate;
+        else if (flow.from !== null) outputs?.push({ id: outputId, name: item.name, icon: iconUrl(item.class_name), rate: flow.rate });
         else
             outputs?.push({
-                itemId: flow.itemId,
-                name: mined?.text ?? item.name,
-                icon: mined?.building ? buildingIconUrl(mined.building.class_name) : iconUrl(item.class_name),
+                id: outputId,
+                name: mined?.text ?? 'Other lines',
+                icon: mined?.building ? buildingIconUrl(mined.building.class_name) : '',
                 rate: flow.rate,
             });
         const rate = ((edges.get(id)?.data as EdgeData | undefined)?.rate ?? 0) + flow.rate;
@@ -121,9 +125,10 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
             type: 'flow',
             source,
             target,
-            sourceHandle: outputs ? `out-${flow.itemId}` : undefined,
+            sourceHandle: outputs ? `out-${outputId}` : undefined,
             data: {
                 itemId: flow.itemId,
+                output: outputId,
                 icon: iconUrl(item.class_name),
                 rate,
                 text: `${item.name} ${fmt(rate)}/min`,
@@ -158,16 +163,16 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
     nodes.forEach((node) => {
         const { x, y } = graph.node(node.id);
         node.position = { x: x - WIDTH / 2, y: y - heightOf(node.data) / 2 };
-        const targetY = (itemId: number) => {
-            const ys = valid.filter((edge) => edge.source === node.id && dataOf(edge).itemId === itemId).map((edge) => graph.node(edge.target).y);
+        const targetY = (outputId: string) => {
+            const ys = valid.filter((edge) => edge.source === node.id && dataOf(edge).output === outputId).map((edge) => graph.node(edge.target).y);
 
             return ys.reduce((sum, value) => sum + value, 0) / ys.length;
         };
-        node.data.outputs.sort((a, b) => targetY(a.itemId) - targetY(b.itemId));
+        node.data.outputs.sort((a, b) => targetY(a.id) - targetY(b.id));
     });
     const start = (edge: Edge) => {
         const node = nodes.get(edge.source)!;
-        const index = node.data.outputs.findIndex((output) => output.itemId === dataOf(edge).itemId);
+        const index = node.data.outputs.findIndex((output) => output.id === dataOf(edge).output);
         const y = node.position.y + (index < 0 ? heightOf(node.data) / 2 : HEADER + index * ROW + ROW / 2);
 
         return { x: node.position.x + WIDTH, y };

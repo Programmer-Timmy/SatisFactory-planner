@@ -96,11 +96,11 @@ function DiagramNode({ id, data }: NodeProps<Node<NodeData>>) {
                 {data.outputs.length === 0 && <span className="font-mono text-sm whitespace-nowrap">{fmt(data.rate)}/min</span>}
             </div>
             {data.outputs.map((output) => (
-                <div key={output.itemId} className="relative flex items-center gap-2 border-t px-2 text-xs" style={{ height: ROW }}>
-                    <img loading="lazy" src={output.icon} alt="" className="size-5 shrink-0" />
+                <div key={output.id} className="relative flex items-center gap-2 border-t px-2 text-xs" style={{ height: ROW }}>
+                    {output.icon && <img loading="lazy" src={output.icon} alt="" className="size-5 shrink-0" />}
                     <span className="min-w-0 flex-1 truncate">{output.name}</span>
                     <span className="font-mono">{fmt(output.rate)}/min</span>
-                    <Handle id={`out-${output.itemId}`} type="source" position={Position.Right} className="!bg-muted-foreground" />
+                    <Handle id={`out-${output.id}`} type="source" position={Position.Right} className="!bg-muted-foreground" />
                 </div>
             ))}
             {data.outputs.length === 0 && <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />}
