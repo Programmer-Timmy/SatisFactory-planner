@@ -178,9 +178,7 @@ function Graph({
     const [show, setShow] = useState({ inputs: true, leftOver: true, progress: false });
     const [focus, setFocus] = useState<string | null>(null);
     const graph = useMemo(() => {
-        const flows = result.flows.filter(
-            (flow) => (show.inputs || flow.from !== null || typeof flow.supplier === 'string') && (show.leftOver || flow.to !== null),
-        );
+        const flows = result.flows.filter((flow) => (show.inputs || flow.from !== null) && (show.leftOver || flow.to !== null));
 
         return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0, extractors, lines);
     }, [game, steps, result, show, extractors, lines]);
