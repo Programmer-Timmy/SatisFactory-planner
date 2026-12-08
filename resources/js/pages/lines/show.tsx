@@ -305,6 +305,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [tracking, setTracking] = useState(false);
     const [confirmFill, setConfirmFill] = useState(false);
     const [onlyOpen, setOnlyOpen] = useState(false);
+    const [expanded, setExpanded] = useState<number[]>([]);
     const [importOpen, setImportOpen] = useState(false);
     const [compact, setCompact] = useState(() => {
         try {
@@ -788,6 +789,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             const rows = imports.filter((row) => row.item_id === need.itemId);
                                             const mined = extractors.filter((row) => row.item_id === need.itemId);
                                             const { shortfall, over, open } = inputOf(need.itemId, need.rate);
+                                            const shown = open || expanded.includes(need.itemId);
 
                                             return (
                                                 <li key={need.itemId} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
@@ -798,9 +800,27 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                             <Check className="text-good size-4" />
                                                         )}
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
-                                                        <span className="min-w-28 flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
+                                                        <span className={cn('flex-1 font-semibold', shown && 'min-w-28')}>
+                                                            {game.item.get(need.itemId)?.name}
+                                                        </span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
-                                                        {canEdit && (
+                                                        {!open && (
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon-sm"
+                                                                aria-label={shown ? 'Hide details' : 'Show details'}
+                                                                onClick={() =>
+                                                                    setExpanded((all) =>
+                                                                        all.includes(need.itemId)
+                                                                            ? all.filter((id) => id !== need.itemId)
+                                                                            : [...all, need.itemId],
+                                                                    )
+                                                                }
+                                                            >
+                                                                <ChevronDown className={cn('transition-transform', shown && 'rotate-180')} />
+                                                            </Button>
+                                                        )}
+                                                        {canEdit && shown && (
                                                             <span className="flex gap-2.5">
                                                                 {sources.length > 0 && (
                                                                     <ImportDialog
@@ -859,7 +879,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                             </span>
                                                         )}
                                                     </span>
-                                                    {(rows.length > 0 || mined.length > 0) && (
+                                                    {shown && (rows.length > 0 || mined.length > 0) && (
                                                         <span className="flex flex-wrap gap-1.5 text-xs">
                                                             {rows.map((row) => (
                                                                 <Badge key={row.exporting_line_id} variant="secondary">
