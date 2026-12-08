@@ -53,7 +53,8 @@ export function LineFileDialog({
                 )}
                 {file && (
                     <p className="text-sm">
-                        <b>{file.name}</b>: {file.goals.length} goals, {file.steps.length} steps, {file.extraPower.length} added machine rows.
+                        <b>{file.name}</b>: {file.goals.length} goals, {file.steps.length} steps, {file.extraPower.length} added machine rows,{' '}
+                        {file.extractors.length} miner groups.
                         {file.skipped > 0 && (
                             <span className="text-warn block">{file.skipped} entries are not in the game data and are skipped.</span>
                         )}

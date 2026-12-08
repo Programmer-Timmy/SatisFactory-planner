@@ -427,7 +427,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     const download = () => {
         if (!game) return;
-        const url = URL.createObjectURL(new Blob([exportLine(game.data, name, { goals, steps, extraPower })], { type: 'application/json' }));
+        const url = URL.createObjectURL(
+            new Blob([exportLine(game.data, name, { goals, steps, extraPower, extractors })], { type: 'application/json' }),
+        );
         const link = document.createElement('a');
         link.href = url;
         link.download = `${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'production-line'}.json`;
@@ -1043,6 +1045,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                             setGoals(keyed(content.goals));
                             setSteps(keyed(content.steps));
                             setExtraPower(keyed(content.extraPower));
+                            setExtractors(keyed(content.extractors));
                         }}
                     />
                 )}

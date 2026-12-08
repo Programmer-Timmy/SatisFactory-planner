@@ -91,6 +91,7 @@ export interface Flow {
     to: number | null;
     itemId: number;
     rate: number;
+    mined?: boolean;
 }
 
 export interface LineResult {

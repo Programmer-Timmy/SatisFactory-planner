@@ -1,11 +1,11 @@
 import type { GameData } from '@/calc';
-import type { ExtraPowerRow, GoalRow, StepRow } from '@/types/models';
+import type { ExtraPowerRow, ExtractorRow, GoalRow, StepRow } from '@/types/models';
 
 const TYPE = 'satisfactory-planner-line';
 
-export type LineContent = { goals: GoalRow[]; steps: StepRow[]; extraPower: ExtraPowerRow[] };
+export type LineContent = { goals: GoalRow[]; steps: StepRow[]; extraPower: ExtraPowerRow[]; extractors: ExtractorRow[] };
 
-export function exportLine(data: GameData, name: string, { goals, steps, extraPower }: LineContent): string {
+export function exportLine(data: GameData, name: string, { goals, steps, extraPower, extractors }: LineContent): string {
     const classOf = (rows: { id: number; class_name: string }[], id: number) => rows.find((row) => row.id === id)?.class_name;
 
     return JSON.stringify(
@@ -24,6 +24,13 @@ export function exportLine(data: GameData, name: string, { goals, steps, extraPo
             })),
             extra_power: extraPower.map((row) => ({
                 building: classOf(data.buildings, row.building_id),
+                count: row.count,
+                clock_speed: Number(row.clock_speed),
+            })),
+            extractors: extractors.map((row) => ({
+                item: classOf(data.items, row.item_id),
+                building: classOf(data.buildings, row.building_id),
+                purity: row.purity,
                 count: row.count,
                 clock_speed: Number(row.clock_speed),
             })),
@@ -81,6 +88,22 @@ export function parseLineFile(data: GameData, text: string): LineContent & { nam
             clock_speed: clock(row),
         }),
     );
+    const extractors = rows(
+        file.extractors,
+        data.buildings,
+        'building',
+        (building_id, row): ExtractorRow => ({
+            item_id: data.items.find((item) => item.class_name === row.item)?.id ?? 0,
+            building_id,
+            purity: row.purity === 'impure' || row.purity === 'pure' ? row.purity : 'normal',
+            count: Math.round(number(row.count, 1, 100000, 1)),
+            clock_speed: clock(row),
+        }),
+    ).filter((row) => {
+        if (!row.item_id) skipped++;
 
-    return { name: typeof file.name === 'string' ? file.name : '', goals, steps, extraPower, skipped };
+        return row.item_id;
+    });
+
+    return { name: typeof file.name === 'string' ? file.name : '', goals, steps, extraPower, extractors, skipped };
 }

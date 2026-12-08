@@ -79,4 +79,17 @@ describe('calculateLine with extractors', () => {
             { itemId: INGOT, rate: 30 },
         ]);
     });
+
+    it('feeds the line from its own miners before it calls anything an input', () => {
+        const step = { recipeId: 1, rate: 30, clockSpeed: 100, useSomersloop: false };
+        const group = { itemId: ORE, buildingId: 12, purity: 'normal' as const, count: 1, clockSpeed: 100 };
+        const flows = (count: number) =>
+            calculateLine({ id: 1, steps: [step], extraPower: [], extractors: [{ ...group, count }] }, data).flows.map(
+                ({ from, to, itemId, rate, mined }) => ({ from, to, itemId, rate, mined }),
+            );
+
+        expect(flows(1)).toContainEqual({ from: null, to: 0, itemId: ORE, rate: 30, mined: true });
+        expect(flows(1)).toContainEqual({ from: null, to: null, itemId: ORE, rate: 90, mined: true });
+        expect(flows(0).filter((flow) => flow.mined)).toEqual([]);
+    });
 });

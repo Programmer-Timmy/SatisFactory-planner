@@ -169,7 +169,7 @@ function Graph({ game, result, ...tracking }: Tracking & { game: GameLookup; res
     const [show, setShow] = useState({ inputs: true, leftOver: true, progress: false });
     const [focus, setFocus] = useState<string | null>(null);
     const graph = useMemo(() => {
-        const flows = result.flows.filter((flow) => (show.inputs || flow.from !== null) && (show.leftOver || flow.to !== null));
+        const flows = result.flows.filter((flow) => (show.inputs || flow.from !== null || flow.mined) && (show.leftOver || flow.to !== null));
 
         return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0);
     }, [game, steps, result, show]);

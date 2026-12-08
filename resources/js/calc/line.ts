@@ -139,11 +139,23 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         if (surplus > EPSILON) exports.set(itemId, (exports.get(itemId) ?? 0) + surplus);
     });
 
+    const mined = new Map(extracted);
+    const sourced = flows.flatMap((flow): Flow[] => {
+        const take = flow.from === null ? Math.min(mined.get(flow.itemId) ?? 0, flow.rate) : 0;
+        if (take <= EPSILON) return [flow];
+        mined.set(flow.itemId, (mined.get(flow.itemId) ?? 0) - take);
+
+        return [{ ...flow, rate: take, mined: true }, ...(flow.rate - take > EPSILON ? [{ ...flow, rate: flow.rate - take }] : [])];
+    });
+    mined.forEach((rate, itemId) => {
+        if (rate > EPSILON) sourced.push({ from: null, to: null, itemId, rate, mined: true });
+    });
+
     const toList = (map: Map<number, number>): ItemRate[] => [...map].map(([itemId, rate]) => ({ itemId, rate }));
 
     return {
         steps: results,
-        flows,
+        flows: sourced,
         imports: toList(missing),
         exports: toList(exports),
         extracted: toList(extracted),

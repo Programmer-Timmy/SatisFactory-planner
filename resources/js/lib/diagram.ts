@@ -67,13 +67,14 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
     result.flows.forEach((flow) => {
         const item = game.item.get(flow.itemId);
         if (!item) return;
+        const input = flow.mined ? `mined-${flow.itemId}` : key(null, flow.itemId, 'in');
         if (flow.from === null)
-            addNode(key(null, flow.itemId, 'in'), {
+            addNode(input, {
                 title: item.name,
-                sub: 'Input',
+                sub: flow.mined ? 'Mined' : 'Input',
                 icon: iconUrl(item.class_name),
                 rate: flow.rate,
-                tone: 'border-warn',
+                tone: flow.mined ? 'border-primary/70' : 'border-warn',
                 outputs: [],
                 inputs: [],
             });
@@ -87,7 +88,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
                 outputs: [],
                 inputs: [],
             });
-        const source = flow.from === null ? key(null, flow.itemId, 'in') : key(flow.from, flow.itemId, 'out');
+        const source = flow.from === null ? input : key(flow.from, flow.itemId, 'out');
         const target = flow.to === null ? key(null, flow.itemId, 'out') : key(flow.to, flow.itemId, 'in');
         const id = `${source}>${target}>${flow.itemId}`;
         const outputs = flow.from === null ? undefined : nodes.get(source)?.data.outputs;
