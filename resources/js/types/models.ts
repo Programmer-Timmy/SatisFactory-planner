@@ -1,3 +1,5 @@
+import type { Purity } from '@/calc';
+
 export type RoleName = 'owner' | 'engineer' | 'supervisor' | 'factory_worker';
 
 export type GoalRow = {
@@ -24,6 +26,15 @@ export type ExtraPowerRow = {
     fueled?: boolean;
 };
 
+export type ExtractorRow = {
+    id?: number;
+    item_id: number;
+    building_id: number;
+    purity: Purity;
+    count: number;
+    clock_speed: number;
+};
+
 export type ImportRow = {
     exporting_line_id: number;
     item_id: number;
@@ -37,6 +48,7 @@ export type LineData = {
     goals: GoalRow[];
     steps: StepRow[];
     extra_power: ExtraPowerRow[];
+    extractors: ExtractorRow[];
     imports: (ImportRow & { importing_line_id: number })[];
 };
 

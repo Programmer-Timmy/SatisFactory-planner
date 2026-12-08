@@ -1,4 +1,5 @@
-import { calculateLine, type GameData, type LineResult } from '@/calc';
+import { calculateLine, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
+import { ExtractorDialog } from '@/components/game/extractor-dialog';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
 import { LineDiagram } from '@/components/game/line-diagram';
@@ -26,7 +27,7 @@ import { exportLine } from '@/lib/line-file';
 import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
-import type { ExtraPowerRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
+import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { Head, router } from '@inertiajs/react';
 import {
     ArrowDownToLine,
@@ -41,6 +42,7 @@ import {
     Loader2,
     MoreHorizontal,
     Network,
+    Pickaxe,
     Plus,
     Redo2,
     Scale,
@@ -294,6 +296,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [extraPower, setExtraPower] = useState(() =>
         keyed<ExtraPowerRow>(line.extra_power.map((row) => ({ ...row, clock_speed: Number(row.clock_speed) }))),
     );
+    const [extractors, setExtractors] = useState(() =>
+        keyed<ExtractorRow>(line.extractors.map((row) => ({ ...row, clock_speed: Number(row.clock_speed) }))),
+    );
     const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
     const [tracking, setTracking] = useState(false);
     const [confirmFill, setConfirmFill] = useState(false);
@@ -318,8 +323,16 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [state, setState] = useState<SaveState>('saved');
 
     const payload = useMemo(
-        () => ({ name, is_active: isActive, goals: goals.map(stripUid), steps: steps.map(stripUid), extra_power: extraPower.map(stripUid), imports }),
-        [name, isActive, goals, steps, extraPower, imports],
+        () => ({
+            name,
+            is_active: isActive,
+            goals: goals.map(stripUid),
+            steps: steps.map(stripUid),
+            extra_power: extraPower.map(stripUid),
+            extractors: extractors.map(stripUid),
+            imports,
+        }),
+        [name, isActive, goals, steps, extraPower, extractors, imports],
     );
     const contentKey = useMemo(
         () =>
@@ -328,6 +341,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                 goals: payload.goals.map(withoutId),
                 steps: payload.steps.map(withoutId),
                 extra_power: payload.extra_power.map(withoutId),
+                extractors: payload.extractors.map(withoutId),
             }),
         [payload],
     );
@@ -341,7 +355,10 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     }, [line.goals, line.steps]);
 
     const history = useHistory(
-        useMemo(() => ({ name, isActive, goals, steps, extraPower, imports }), [name, isActive, goals, steps, extraPower, imports]),
+        useMemo(
+            () => ({ name, isActive, goals, steps, extraPower, extractors, imports }),
+            [name, isActive, goals, steps, extraPower, extractors, imports],
+        ),
         contentKey,
         (snapshot) => {
             setName(snapshot.name);
@@ -349,6 +366,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
             setGoals(snapshot.goals);
             setSteps(snapshot.steps);
             setExtraPower(snapshot.extraPower);
+            setExtractors(snapshot.extractors);
             setImports(snapshot.imports);
         },
     );
@@ -417,7 +435,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         URL.revokeObjectURL(url);
     };
 
-    const calcLine = useMemo(() => toCalcLine({ id: line.id, steps, extra_power: extraPower }), [line.id, steps, extraPower]);
+    const calcLine = useMemo(() => toCalcLine({ id: line.id, steps, extra_power: extraPower, extractors }), [line.id, steps, extraPower, extractors]);
     const result = useMemo(() => (game ? calculateLine(calcLine, game.data as GameData) : null), [game, calcLine]);
 
     const available = useMemo(() => {
@@ -446,11 +464,12 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         if (recipe) setSteps((rows) => [...rows, ...keyed([stepForItem(recipe, itemId, rate)])]);
     };
 
-    const balance = () => game && setSteps(keyed(balanceChain(game.data, steps, goals, new Set(imports.map((row) => row.item_id)))));
+    const balance = () =>
+        game && setSteps(keyed(balanceChain(game.data, steps, goals, new Set([...imports, ...extractors].map((row) => row.item_id)))));
 
     const fillFullChain = () => {
         if (!game) return;
-        setSteps(keyed(fillChain(game.data, [], goals, new Set(imports.map((row) => row.item_id)))));
+        setSteps(keyed(fillChain(game.data, [], goals, new Set([...imports, ...extractors].map((row) => row.item_id)))));
         setConfirmFill(false);
     };
 
@@ -544,18 +563,32 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                 </LineDiagram>
                                 <LinePowerDialog
                                     game={game}
-                                    stepRows={steps.map((step, i) => {
-                                        const recipe = game.recipe.get(step.recipe_id);
+                                    stepRows={[
+                                        ...steps.map((step, i) => {
+                                            const recipe = game.recipe.get(step.recipe_id);
 
-                                        return {
-                                            key: step.uid,
-                                            name: recipe?.name ?? '',
-                                            building: (recipe && game.building.get(recipe.building_id)?.name) ?? '',
-                                            buildingClass: (recipe && game.building.get(recipe.building_id)?.class_name) ?? '',
-                                            count: result.steps[i].build.full + (result.steps[i].build.partialClock !== null ? 1 : 0),
-                                            power: result.steps[i].power,
-                                        };
-                                    })}
+                                            return {
+                                                key: step.uid,
+                                                name: recipe?.name ?? '',
+                                                building: (recipe && game.building.get(recipe.building_id)?.name) ?? '',
+                                                buildingClass: (recipe && game.building.get(recipe.building_id)?.class_name) ?? '',
+                                                count: result.steps[i].build.full + (result.steps[i].build.partialClock !== null ? 1 : 0),
+                                                power: result.steps[i].power,
+                                            };
+                                        }),
+                                        ...extractors.map((row) => {
+                                            const building = game.building.get(row.building_id);
+
+                                            return {
+                                                key: row.uid,
+                                                name: `${game.item.get(row.item_id)?.name} (${row.purity})`,
+                                                building: building?.name ?? '',
+                                                buildingClass: building?.class_name ?? '',
+                                                count: row.count,
+                                                power: row.count * machinePower(building?.power_used ?? 0, row.clock_speed),
+                                            };
+                                        }),
+                                    ]}
                                     rows={extraPower}
                                     canEdit={canEdit}
                                     onChange={setExtraPower}
@@ -718,7 +751,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
                                             const producers = producersOf(game.data, need.itemId);
                                             const rows = imports.filter((row) => row.item_id === need.itemId);
-                                            const shortfall = need.rate - rows.reduce((sum, row) => sum + Number(row.rate), 0);
+                                            const mined = extractors.filter((row) => row.item_id === need.itemId);
+                                            const extracted = result.extracted.find((row) => row.itemId === need.itemId)?.rate ?? 0;
+                                            const shortfall = need.rate - rows.reduce((sum, row) => sum + Number(row.rate), 0) - extracted;
                                             const over = rows.some(
                                                 (row) => Number(row.rate) > (available.get(`${row.exporting_line_id}:${row.item_id}`) ?? 0) + 1e-6,
                                             );
@@ -767,10 +802,28 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                         </Button>
                                                                     </RecipeSelect>
                                                                 )}
+                                                                {extractorsFor(game.data, need.itemId).length > 0 && (
+                                                                    <ExtractorDialog
+                                                                        game={game}
+                                                                        itemId={need.itemId}
+                                                                        need={need.rate}
+                                                                        rows={mined}
+                                                                        onChange={(next) =>
+                                                                            setExtractors((all) => [
+                                                                                ...all.filter((row) => row.item_id !== need.itemId),
+                                                                                ...next,
+                                                                            ])
+                                                                        }
+                                                                    >
+                                                                        <Button variant="outline" size="icon-sm" aria-label="Mine this item">
+                                                                            <Pickaxe />
+                                                                        </Button>
+                                                                    </ExtractorDialog>
+                                                                )}
                                                             </>
                                                         )}
                                                     </span>
-                                                    {rows.length > 0 && (
+                                                    {(rows.length > 0 || mined.length > 0) && (
                                                         <span className="flex flex-wrap gap-1.5 text-xs">
                                                             {rows.map((row) => (
                                                                 <Badge key={row.exporting_line_id} variant="secondary">
@@ -780,6 +833,40 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                     /min
                                                                 </Badge>
                                                             ))}
+                                                            {mined.map((row) => {
+                                                                const building = game.building.get(row.building_id);
+
+                                                                return (
+                                                                    <Badge key={row.uid} variant="secondary">
+                                                                        <img
+                                                                            src={buildingIconUrl(building?.class_name ?? '')}
+                                                                            alt=""
+                                                                            className="size-4"
+                                                                        />
+                                                                        {building?.name} × {row.count}
+                                                                        {building?.class_name === 'Build_WaterPump_C' ? '' : ` ${row.purity}`}{' '}
+                                                                        {row.clock_speed}%
+                                                                    </Badge>
+                                                                );
+                                                            })}
+                                                            {mined.length > 0 && (
+                                                                <Badge variant="outline" className="border-warn/40 bg-warn-bg text-warn">
+                                                                    <Zap />
+                                                                    {fmt(
+                                                                        mined.reduce(
+                                                                            (sum, row) =>
+                                                                                sum +
+                                                                                row.count *
+                                                                                    machinePower(
+                                                                                        game.building.get(row.building_id)?.power_used ?? 0,
+                                                                                        row.clock_speed,
+                                                                                    ),
+                                                                            0,
+                                                                        ),
+                                                                    )}{' '}
+                                                                    MW
+                                                                </Badge>
+                                                            )}
                                                             {shortfall > 0 && <span className="text-warn">Still external: {fmt(shortfall)}/min</span>}
                                                             {over && <span className="text-destructive">Over source capacity</span>}
                                                         </span>

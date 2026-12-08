@@ -16,7 +16,7 @@ class FactoryController extends Controller
     public function index(Request $request): Response
     {
         $memberships = $request->user()->factories()
-            ->with(['lines.goals', 'lines.steps', 'lines.extraPower', 'powerPlants', 'members'])
+            ->with(['lines.goals', 'lines.steps', 'lines.extraPower', 'lines.extractors', 'powerPlants', 'members'])
             ->get();
         $inviters = User::whereIn('id', $memberships->pluck('pivot.invited_by')->filter())->pluck('name', 'id');
 
@@ -66,7 +66,7 @@ class FactoryController extends Controller
                 'accepted' => $member->pivot->accepted_at !== null,
             ]),
             'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed', 'fueled']),
-            'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'imports'])->get(),
+            'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'extractors', 'imports'])->get(),
         ]);
     }
 

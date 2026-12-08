@@ -1,6 +1,6 @@
 # Proposal: miners and resource nodes
 
-Status: proof of concept in the engine. No database table and no UI yet. Nothing here is decided until it is moved to `DECISIONS.md`.
+Status: built. A line stores extractors in `line_extractors`, the input rows have a pickaxe button, and the engine adds the output and power. Purity is chosen per row of nodes. Not done: the diagram does not show extractors as a source, and the line export file does not contain extractors.
 
 ## How it works in the game
 

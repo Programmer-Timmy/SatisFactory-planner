@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\Role;
 use App\Models\Building;
 use App\Models\Factory;
+use App\Models\Item;
 use App\Models\ProductionLine;
 use App\Models\Recipe;
 use App\Models\User;
@@ -231,5 +232,28 @@ class FactoryTest extends TestCase
             'steps' => [['recipe_id' => $recipe->id, 'rate' => 1, 'clock_speed' => 0]],
             'imports' => [['exporting_line_id' => $foreign->id, 'item_id' => 1, 'rate' => 5]],
         ])->assertSessionHasErrors(['steps.0.clock_speed', 'imports.0.exporting_line_id']);
+    }
+
+    public function test_a_line_saves_its_extractors_and_rejects_an_unknown_purity(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Iron']);
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+        $extractor = [
+            'item_id' => Item::where('class_name', 'Desc_OreIron_C')->firstOrFail()->id,
+            'building_id' => Building::where('class_name', 'Build_MinerMk3_C')->firstOrFail()->id,
+            'purity' => 'pure',
+            'count' => 2,
+            'clock_speed' => 250,
+        ];
+
+        $this->actingAs($user)->put($url, ['name' => 'Iron', 'extractors' => [$extractor]])->assertSessionHasNoErrors();
+        $this->assertSame(['pure', 2], [$line->extractors()->sole()->purity, $line->extractors()->sole()->count]);
+
+        $this->actingAs($user)->put($url, ['name' => 'Iron', 'extractors' => [['purity' => 'great'] + $extractor]])->assertSessionHasErrors('extractors.0.purity');
+        $this->actingAs($user)->put($url, ['name' => 'Iron', 'extractors' => []])->assertSessionHasNoErrors();
+        $this->assertSame(0, $line->extractors()->count());
     }
 }

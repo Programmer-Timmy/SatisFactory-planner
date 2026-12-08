@@ -21,6 +21,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Undo and redo of the line editor use snapshots (`useHistory`). Edits within 0.8 s merge into one step. Ctrl+Z is ignored while typing in a field, so the field keeps its own text undo.
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
 - Step cards start collapsed when a line has more than 5 steps. A collapsed card shows its header and the machine count.
+- An input can be mined (`line_extractors`). A row is a group of nodes with the same purity, extractor and clock. Purity is chosen per row. Extracted surplus becomes left over, and extractor power counts in the line power. See `MINERS.md`.
 - Show the "+" on an input only when a recipe makes that item.
 - Without edit rights the line page is read only: edit actions are hidden and fields sit in a disabled `fieldset`.
 - A line export is a JSON file that names game objects by class name, so it works in any install. It holds goals, steps and added machines, not the inputs from other lines. Importing replaces those three, keeps the name and can be undone.

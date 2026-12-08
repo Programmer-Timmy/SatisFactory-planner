@@ -35,6 +35,11 @@ class ProductionLine extends Model
         return $this->hasMany(LineImport::class, 'importing_line_id');
     }
 
+    public function extractors(): HasMany
+    {
+        return $this->hasMany(LineExtractor::class);
+    }
+
     public function extraPower(): HasMany
     {
         return $this->hasMany(LineExtraPower::class);

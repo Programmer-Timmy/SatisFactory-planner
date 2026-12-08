@@ -15,6 +15,7 @@ class SaveProductionLine
 
             $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
             $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'use_somersloop', 'is_built', 'is_tested']);
+            $this->sync($line->extractors(), $data['extractors'] ?? [], ['item_id', 'building_id', 'purity', 'count', 'clock_speed'], positioned: false);
             $this->sync($line->extraPower(), $data['extra_power'] ?? [], ['building_id', 'count', 'clock_speed'], positioned: false);
 
             $line->imports()->delete();
