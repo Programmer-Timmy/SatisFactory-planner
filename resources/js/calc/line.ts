@@ -134,6 +134,10 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         extracted.set(row.itemId, (extracted.get(row.itemId) ?? 0) + row.count * extractionRate(building, row.purity, row.clockSpeed));
         extractorPower += row.count * machinePower(building.power_used, row.clockSpeed);
     });
+    extracted.forEach((rate, itemId) => {
+        const surplus = rate - (missing.get(itemId) ?? 0);
+        if (surplus > EPSILON) exports.set(itemId, (exports.get(itemId) ?? 0) + surplus);
+    });
 
     const toList = (map: Map<number, number>): ItemRate[] => [...map].map(([itemId, rate]) => ({ itemId, rate }));
 

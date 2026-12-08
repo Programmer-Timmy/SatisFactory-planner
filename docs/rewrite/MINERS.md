@@ -46,8 +46,12 @@ UI (not built)
 - A badge `Miner Mk.2 x 2 pure: 480/min` on the input, like the source badges.
 - A warning when the output is above what a belt can carry, and when the extracted amount is more than the input needs.
 
+## Decided
+
+- Surplus counts as left over. Late game players put Mk.3 at 250% on every node and take everything, also when the line does not need it. The engine adds `extracted - needed` of an item to the left over, so other lines can take it and it can be added to goals.
+- The extractor power counts towards the power of the line and so of the factory.
+
 ## Open choices
 
-1. Should a line state the node purity per row, or should the factory have a list of named nodes (for example "Iron node north")? The second is more work but matches how players think.
-2. Does extracted surplus count as left over, so other lines can take it? The proposal says no for now.
-3. Should the extractor and the miner power count towards the factory power, as it does now for extra power? The proposal says yes.
+1. Should a line state the node purity per row, or should the factory have a list of named nodes (for example "Iron node north")? The second is more work but matches how players think, and it stops two lines from using the same node.
+2. Should the engine add a flow for extracted items, so the diagram shows the extractors as inputs? Not done yet.

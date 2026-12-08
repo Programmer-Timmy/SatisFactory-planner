@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { extractionOptions, extractorsFor } from '../extraction';
 import { calculateLine, extractionRate } from '../line';
 import type { GameData } from '../types';
-import { data as base } from './fixtures';
+import { data as base, INGOT, ORE } from './fixtures';
 
 const IRON_ORE = 20;
 const WATER = 21;
@@ -62,6 +62,21 @@ describe('calculateLine with extractors', () => {
         );
 
         expect(result.extracted).toEqual([{ itemId: IRON_ORE, rate: 960 }]);
+        expect(result.exports).toEqual([{ itemId: IRON_ORE, rate: 960 }]);
         expect(result.power).toBeCloseTo(2 * 15 * Math.pow(2, 1.321928), 5);
+    });
+
+    it('keeps only what the line does not need as left over', () => {
+        const step = { recipeId: 1, rate: 30, clockSpeed: 100, useSomersloop: false };
+        const result = calculateLine(
+            { id: 1, steps: [step], extraPower: [], extractors: [{ itemId: ORE, buildingId: 12, purity: 'normal', count: 1, clockSpeed: 100 }] },
+            data,
+        );
+
+        expect(result.imports).toEqual([{ itemId: ORE, rate: 30 }]);
+        expect(result.exports.sort((a, b) => a.itemId - b.itemId)).toEqual([
+            { itemId: ORE, rate: 90 },
+            { itemId: INGOT, rate: 30 },
+        ]);
     });
 });
