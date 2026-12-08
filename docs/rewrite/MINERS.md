@@ -1,6 +1,6 @@
 # Proposal: miners and resource nodes
 
-Status: built. A line stores extractors in `line_extractors`, the input rows have a pickaxe button, and the engine adds the output and power. Purity is chosen per row of nodes. The diagram shows a "Mined" block as source, and the line export file contains the extractors.
+Status: built. A line stores extractors in `line_extractors`, the input rows have a pickaxe button, and the engine adds the output and power. Purity is chosen per row of nodes. The diagram shows one "Input" block per item with a row per miner group, per supplying line (by name) and for what is "Not supplied". The line export file contains the extractors.
 
 ## How it works in the game
 

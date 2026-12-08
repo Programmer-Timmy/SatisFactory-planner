@@ -25,10 +25,9 @@ class ImportGameDataTest extends TestCase
     {
         $this->artisan('game-data:import')->assertSuccessful();
 
-        $this->assertSame(
-            ['Build_PipeHyperStart_C', 'Build_ResourceSink_C'],
-            Building::whereIn('class_name', ['Build_ResourceSink_C', 'Build_PipeHyperStart_C'])->orderBy('class_name')->pluck('class_name')->all(),
-        );
+        $classes = ['Build_CeilingLight_C', 'Build_Elevator_C', 'Build_PipeHyperStart_C', 'Build_ResourceSink_C', 'Build_TrainStation_C'];
+
+        $this->assertSame($classes, Building::whereIn('class_name', $classes)->orderBy('class_name')->pluck('class_name')->all());
     }
 
     public function test_import_stores_extraction_rate_per_minute_at_a_normal_node(): void
