@@ -67,6 +67,7 @@ class DocsParser
                     'name' => $class['mDisplayName'],
                     'power_used' => (float) ($class['mEstimatedMaximumPowerConsumption'] ?? $class['mPowerConsumption'] ?? 0),
                     'power_generation' => (float) ($class['mBasePowerProduction'] ?? $class['mPowerProduction'] ?? 0),
+                    'extraction_rate' => $this->extractionRate($class),
                 ];
             }
         }
@@ -142,6 +143,16 @@ class DocsParser
         preg_match_all('/Build_[^\/]+_C/', $producedIn, $matches);
 
         return array_map(fn (string $match) => explode('.', $match)[1], $matches[0]);
+    }
+
+    private function extractionRate(array $class): float
+    {
+        if (! isset($class['mExtractCycleTime'])) {
+            return 0;
+        }
+        $perMinute = (float) $class['mItemsPerCycle'] / (float) $class['mExtractCycleTime'] * 60;
+
+        return str_contains($class['mAllowedResourceForms'], 'RF_SOLID') ? $perMinute : $perMinute / 1000;
     }
 
     private function nativeClass(string $value): string

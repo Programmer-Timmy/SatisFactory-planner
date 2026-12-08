@@ -1,0 +1,52 @@
+# Proposal: miners and resource nodes
+
+Status: proof of concept in the engine. No database table and no UI yet. Nothing here is decided until it is moved to `DECISIONS.md`.
+
+## How it works in the game
+
+- A node has a purity: impure 0.5, normal 1, pure 2. The purity is a property of the node, not of the miner. It is not in `Docs.json`.
+- A miner makes `items per cycle / cycle time` per minute at 100%, times the purity. The game files give Mk.1 60, Mk.2 120 and Mk.3 240 per minute at a normal node. So the table is 30/60/120, 60/120/240 and 120/240/480.
+- Clock speed multiplies the output. The maximum is 250%, so a Mk.3 on a pure node makes 1200 per minute.
+- Power is `base power * (clock / 100) ^ 1.321928`, the same formula as the other machines. The base power comes from `Docs.json`: 5, 15 and 45 MW.
+- Water Extractor and Oil Extractor work the same way. Both make 120 m3 per minute at 100%. The Water Extractor has no node, so purity does not apply. The Oil Extractor needs an oil node.
+- Resource wells (Pressurizer and satellite extractors) work differently. They are not part of this proposal.
+- A belt can limit the real output. The game files give belt Mk.6 as 1200 per minute, so only a pure Mk.3 at 250% reaches the top.
+
+The exact number of nodes per map is not needed for the planner and differs per game version, so it is left out.
+
+## What to take from this
+
+For one input there is a real trade-off. Example, 480 iron ore per minute from a pure node:
+
+| Choice | Buildings | Power |
+|---|---|---|
+| Mk.1 at 100% | 4 | 20 MW |
+| Mk.2 at 100% | 2 | 30 MW |
+| Mk.3 at 100% | 1 | 45 MW |
+
+On a normal node the same 480 needs 8 Mk.1 (40 MW) or 2 Mk.3 at 100% (90 MW) or 1 Mk.3 at 200% (112.5 MW). Overclocking saves buildings and costs power. The planner should show this choice and let the user pick.
+
+## Proposal
+
+Data (done in the proof of concept)
+- `buildings.extraction_rate`: items per minute at 100% and a normal node. Imported from `mExtractCycleTime` and `mItemsPerCycle`. Fluids are in m3.
+
+Choices stored in the database (not built)
+- A table `line_extractors` with `production_line_id`, `item_id`, `building_id`, `purity`, `count` and `clock_speed`. It stores choices only, like every other table.
+- An extractor row is a supply for an input, next to "take from other lines". It lowers "Still external" and adds its power to the line.
+
+Engine (done in the proof of concept)
+- `extractionRate`, `extractorsFor`, `extractionOptions` in `resources/js/calc`.
+- `Line.extractors` is optional. `calculateLine` returns `extracted` and adds the power of the extractors.
+- The flows between steps do not change. The extractors only act on the inputs, like the other lines.
+
+UI (not built)
+- On an input row a pickaxe button next to the link and plus buttons. It opens a dialog with the node purity, the miner choices from `extractionOptions` (buildings and MW, sorted by power) and a count and clock field.
+- A badge `Miner Mk.2 x 2 pure: 480/min` on the input, like the source badges.
+- A warning when the output is above what a belt can carry, and when the extracted amount is more than the input needs.
+
+## Open choices
+
+1. Should a line state the node purity per row, or should the factory have a list of named nodes (for example "Iron node north")? The second is more work but matches how players think.
+2. Does extracted surplus count as left over, so other lines can take it? The proposal says no for now.
+3. Should the extractor and the miner power count towards the factory power, as it does now for extra power? The proposal says yes.

@@ -1,4 +1,4 @@
-import type { BuildPlan, Flow, GameData, GameRecipe, ItemRate, Line, LineResult, Step, StepResult } from './types';
+import type { BuildPlan, Flow, GameBuilding, GameData, GameRecipe, ItemRate, Line, LineResult, Purity, Step, StepResult } from './types';
 
 export const POWER_EXPONENT = 1.321928;
 export const SOMERSLOOP_POWER_MULTIPLIER = 4;
@@ -7,6 +7,11 @@ const EPSILON = 1e-6;
 const clean = (value: number) => (Math.abs(value) < EPSILON ? 0 : value);
 
 export const machinePower = (basePower: number, clockSpeed: number) => basePower * Math.pow(clockSpeed / 100, POWER_EXPONENT);
+
+export const PURITY_MULTIPLIER: Record<Purity, number> = { impure: 0.5, normal: 1, pure: 2 };
+
+export const extractionRate = (building: GameBuilding, purity: Purity, clockSpeed: number) =>
+    (building.extraction_rate ?? 0) * PURITY_MULTIPLIER[purity] * (clockSpeed / 100);
 
 export function machineCount(step: Step, recipe: GameRecipe): number {
     const perMachine = recipe.products[0].rate * (step.clockSpeed / 100) * (step.useSomersloop ? 2 : 1);
@@ -121,6 +126,15 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         return sum + (building ? row.count * machinePower(building.power_used, row.clockSpeed) : 0);
     }, 0);
 
+    const extracted = new Map<number, number>();
+    let extractorPower = 0;
+    (line.extractors ?? []).forEach((row) => {
+        const building = buildings.get(row.buildingId);
+        if (!building) return;
+        extracted.set(row.itemId, (extracted.get(row.itemId) ?? 0) + row.count * extractionRate(building, row.purity, row.clockSpeed));
+        extractorPower += row.count * machinePower(building.power_used, row.clockSpeed);
+    });
+
     const toList = (map: Map<number, number>): ItemRate[] => [...map].map(([itemId, rate]) => ({ itemId, rate }));
 
     return {
@@ -128,6 +142,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         flows,
         imports: toList(missing),
         exports: toList(exports),
-        power: results.reduce((sum, result) => sum + result.power, 0) + extra,
+        extracted: toList(extracted),
+        power: results.reduce((sum, result) => sum + result.power, 0) + extra + extractorPower,
     };
 }

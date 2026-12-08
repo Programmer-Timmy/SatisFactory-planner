@@ -11,6 +11,7 @@ export interface GameBuilding {
     name: string;
     power_used: number;
     power_generation: number;
+    extraction_rate?: number;
 }
 
 export interface RecipeLine {
@@ -47,10 +48,21 @@ export interface ExtraPower {
     clockSpeed: number;
 }
 
+export type Purity = 'impure' | 'normal' | 'pure';
+
+export interface Extractor {
+    itemId: number;
+    buildingId: number;
+    purity: Purity;
+    count: number;
+    clockSpeed: number;
+}
+
 export interface Line {
     id: number;
     steps: Step[];
     extraPower: ExtraPower[];
+    extractors?: Extractor[];
 }
 
 export interface ItemRate {
@@ -85,5 +97,6 @@ export interface LineResult {
     flows: Flow[];
     imports: ItemRate[];
     exports: ItemRate[];
+    extracted: ItemRate[];
     power: number;
 }

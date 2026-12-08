@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { extractionOptions, extractorsFor } from '../extraction';
+import { calculateLine, extractionRate } from '../line';
+import type { GameData } from '../types';
+import { data as base } from './fixtures';
+
+const IRON_ORE = 20;
+const WATER = 21;
+
+const data: GameData = {
+    ...base,
+    items: [
+        { id: IRON_ORE, class_name: 'Desc_OreIron_C', name: 'Iron Ore', form: 'RF_SOLID' },
+        { id: WATER, class_name: 'Desc_Water_C', name: 'Water', form: 'RF_LIQUID' },
+    ],
+    buildings: [
+        ...base.buildings,
+        { id: 11, class_name: 'Build_MinerMk1_C', name: 'Miner Mk.1', power_used: 5, power_generation: 0, extraction_rate: 60 },
+        { id: 12, class_name: 'Build_MinerMk2_C', name: 'Miner Mk.2', power_used: 15, power_generation: 0, extraction_rate: 120 },
+        { id: 13, class_name: 'Build_MinerMk3_C', name: 'Miner Mk.3', power_used: 45, power_generation: 0, extraction_rate: 240 },
+        { id: 14, class_name: 'Build_WaterPump_C', name: 'Water Extractor', power_used: 20, power_generation: 0, extraction_rate: 120 },
+    ],
+};
+const miner = (id: number) => data.buildings.find((building) => building.id === id)!;
+
+describe('extractionRate', () => {
+    it('follows the game table for every miner, purity and clock speed', () => {
+        expect([1, 2, 3].map((tier) => ['impure', 'normal', 'pure'].map((purity) => extractionRate(miner(10 + tier), purity as never, 100)))).toEqual(
+            [
+                [30, 60, 120],
+                [60, 120, 240],
+                [120, 240, 480],
+            ],
+        );
+        expect(extractionRate(miner(13), 'pure', 250)).toBe(1200);
+    });
+});
+
+describe('extractorsFor', () => {
+    it('gives miners for solid items and the water extractor for water', () => {
+        expect(extractorsFor(data, IRON_ORE).map((building) => building.id)).toEqual([11, 12, 13]);
+        expect(extractorsFor(data, WATER).map((building) => building.id)).toEqual([14]);
+    });
+});
+
+describe('extractionOptions', () => {
+    it('sorts by power and splits the last machine into a lower clock', () => {
+        const options = extractionOptions(data, IRON_ORE, 'normal', 270);
+        const mk1 = options.find((option) => option.building.id === 11 && option.clockSpeed === 100)!;
+
+        expect(mk1.build).toEqual({ full: 4, partialClock: 50 });
+        expect(mk1.buildings).toBe(5);
+        expect(options.map((option) => option.power)).toEqual([...options.map((option) => option.power)].sort((a, b) => a - b));
+    });
+});
+
+describe('calculateLine with extractors', () => {
+    it('reports what is extracted and adds the miner power', () => {
+        const result = calculateLine(
+            { id: 1, steps: [], extraPower: [], extractors: [{ itemId: IRON_ORE, buildingId: 12, purity: 'pure', count: 2, clockSpeed: 200 }] },
+            data,
+        );
+
+        expect(result.extracted).toEqual([{ itemId: IRON_ORE, rate: 960 }]);
+        expect(result.power).toBeCloseTo(2 * 15 * Math.pow(2, 1.321928), 5);
+    });
+});

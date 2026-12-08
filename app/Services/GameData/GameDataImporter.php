@@ -14,7 +14,7 @@ class GameDataImporter
     {
         DB::transaction(function () use ($data) {
             Item::upsert($data['items'], ['class_name'], ['name', 'form']);
-            Building::upsert($data['buildings'], ['class_name'], ['name', 'power_used', 'power_generation']);
+            Building::upsert($data['buildings'], ['class_name'], ['name', 'power_used', 'power_generation', 'extraction_rate']);
 
             $itemIds = Item::pluck('id', 'class_name');
             $buildingIds = Building::pluck('id', 'class_name');

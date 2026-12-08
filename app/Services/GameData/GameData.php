@@ -21,7 +21,7 @@ class GameData
         return Cache::rememberForever('game-data:v'.$this->version(), fn () => [
             'version' => $this->version(),
             'items' => Item::orderBy('name')->get(['id', 'class_name', 'name', 'form'])->toArray(),
-            'buildings' => Building::orderBy('name')->get(['id', 'class_name', 'name', 'power_used', 'power_generation'])->toArray(),
+            'buildings' => Building::orderBy('name')->get(['id', 'class_name', 'name', 'power_used', 'power_generation', 'extraction_rate'])->toArray(),
             'recipes' => Recipe::with(['ingredients', 'products'])->orderBy('name')->get()->map(fn (Recipe $recipe) => [
                 'id' => $recipe->id,
                 'name' => $recipe->name,

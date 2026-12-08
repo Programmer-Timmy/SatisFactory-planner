@@ -31,6 +31,16 @@ class ImportGameDataTest extends TestCase
         );
     }
 
+    public function test_import_stores_extraction_rate_per_minute_at_a_normal_node(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->assertEquals(
+            ['Build_MinerMk1_C' => 60, 'Build_MinerMk2_C' => 120, 'Build_MinerMk3_C' => 240, 'Build_OilPump_C' => 120, 'Build_WaterPump_C' => 120],
+            Building::where('extraction_rate', '>', 0)->pluck('extraction_rate', 'class_name')->all(),
+        );
+    }
+
     public function test_import_can_run_twice_without_duplicates(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();
