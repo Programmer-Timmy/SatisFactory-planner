@@ -4,6 +4,7 @@ Status: proof of concept in the engine. No database table and no UI yet. Nothing
 
 ## How it works in the game
 
+- A node has exactly one miner. An input therefore comes from many nodes, each with its own purity, miner and clock. The planner must allow a list of node groups per input.
 - A node has a purity: impure 0.5, normal 1, pure 2. The purity is a property of the node, not of the miner. It is not in `Docs.json`.
 - A miner makes `items per cycle / cycle time` per minute at 100%, times the purity. The game files give Mk.1 60, Mk.2 120 and Mk.3 240 per minute at a normal node. So the table is 30/60/120, 60/120/240 and 120/240/480.
 - Clock speed multiplies the output. The maximum is 250%, so a Mk.3 on a pure node makes 1200 per minute.
@@ -32,7 +33,7 @@ Data (done in the proof of concept)
 - `buildings.extraction_rate`: items per minute at 100% and a normal node. Imported from `mExtractCycleTime` and `mItemsPerCycle`. Fluids are in m3.
 
 Choices stored in the database (not built)
-- A table `line_extractors` with `production_line_id`, `item_id`, `building_id`, `purity`, `count` and `clock_speed`. It stores choices only, like every other table.
+- A table `line_extractors` with `production_line_id`, `item_id`, `building_id`, `purity`, `count` and `clock_speed`. One row is a group of nodes with the same purity, miner and clock, and an input can have many rows. It stores choices only, like every other table.
 - An extractor row is a supply for an input, next to "take from other lines". It lowers "Still external" and adds its power to the line.
 
 Engine (done in the proof of concept)
@@ -41,7 +42,7 @@ Engine (done in the proof of concept)
 - The flows between steps do not change. The extractors only act on the inputs, like the other lines.
 
 UI (not built)
-- On an input row a pickaxe button next to the link and plus buttons. It opens a dialog with the node purity, the miner choices from `extractionOptions` (buildings and MW, sorted by power) and a count and clock field.
+- On an input row a pickaxe button next to the link and plus buttons. It opens a dialog with a list of node groups (purity, miner, number of nodes, clock). A table of suggestions from `extractionOptions` covers what is still missing, sorted by power. A click adds it as a group. The demo shows this.
 - A badge `Miner Mk.2 x 2 pure: 480/min` on the input, like the source badges.
 - A warning when the output is above what a belt can carry, and when the extracted amount is more than the input needs.
 
