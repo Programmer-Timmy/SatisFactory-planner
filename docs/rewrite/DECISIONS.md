@@ -8,21 +8,32 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Game data is served through `/game-data` and read with `useGameData`.
 - No `owner_id` on `factories`. The owner is a member with role `owner`.
 - Role permissions live in `App\Enums\Role` and `FactoryPolicy`. The frontend only mirrors them (`canEdit`).
+- Owners and engineers change a member's role in the Members dialog. The owner role cannot be given or taken.
+- Deleting an account hands each factory it owns to the best remaining accepted member (supervisor, then engineer, then factory worker). A factory without other members is deleted with its lines.
 
 ## Production lines
 
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
+- Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.
 - Fill in the full chain uses non-alternate, non-converter recipes. A converter recipe is only used for a goal item, never for inputs.
 - Undo and redo of the line editor use snapshots (`useHistory`). Edits within 0.8 s merge into one step. Ctrl+Z is ignored while typing in a field, so the field keeps its own text undo.
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
+- Step cards start collapsed when a line has more than 5 steps. A collapsed card shows its header and the machine count.
 - Show the "+" on an input only when a recipe makes that item.
+- Without edit rights the line page is read only: edit actions are hidden and fields sit in a disabled `fieldset`.
+- A line export is a JSON file that names game objects by class name, so it works in any install. It holds goals, steps and added machines, not the inputs from other lines. Importing replaces those three, keeps the name and can be undone.
+- Shortcuts are single keys that are ignored while typing or while a dialog or menu is open. Never take over browser keys like Ctrl+P, Ctrl+V or Ctrl+H. A button opts in with `data-shortcut` (`useShortcuts`).
+- The diagram highlights and zooms to the chain of a clicked block instead of showing tooltips. Inputs and left over can be hidden, which lays the graph out again. Build progress adds Built and Tested boxes to the step blocks, a merged block sets all its steps. Green border is tested, dashed is not built.
+- Track building works in both views. A grouped table row shows counts, its boxes are on the rows inside.
+- The input recipe picker shows the machines needed per recipe at 100% clock without Somersloop. A collapsed step card shows its by-product.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 
 ## Data
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
+- `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory that an owner already has with the same name is skipped, so the command can be run again. `--dry-run` rolls everything back. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
 
 ## Frontend components
 
@@ -30,8 +41,12 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Custom components exist for the game domain (`components/game`) and the page look (`components/panel.tsx`).
 - Exception: the name of a factory or line is a bare `<input>` styled as a heading. It grows with its text (`field-sizing-content`) and saves on blur or Enter (factory) or with the line (line).
 - Use `ui/select` for short fixed lists. Lists of game data (items, recipes, buildings) use a searchable Popover with Command and show icons. No native `<select>`.
+- Charts use the 8 fixed series colors (`--series-1` to `--series-8`, validated for both themes with the dataviz validator). Colors never repeat: with more than 8 lines the 7 largest keep a color and the rest fold into Other.
+- The factory Left over panel shows one row per item with the total and the lines it comes from.
+- An Alien Power Augmenter adds +10% to the factory's power, or +30% when the row is marked as fueled with Alien Power Matrix (`power_plants.fueled`). Bonuses of several augmenters add up. The MW per row is without the bonus, the total includes it.
 - Warn in a visible way when a number is wrong for the user, like power use above power production.
 
+- Hover hints use `Hint` (shadcn Tooltip), never the `title` attribute. The `TooltipProvider` sits once in `app.tsx`.
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
 
 ## Code style

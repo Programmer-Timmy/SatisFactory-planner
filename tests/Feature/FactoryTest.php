@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Building;
 use App\Models\Factory;
 use App\Models\ProductionLine;
 use App\Models\Recipe;
@@ -76,6 +77,38 @@ class FactoryTest extends TestCase
         $this->assertNull($factory->members()->find($target->id)->pivot->accepted_at);
     }
 
+    public function test_deleting_an_account_hands_its_factories_over_or_removes_them(): void
+    {
+        $owner = User::factory()->create();
+        $worker = User::factory()->create();
+        $supervisor = User::factory()->create();
+        $shared = $this->factoryFor($owner);
+        $shared->members()->attach($worker, ['role' => Role::FactoryWorker->value, 'accepted_at' => now()]);
+        $shared->members()->attach($supervisor, ['role' => Role::Supervisor->value, 'accepted_at' => now()]);
+        $alone = $this->factoryFor($owner);
+
+        $this->actingAs($owner)->delete('/settings/profile', ['password' => 'password'])->assertRedirect('/');
+
+        $this->assertSame(Role::Owner, $shared->roleOf($supervisor));
+        $this->assertModelMissing($alone);
+        $this->assertModelMissing($owner);
+    }
+
+    public function test_an_engineer_can_change_a_role_but_a_worker_cannot(): void
+    {
+        $engineer = User::factory()->create();
+        $worker = User::factory()->create();
+        $factory = $this->factoryFor($engineer, Role::Engineer);
+        $factory->members()->attach($worker, ['role' => Role::FactoryWorker->value, 'accepted_at' => now()]);
+        $url = "/factories/{$factory->id}/members/{$engineer->id}";
+
+        $this->actingAs($worker)->patch($url, ['role' => 'supervisor'])->assertForbidden();
+        $this->actingAs($engineer)->patch($url, ['role' => 'supervisor'])->assertForbidden();
+        $this->actingAs($engineer)->patch("/factories/{$factory->id}/members/{$worker->id}", ['role' => 'supervisor'])->assertRedirect();
+
+        $this->assertSame(Role::Supervisor, $factory->roleOf($worker));
+    }
+
     public function test_an_owner_cannot_be_invited_as_owner_or_removed(): void
     {
         $owner = User::factory()->create();
@@ -125,6 +158,45 @@ class FactoryTest extends TestCase
 
         $this->assertSame([$first->id], $line->steps()->pluck('id')->all());
         $this->assertEquals(60, $first->fresh()->rate);
+        $this->assertFalse($first->fresh()->is_built);
+    }
+
+    public function test_a_factory_worker_gets_a_read_only_line(): void
+    {
+        $worker = User::factory()->create();
+        $factory = $this->factoryFor($worker, Role::FactoryWorker);
+        $line = $factory->lines()->create(['name' => 'Line']);
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->actingAs($worker)->get($url)->assertInertia(fn ($page) => $page->where('role', 'factory_worker'));
+        $this->actingAs($worker)->put($url, ['name' => 'Changed'])->assertForbidden();
+    }
+
+    public function test_lines_are_ordered_by_last_update(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $first = $factory->lines()->create(['name' => 'First']);
+        $second = $factory->lines()->create(['name' => 'Second', 'position' => 1]);
+
+        $this->travel(1)->minutes();
+        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$second->id}", ['name' => 'Second'])->assertSessionHasNoErrors();
+
+        $this->assertSame([$second->id, $first->id], $factory->lines()->pluck('id')->all());
+    }
+
+    public function test_power_plants_remember_a_fueled_augmenter(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $augmenter = Building::where('class_name', 'Build_AlienPowerBuilding_C')->firstOrFail();
+
+        $this->actingAs($user)->put("/factories/{$factory->id}/power-plants", [
+            'plants' => [['building_id' => $augmenter->id, 'count' => 2, 'clock_speed' => 100, 'fueled' => true]],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertTrue($factory->powerPlants()->sole()->fueled);
     }
 
     public function test_saving_a_removed_step_again_after_undo_creates_it_anew(): void

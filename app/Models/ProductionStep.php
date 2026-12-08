@@ -11,4 +11,9 @@ class ProductionStep extends Model
     public $timestamps = false;
 
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['use_somersloop' => 'boolean', 'is_built' => 'boolean', 'is_tested' => 'boolean'];
+    }
 }

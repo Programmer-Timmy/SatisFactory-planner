@@ -21,6 +21,7 @@ export interface RecipeLine {
 
 export interface GameRecipe {
     id: number;
+    class_name: string;
     name: string;
     is_alternate: boolean;
     building_id: number;

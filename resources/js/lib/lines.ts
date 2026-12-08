@@ -1,5 +1,5 @@
 import { calculateLine, type GameData, type GameRecipe, type Line, type LineResult } from '@/calc';
-import type { ExtraPowerRow, GoalRow, StepRow } from '@/types/models';
+import type { ExtraPowerRow, GoalRow, PlantRow, StepRow } from '@/types/models';
 
 export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: ExtraPowerRow[] }): Line => ({
     id: line.id,
@@ -11,6 +11,9 @@ export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: Ex
     })),
     extraPower: line.extra_power.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
 });
+
+export const toPowerPlants = (plants: PlantRow[]) =>
+    plants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed), fueled: plant.fueled }));
 
 const CONVERTERS = ['Build_Converter_C', 'Build_QuantumEncoder_C'];
 

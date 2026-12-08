@@ -11,4 +11,9 @@ class PowerPlant extends Model
     public $timestamps = false;
 
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['fueled' => 'boolean'];
+    }
 }

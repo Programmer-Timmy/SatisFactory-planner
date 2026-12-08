@@ -1,4 +1,5 @@
 import type { GameRecipe } from '@/calc';
+import { Hint } from '@/components/hint';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import type { GameLookup } from '@/hooks/use-game-data';
@@ -12,10 +13,12 @@ function RecipeVisual({ game, recipe }: { game: GameLookup; recipe: GameRecipe }
         const item = game.item.get(itemId);
 
         return (
-            <span key={itemId} className="inline-flex items-center gap-0.5" title={item?.name}>
-                {item && <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} className="size-6" />}
-                <span className="text-muted-foreground font-mono text-xs">{fmt(rate)}</span>
-            </span>
+            <Hint key={itemId} label={item?.name}>
+                <span className="inline-flex items-center gap-0.5">
+                    {item && <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} className="size-6" />}
+                    <span className="text-muted-foreground font-mono text-xs">{fmt(rate)}</span>
+                </span>
+            </Hint>
         );
     };
 
@@ -24,12 +27,25 @@ function RecipeVisual({ game, recipe }: { game: GameLookup; recipe: GameRecipe }
             {recipe.ingredients.map((line) => part(line.item_id, line.rate))}
             <span className="text-muted-foreground text-xs">→</span>
             {building && (
-                <img loading="lazy" src={buildingIconUrl(building.class_name)} alt={building.name} title={building.name} className="size-6" />
+                <Hint label={building.name}>
+                    <img loading="lazy" src={buildingIconUrl(building.class_name)} alt={building.name} className="size-6" />
+                </Hint>
             )}
             <span className="text-muted-foreground text-xs">→</span>
             {recipe.products.map((line) => part(line.item_id, line.rate))}
         </span>
     );
+}
+
+function Needed({ game, recipe, need }: { game: GameLookup; recipe: GameRecipe; need: { itemId: number; rate: number } }) {
+    const made = recipe.products.find((line) => line.item_id === need.itemId);
+
+    return made ? (
+        <span className="mt-1 block text-xs">
+            <b className="font-mono font-medium">{fmt(need.rate / made.rate)}</b> × {game.building.get(recipe.building_id)?.name} for {fmt(need.rate)}
+            /min
+        </span>
+    ) : null;
 }
 
 export function RecipeSelect({
@@ -38,6 +54,7 @@ export function RecipeSelect({
     onSelect,
     recipes,
     heading,
+    need,
     children,
 }: {
     game: GameLookup;
@@ -45,6 +62,7 @@ export function RecipeSelect({
     onSelect: (id: number) => void;
     recipes?: GameRecipe[];
     heading?: string;
+    need?: { itemId: number; rate: number };
     children?: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
@@ -170,6 +188,7 @@ export function RecipeSelect({
                                                 )}
                                             </span>
                                             <RecipeVisual game={game} recipe={recipe} />
+                                            {need && <Needed game={game} recipe={recipe} need={need} />}
                                         </span>
                                         {recipe.id === recipeId && <Check className="text-ink mt-1" />}
                                     </CommandItem>

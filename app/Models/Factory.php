@@ -21,7 +21,7 @@ class Factory extends Model
 
     public function lines(): HasMany
     {
-        return $this->hasMany(ProductionLine::class)->orderBy('position');
+        return $this->hasMany(ProductionLine::class)->orderByDesc('updated_at')->orderBy('position');
     }
 
     public function powerPlants(): HasMany

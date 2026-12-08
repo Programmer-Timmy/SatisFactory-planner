@@ -1,5 +1,6 @@
 import { calculateFactory, powerProduction } from '@/calc';
 import { PowerPlantsEditor } from '@/components/game/power-plants-editor';
+import { Hint } from '@/components/hint';
 import { Crumbs, Label, Members, Meter, Num, Panel, PanelHeader, RolePill } from '@/components/panel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,10 +11,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
-import { toCalcLine } from '@/lib/lines';
+import { toCalcLine, toPowerPlants } from '@/lib/lines';
 import { cn } from '@/lib/utils';
+import { type SharedData } from '@/types';
 import type { LineData, PlantRow } from '@/types/models';
-import { Head, Link, router, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -34,12 +36,36 @@ interface LineSummary {
     outputs: { itemId: number; rate: number }[];
 }
 
-const series = (index: number) => `var(--series-${(index % 4) + 1})`;
+const SERIES = 8;
 
 function ItemIcon({ game, itemId, className }: { game: GameLookup; itemId: number; className?: string }) {
     const item = game.item.get(itemId);
 
-    return item ? <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} title={item.name} className={className} /> : null;
+    return item ? (
+        <Hint label={item.name}>
+            <img loading="lazy" src={iconUrl(item.class_name)} alt={item.name} className={className} />
+        </Hint>
+    ) : null;
+}
+
+function Outputs({ game, outputs, limit, className }: { game: GameLookup; outputs: LineSummary['outputs']; limit: number; className: string }) {
+    const hidden = outputs.slice(limit);
+
+    return (
+        <div className="flex flex-wrap items-center gap-2.5">
+            {outputs.slice(0, limit).map((output) => (
+                <span key={output.itemId} className="inline-flex items-center gap-1">
+                    <ItemIcon game={game} itemId={output.itemId} className={className} />
+                    <Num value={fmt(output.rate)} unit="/min" />
+                </span>
+            ))}
+            {hidden.length > 0 && (
+                <Hint label={hidden.map((output) => game.item.get(output.itemId)?.name).join(', ')}>
+                    <span className="text-muted-foreground text-sm">+{hidden.length} more</span>
+                </Hint>
+            )}
+        </div>
+    );
 }
 
 function PowerPanel({
@@ -56,9 +82,47 @@ function PowerPanel({
     capacity: number;
 }) {
     const running = summaries.filter((summary) => summary.line.is_active && summary.power > 0);
+    const largest = new Set(
+        [...running]
+            .sort((a, b) => b.power - a.power)
+            .slice(0, running.length > SERIES ? SERIES - 1 : SERIES)
+            .map((summary) => summary.line.id),
+    );
+    const rest = running.filter((summary) => !largest.has(summary.line.id));
+    const slices = [
+        ...running
+            .filter((summary) => largest.has(summary.line.id))
+            .map((summary, i) => ({
+                key: String(summary.line.id),
+                name: summary.line.name,
+                power: summary.power,
+                color: `var(--series-${i + 1})`,
+            })),
+        ...(rest.length
+            ? [
+                  {
+                      key: 'other',
+                      name: `Other (${rest.length})`,
+                      power: rest.reduce((sum, summary) => sum + summary.power, 0),
+                      color: 'var(--muted-foreground)',
+                  },
+              ]
+            : []),
+    ];
     const free = Math.max(capacity - used, 0);
     const scale = Math.max(capacity, used) || 1;
     const over = used > capacity + 1e-6;
+
+    const otherList = (
+        <span className="grid min-w-52 gap-1">
+            {rest.map((summary) => (
+                <span key={summary.line.id} className="flex justify-between gap-4">
+                    <span>{summary.line.name}</span>
+                    <span className="font-mono">{fmt(summary.power)} MW</span>
+                </span>
+            ))}
+        </span>
+    );
 
     return (
         <Panel>
@@ -77,23 +141,26 @@ function PowerPanel({
                     </p>
                 )}
                 <div className="flex h-7 gap-0.5" role="img" aria-label={`Power used per line. ${fmt(free)} MW free.`}>
-                    {running.map((summary, i) => (
-                        <div
-                            key={summary.line.id}
-                            title={`${summary.line.name}: ${fmt(summary.power)} MW`}
-                            className="rounded-[4px]"
-                            style={{ width: `${(summary.power / scale) * 100}%`, background: series(i) }}
-                        />
+                    {slices.map((slice) => (
+                        <Hint key={slice.key} label={slice.key === 'other' ? otherList : `${slice.name}: ${fmt(slice.power)} MW`}>
+                            <div className="rounded-[4px]" style={{ width: `${(slice.power / scale) * 100}%`, background: slice.color }} />
+                        </Hint>
                     ))}
-                    <div title={`Free: ${fmt(free)} MW`} className="bg-muted flex-1 rounded-[4px]" />
+                    <Hint label={`Free: ${fmt(free)} MW`}>
+                        <div className="bg-muted flex-1 rounded-[4px]" />
+                    </Hint>
                 </div>
                 <ul className="grid gap-1.5 text-sm">
-                    {running.map((summary, i) => (
-                        <li key={summary.line.id} className="flex items-center gap-2">
-                            <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: series(i) }} />
-                            <span className="min-w-0 flex-1 truncate">{summary.line.name}</span>
-                            <Num value={fmt(summary.power)} unit="MW" />
-                        </li>
+                    {slices.map((slice) => (
+                        <Hint key={slice.key} label={slice.key === 'other' ? otherList : undefined} side="left">
+                            <li className="flex items-center gap-2">
+                                <span className="size-2.5 shrink-0 rounded-[2px]" style={{ background: slice.color }} />
+                                <span className={cn('min-w-0 flex-1 truncate', slice.key === 'other' && 'cursor-help underline decoration-dotted')}>
+                                    {slice.name}
+                                </span>
+                                <Num value={fmt(slice.power)} unit="MW" />
+                            </li>
+                        </Hint>
                     ))}
                     <li className="text-muted-foreground flex items-center gap-2">
                         <span className="bg-muted size-2.5 shrink-0 rounded-[2px] border" />
@@ -101,16 +168,19 @@ function PowerPanel({
                         <Num value={fmt(free)} unit="MW" />
                     </li>
                 </ul>
-                {plants.map((plant) => {
-                    const building = game.building.get(plant.building_id);
+                {[...Map.groupBy(plants, (plant) => plant.building_id)].map(([buildingId, group]) => {
+                    const building = game.building.get(buildingId);
+                    const count = group.reduce((sum, plant) => sum + plant.count, 0);
+                    const power =
+                        group.reduce((sum, plant) => sum + plant.count * (Number(plant.clock_speed) / 100), 0) * (building?.power_generation ?? 0);
 
                     return building ? (
-                        <div key={plant.id} className="flex items-center gap-2.5 border-t pt-3 text-sm">
+                        <div key={buildingId} className="flex items-center gap-2.5 border-t pt-3 text-sm">
                             <img loading="lazy" src={buildingIconUrl(building.class_name)} alt="" className="size-7" />
                             <span className="flex-1">
-                                {plant.count} × {building.name}
+                                {count} × {building.name}
                             </span>
-                            <Num value={fmt(building.power_generation * plant.count * (Number(plant.clock_speed) / 100))} unit="MW" />
+                            <Num value={fmt(power)} unit="MW" />
                         </div>
                     ) : null;
                 })}
@@ -173,9 +243,25 @@ function BuiltPanel({ game, factoryId, summaries }: { game: GameLookup; factoryI
     );
 }
 
+function RoleSelect({ label, value, onChange }: { label: string; value: string; onChange: (role: string) => void }) {
+    return (
+        <Select value={value} onValueChange={onChange}>
+            <SelectTrigger aria-label={label} className="w-auto min-w-36">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="engineer">Engineer</SelectItem>
+                <SelectItem value="supervisor">Supervisor</SelectItem>
+                <SelectItem value="factory_worker">Factory worker</SelectItem>
+            </SelectContent>
+        </Select>
+    );
+}
+
 function MembersDialog({ factoryId, role, members }: { factoryId: number; role: string; members: Props['members'] }) {
     const form = useForm({ email: '', role: 'supervisor' });
     const canInvite = role === 'owner' || role === 'engineer';
+    const me = usePage<SharedData>().props.auth.user.id;
 
     return (
         <Dialog>
@@ -191,7 +277,17 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                     {members.map((member) => (
                         <li key={member.id} className="flex items-center gap-2">
                             <span className="flex-1">{member.name}</span>
-                            <RolePill>{roleLabel(member.role)}</RolePill>
+                            {canInvite && member.role !== 'owner' && member.id !== me ? (
+                                <RoleSelect
+                                    label={`Role of ${member.name}`}
+                                    value={member.role}
+                                    onChange={(role) =>
+                                        router.patch(`/factories/${factoryId}/members/${member.id}`, { role }, { preserveScroll: true })
+                                    }
+                                />
+                            ) : (
+                                <RolePill>{roleLabel(member.role)}</RolePill>
+                            )}
                             {!member.accepted && <Badge variant="outline">Invited</Badge>}
                             {canInvite && member.role !== 'owner' && (
                                 <Button
@@ -221,16 +317,7 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                             onChange={(event) => form.setData('email', event.target.value)}
                             aria-label="Email"
                         />
-                        <Select value={form.data.role} onValueChange={(role) => form.setData('role', role)}>
-                            <SelectTrigger aria-label="Role" className="w-auto min-w-36">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                                <SelectItem value="engineer">Engineer</SelectItem>
-                                <SelectItem value="supervisor">Supervisor</SelectItem>
-                                <SelectItem value="factory_worker">Factory worker</SelectItem>
-                            </SelectContent>
-                        </Select>
+                        <RoleSelect label="Role" value={form.data.role} onChange={(role) => form.setData('role', role)} />
                         <Button type="submit" disabled={form.processing || !form.data.email}>
                             Invite
                         </Button>
@@ -311,12 +398,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
     }));
 
     const used = summaries.filter((summary) => summary.line.is_active).reduce((sum, summary) => sum + summary.power, 0);
-    const capacity = game
-        ? powerProduction(
-              powerPlants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed) })),
-              game.data,
-          )
-        : 0;
+    const capacity = game ? powerProduction(toPowerPlants(powerPlants), game.data) : 0;
 
     const leftovers = useMemo(() => {
         if (!results) return [];
@@ -369,7 +451,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                 <DialogTrigger asChild>
                                     <Button variant="outline">Power plants</Button>
                                 </DialogTrigger>
-                                <DialogContent>
+                                <DialogContent className="sm:max-w-2xl">
                                     <DialogHeader>
                                         <DialogTitle>Power plants</DialogTitle>
                                         <DialogDescription>The generators that supply this factory.</DialogDescription>
@@ -441,18 +523,12 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                         </Badge>
                                                     )}
                                                 </div>
-                                                <div className="flex flex-wrap gap-2.5">
-                                                    {summary.outputs.map((output) => (
-                                                        <span key={output.itemId} className="inline-flex items-center gap-1">
-                                                            <ItemIcon
-                                                                game={game}
-                                                                itemId={output.itemId}
-                                                                className={cn('size-7', !summary.line.is_active && 'opacity-50')}
-                                                            />
-                                                            <Num value={fmt(output.rate)} unit="/min" />
-                                                        </span>
-                                                    ))}
-                                                </div>
+                                                <Outputs
+                                                    game={game}
+                                                    outputs={summary.outputs}
+                                                    limit={4}
+                                                    className={cn('size-7', !summary.line.is_active && 'opacity-50')}
+                                                />
                                                 <div className="flex items-center justify-between text-sm">
                                                     <Label>Power</Label>
                                                     <Num value={fmt(summary.power)} unit="MW" />
@@ -509,14 +585,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                     </Link>
                                                 </TableCell>
                                                 <TableCell className="px-3.5">
-                                                    <div className="flex flex-wrap gap-2.5">
-                                                        {summary.outputs.map((output) => (
-                                                            <span key={output.itemId} className="inline-flex items-center gap-1">
-                                                                <ItemIcon game={game} itemId={output.itemId} className="size-5" />
-                                                                <Num value={fmt(output.rate)} unit="/min" />
-                                                            </span>
-                                                        ))}
-                                                    </div>
+                                                    <Outputs game={game} outputs={summary.outputs} limit={6} className="size-5" />
                                                 </TableCell>
                                                 <TableCell className="px-3.5 text-right">
                                                     <Num value={fmt(summary.power)} unit="MW" />
@@ -546,17 +615,23 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                 <PanelHeader title="Left over" description="Output that no other line uses yet. Other lines can import it." />
                                 <ul>
                                     {leftovers.length === 0 && <li className="text-muted-foreground px-3.5 py-2">Nothing left over.</li>}
-                                    {leftovers.map((row) => (
+                                    {[...Map.groupBy(leftovers, (row) => row.itemId)].map(([itemId, rows]) => (
                                         <li
-                                            key={`${row.line.id}:${row.itemId}`}
+                                            key={itemId}
                                             className="grid grid-cols-[auto_1fr_auto] items-center gap-2.5 border-b px-3.5 py-2 last:border-b-0"
                                         >
-                                            <ItemIcon game={game} itemId={row.itemId} className="size-7" />
-                                            <span>
-                                                {game.item.get(row.itemId)?.name}
-                                                <small className="text-muted-foreground block text-[0.82rem]">from {row.line.name}</small>
-                                            </span>
-                                            <Num value={fmt(row.rate)} unit="/min" />
+                                            <ItemIcon game={game} itemId={itemId} className="size-7" />
+                                            <span>{game.item.get(itemId)?.name}</span>
+                                            <Num value={fmt(rows.reduce((sum, row) => sum + row.rate, 0))} unit="/min" />
+                                            {rows.map((row) => (
+                                                <small
+                                                    key={row.line.id}
+                                                    className="text-muted-foreground col-start-2 col-end-4 flex justify-between gap-2 text-[0.82rem]"
+                                                >
+                                                    <span className="truncate">{row.line.name}</span>
+                                                    <span className="font-mono">{fmt(row.rate)}</span>
+                                                </small>
+                                            ))}
                                         </li>
                                     ))}
                                 </ul>

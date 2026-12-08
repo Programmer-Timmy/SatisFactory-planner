@@ -1,7 +1,9 @@
 import type { LineResult } from '@/calc';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import type { GameLookup } from '@/hooks/use-game-data';
-import { buildGraph, edgePath, HEADER, ROW, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
+import { buildGraph, chainOf, edgePath, FOOTER, HEADER, ROW, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
 import { fmt } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { StepRow } from '@/types/models';
@@ -18,13 +20,70 @@ import {
     type EdgeProps,
     type Node,
     type NodeProps,
+    type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
+type Tracking = { steps: StepRow[]; canEdit: boolean; onTrack: (recipeId: number, patch: Partial<StepRow>) => void };
+
+const View = createContext<Tracking & { chain: ReturnType<typeof chainOf> | null }>({
+    steps: [],
+    canEdit: false,
+    onTrack: () => {},
+    chain: null,
+});
+
+function Progress({ recipeId }: { recipeId: number }) {
+    const { steps, canEdit, onTrack } = useContext(View);
+    const rows = steps.filter((step) => step.recipe_id === recipeId);
+    const box = (field: 'is_built' | 'is_tested', label: string) => {
+        const done = rows.filter((step) => step[field]).length;
+
+        return (
+            <label className="flex items-center gap-1.5">
+                <Checkbox
+                    disabled={!canEdit}
+                    checked={done === rows.length}
+                    onCheckedChange={(checked) => onTrack(recipeId, { [field]: checked === true })}
+                />
+                {label}
+                {done > 0 && done < rows.length && (
+                    <span className="text-muted-foreground font-mono">
+                        {done}/{rows.length}
+                    </span>
+                )}
+            </label>
+        );
+    };
+
     return (
-        <div className={cn('bg-card rounded-sm border-2', data.tone)} style={{ width: WIDTH }}>
+        <div
+            className="nopan bg-muted flex items-center gap-4 border-t px-2 text-xs"
+            style={{ height: FOOTER }}
+            onClick={(event) => event.stopPropagation()}
+        >
+            {box('is_built', 'Built')}
+            {box('is_tested', 'Tested')}
+        </div>
+    );
+}
+
+function DiagramNode({ id, data }: NodeProps<Node<NodeData>>) {
+    const { chain, steps } = useContext(View);
+    const rows = data.footer ? steps.filter((step) => step.recipe_id === data.recipeId) : [];
+    const progress = rows.length > 0 && (rows.every((s) => s.is_tested) ? 'border-good' : !rows.every((s) => s.is_built) && 'border-dashed');
+
+    return (
+        <div
+            className={cn(
+                'bg-card cursor-pointer rounded-sm border-2 transition-opacity',
+                data.tone,
+                progress,
+                chain && !chain.nodes.has(id) && 'opacity-25',
+            )}
+            style={{ width: WIDTH }}
+        >
             {data.inputs.map((top, i) => (
                 <Handle key={i} id={`in-${i}`} type="target" position={Position.Left} style={{ top }} className="!bg-muted-foreground" />
             ))}
@@ -45,6 +104,7 @@ function DiagramNode({ data }: NodeProps<Node<NodeData>>) {
                 </div>
             ))}
             {data.outputs.length === 0 && <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />}
+            {data.footer && data.recipeId ? <Progress recipeId={data.recipeId} /> : null}
         </div>
     );
 }
@@ -55,6 +115,8 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
     const measure = useRef<SVGPathElement>(null);
     const [arrows, setArrows] = useState<Arrow[]>([]);
     const path = edgePath(data?.points ?? [], data?.loop);
+    const { chain } = useContext(View);
+    const faded = chain && !chain.edges.has(id) ? 0.12 : 1;
 
     useLayoutEffect(() => {
         const element = measure.current;
@@ -76,19 +138,20 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
     return (
         <>
             <path ref={measure} d={path} fill="none" stroke="none" />
-            <BaseEdge id={id} path={path} style={{ strokeWidth: 1.5, strokeDasharray: data.loop ? '6 4' : undefined }} />
+            <BaseEdge id={id} path={path} style={{ strokeWidth: 1.5, strokeDasharray: data.loop ? '6 4' : undefined, opacity: faded }} />
             {arrows.map((arrow, i) => (
                 <path
                     key={i}
                     d="M-5,-4 L4,0 L-5,4 Z"
                     transform={`translate(${arrow.x},${arrow.y}) rotate(${arrow.angle})`}
                     fill="var(--muted-foreground)"
+                    opacity={faded}
                 />
             ))}
             <EdgeLabelRenderer>
                 <div
                     className="bg-card text-foreground pointer-events-none absolute flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] whitespace-nowrap"
-                    style={{ transform: `translate(-50%, -50%) translate(${data.label.x}px, ${data.label.y}px)` }}
+                    style={{ transform: `translate(-50%, -50%) translate(${data.label.x}px, ${data.label.y}px)`, opacity: faded }}
                 >
                     <img src={data.icon} alt="" className="size-4" />
                     {data.text}
@@ -101,7 +164,71 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
 const nodeTypes = { item: DiagramNode };
 const edgeTypes = { flow: FlowEdge };
 
-export function LineDiagram({ game, steps, result, children }: { game: GameLookup; steps: StepRow[]; result: LineResult; children: ReactNode }) {
+function Graph({ game, result, ...tracking }: Tracking & { game: GameLookup; result: LineResult }) {
+    const { steps } = tracking;
+    const [show, setShow] = useState({ inputs: true, leftOver: true, progress: false });
+    const [focus, setFocus] = useState<string | null>(null);
+    const graph = useMemo(() => {
+        const flows = result.flows.filter((flow) => (show.inputs || flow.from !== null) && (show.leftOver || flow.to !== null));
+
+        return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0);
+    }, [game, steps, result, show]);
+    const chain = useMemo(() => (focus ? chainOf(graph.edges, focus) : null), [graph, focus]);
+    const flow = useRef<ReactFlowInstance<Node<NodeData>, Edge> | null>(null);
+    const follow = (id: string | null) => {
+        setFocus(id);
+        const ids = id ? chainOf(graph.edges, id).nodes : null;
+        const instance = flow.current;
+        instance?.fitBounds(instance.getNodesBounds(graph.nodes.filter((node) => !ids || ids.has(node.id))), { padding: 0.04, duration: 300 });
+    };
+    const toggle = (key: keyof typeof show, label: string) => (
+        <label className="flex items-center gap-1.5">
+            <Switch
+                checked={show[key]}
+                onCheckedChange={(checked) => {
+                    setShow({ ...show, [key]: checked });
+                    setFocus(null);
+                }}
+            />
+            {label}
+        </label>
+    );
+
+    return (
+        <View.Provider value={{ ...tracking, chain }}>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                {toggle('inputs', 'Inputs')}
+                {toggle('leftOver', 'Left over')}
+                {toggle('progress', 'Build progress')}
+            </div>
+            <div className="h-[68vh] w-full overflow-hidden rounded-sm border">
+                <ReactFlow
+                    key={`${show.inputs}-${show.leftOver}-${show.progress}`}
+                    nodes={graph.nodes}
+                    edges={graph.edges}
+                    nodeTypes={nodeTypes}
+                    edgeTypes={edgeTypes}
+                    className={document.documentElement.classList.contains('dark') ? 'dark' : ''}
+                    nodesConnectable={false}
+                    nodesDraggable={false}
+                    onInit={(instance) => (flow.current = instance)}
+                    onNodeClick={(_, node) => follow(focus === node.id ? null : node.id)}
+                    onPaneClick={() => focus && follow(null)}
+                    fitView
+                    fitViewOptions={{ padding: 0.04 }}
+                    minZoom={0.1}
+                    proOptions={{ hideAttribution: true }}
+                >
+                    <Background />
+                    <Controls showInteractive={false} />
+                    <MiniMap pannable zoomable />
+                </ReactFlow>
+            </div>
+        </View.Provider>
+    );
+}
+
+export function LineDiagram({ children, ...props }: Tracking & { game: GameLookup; result: LineResult; children: ReactNode }) {
     return (
         <Dialog>
             <DialogTrigger asChild>{children}</DialogTrigger>
@@ -109,31 +236,11 @@ export function LineDiagram({ game, steps, result, children }: { game: GameLooku
                 <DialogHeader>
                     <DialogTitle>Diagram</DialogTitle>
                     <DialogDescription>
-                        Inputs on the left, steps in the middle and left over on the right. Steps with the same recipe are merged. Scroll to zoom and
-                        drag to pan.
+                        Click a block to zoom in on what feeds it and where it goes. Steps with the same recipe are merged. Scroll to zoom and drag to
+                        pan.
                     </DialogDescription>
                 </DialogHeader>
-                {steps.length === 0 ? (
-                    <p className="text-muted-foreground">Add a production step first.</p>
-                ) : (
-                    <div className="h-[72vh] w-full overflow-hidden rounded-sm border">
-                        <ReactFlow
-                            {...buildGraph(game, steps, result)}
-                            nodeTypes={nodeTypes}
-                            edgeTypes={edgeTypes}
-                            className={document.documentElement.classList.contains('dark') ? 'dark' : ''}
-                            nodesConnectable={false}
-                            fitView
-                            fitViewOptions={{ padding: 0.04 }}
-                            minZoom={0.1}
-                            proOptions={{ hideAttribution: true }}
-                        >
-                            <Background />
-                            <Controls showInteractive={false} />
-                            <MiniMap pannable zoomable />
-                        </ReactFlow>
-                    </div>
-                )}
+                {props.steps.length === 0 ? <p className="text-muted-foreground">Add a production step first.</p> : <Graph {...props} />}
             </DialogContent>
         </Dialog>
     );

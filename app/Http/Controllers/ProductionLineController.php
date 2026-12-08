@@ -8,6 +8,7 @@ use App\Http\Requests\SaveProductionLineRequest;
 use App\Models\Factory;
 use App\Models\ProductionLine;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,12 +23,13 @@ class ProductionLineController extends Controller
         return to_route('factories.lines.show', [$factory, $line]);
     }
 
-    public function show(Factory $factory, ProductionLine $line): Response
+    public function show(Request $request, Factory $factory, ProductionLine $line): Response
     {
         $this->authorize('view', $factory);
 
         return Inertia::render('lines/show', [
             'factory' => ['id' => $factory->id, 'name' => $factory->name],
+            'role' => $factory->roleOf($request->user())->value,
             'line' => $line->load(['goals', 'steps', 'extraPower', 'imports']),
             'otherLines' => $factory->lines()->whereKeyNot($line->id)->with(['goals', 'steps', 'extraPower', 'imports'])->get(),
         ]);

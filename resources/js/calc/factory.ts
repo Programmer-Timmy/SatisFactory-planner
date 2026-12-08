@@ -23,12 +23,10 @@ export interface PowerPlant {
     buildingId: number;
     count: number;
     clockSpeed: number;
+    fueled?: boolean;
 }
 
-const AUGMENTER_BONUS: Record<string, number> = {
-    Build_AlienPowerBuilding_C: 0.1,
-    Build_AlienPowerBuilding_C_Boosted: 0.3,
-};
+const AUGMENTER = 'Build_AlienPowerBuilding_C';
 
 export function calculateFactory(lines: Line[], imports: LineImport[], data: GameData): Map<number, FactoryLineResult> {
     const base = new Map(lines.map((line) => [line.id, calculateLine(line, data)]));
@@ -72,7 +70,7 @@ export function powerProduction(plants: PowerPlant[], data: GameData): number {
     for (const plant of plants) {
         const building = buildings.get(plant.buildingId);
         if (!building) continue;
-        bonus += (AUGMENTER_BONUS[building.class_name] ?? 0) * plant.count;
+        if (building.class_name === AUGMENTER) bonus += (plant.fueled ? 0.3 : 0.1) * plant.count;
         total += building.power_generation * plant.count * (plant.clockSpeed / 100);
     }
 

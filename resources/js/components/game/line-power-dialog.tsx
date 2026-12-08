@@ -16,12 +16,14 @@ export function LinePowerDialog({
     stepRows,
     rows,
     onChange,
+    canEdit,
     children,
 }: {
     game: GameLookup;
     stepRows: { key: string; name: string; building: string; buildingClass: string; count: number; power: number }[];
     rows: Row[];
     onChange: (rows: Row[]) => void;
+    canEdit: boolean;
     children: ReactNode;
 }) {
     const consumers = game.data.buildings.filter((building) => building.power_used > 0);
@@ -61,51 +63,53 @@ export function LinePowerDialog({
                         </div>
                     ))}
                 </div>
-                {rows.map((row) => (
-                    <div key={row.uid} className="flex flex-wrap items-center gap-2">
-                        <BuildingSelect
-                            className="min-w-44 flex-1"
-                            buildings={consumers}
-                            value={row.building_id}
-                            onChange={(building_id) => update(row.uid, { building_id })}
-                        />
-                        <div className="w-24">
-                            <NumberField
-                                value={row.count}
-                                onChange={(count) => update(row.uid, { count: Math.floor(count) })}
-                                min={1}
-                                suffix="×"
-                                label="Count"
+                <fieldset disabled={!canEdit} className="contents">
+                    {rows.map((row) => (
+                        <div key={row.uid} className="flex flex-wrap items-center gap-2">
+                            <BuildingSelect
+                                className="min-w-44 flex-1"
+                                buildings={consumers}
+                                value={row.building_id}
+                                onChange={(building_id) => update(row.uid, { building_id })}
                             />
+                            <div className="w-24">
+                                <NumberField
+                                    value={row.count}
+                                    onChange={(count) => update(row.uid, { count: Math.floor(count) })}
+                                    min={1}
+                                    suffix="×"
+                                    label="Count"
+                                />
+                            </div>
+                            <div className="w-32">
+                                <NumberField
+                                    value={row.clock_speed}
+                                    onChange={(clock_speed) => update(row.uid, { clock_speed })}
+                                    min={1}
+                                    max={250}
+                                    suffix="% clock"
+                                    label="Clock speed"
+                                />
+                            </div>
+                            <span className="w-20 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>
+                            <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Remove"
+                                onClick={() => onChange(rows.filter((other) => other.uid !== row.uid))}
+                            >
+                                <Trash2 />
+                            </Button>
                         </div>
-                        <div className="w-32">
-                            <NumberField
-                                value={row.clock_speed}
-                                onChange={(clock_speed) => update(row.uid, { clock_speed })}
-                                min={1}
-                                max={250}
-                                suffix="% clock"
-                                label="Clock speed"
-                            />
-                        </div>
-                        <span className="w-20 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>
-                        <Button
-                            variant="ghost"
-                            size="icon"
-                            aria-label="Remove"
-                            onClick={() => onChange(rows.filter((other) => other.uid !== row.uid))}
-                        >
-                            <Trash2 />
-                        </Button>
-                    </div>
-                ))}
-                <Button
-                    variant="outline"
-                    className="border-dashed"
-                    onClick={() => onChange([...rows, { uid: `extra-${Date.now()}`, building_id: consumers[0].id, count: 1, clock_speed: 100 }])}
-                >
-                    <Plus /> Add machines
-                </Button>
+                    ))}
+                    <Button
+                        variant="outline"
+                        className="border-dashed"
+                        onClick={() => onChange([...rows, { uid: `extra-${Date.now()}`, building_id: consumers[0].id, count: 1, clock_speed: 100 }])}
+                    >
+                        <Plus /> Add machines
+                    </Button>
+                </fieldset>
                 <div className="flex justify-between border-t pt-2 font-semibold">
                     <span>Total</span>
                     <span className="font-mono">{fmt(total)} MW</span>

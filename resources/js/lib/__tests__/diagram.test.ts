@@ -1,13 +1,14 @@
 import type { GameData } from '@/calc';
 import { calculateLine } from '@/calc';
 import type { GameLookup } from '@/hooks/use-game-data';
-import { buildGraph, type EdgeData } from '@/lib/diagram';
+import { buildGraph, chainOf, type EdgeData } from '@/lib/diagram';
 import { toCalcLine } from '@/lib/lines';
 import { describe, expect, it } from 'vitest';
 
 const item = (id: number) => ({ id, class_name: `Desc_${id}_C`, name: `Item ${id}`, form: 'RF_SOLID' });
 const recipe = (id: number, from: number, to: number) => ({
     id,
+    class_name: 'Recipe_Test_C',
     name: `Recipe ${id}`,
     is_alternate: false,
     building_id: 1,
@@ -51,5 +52,21 @@ describe('buildGraph', () => {
 
         expect(loops).toBe(1);
         forward.forEach((edge) => expect(left.get(edge.target)!).toBeGreaterThan(left.get(edge.source)!));
+    });
+});
+
+describe('chainOf', () => {
+    const edges = [
+        { id: 'ab', source: 'a', target: 'b' },
+        { id: 'bc', source: 'b', target: 'c' },
+        { id: 'xc', source: 'x', target: 'c' },
+        { id: 'ay', source: 'a', target: 'y' },
+    ];
+
+    it('follows what feeds a block and what it feeds, without side branches', () => {
+        const chain = chainOf(edges, 'b');
+
+        expect([...chain.nodes].sort()).toEqual(['a', 'b', 'c']);
+        expect([...chain.edges].sort()).toEqual(['ab', 'bc']);
     });
 });

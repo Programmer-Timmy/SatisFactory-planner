@@ -57,6 +57,7 @@ class ImportGameDataTest extends TestCase
         $response = $this->getJson('/game-data')->assertOk()->assertJsonStructure(['version', 'items', 'buildings', 'recipes']);
 
         $this->assertIsBool($response->json('recipes.0.is_alternate'));
+        $this->assertStringStartsWith('Recipe_', $response->json('recipes.0.class_name'));
         $this->assertNotNull($response->headers->get('ETag'));
         $this->assertStringContainsString('max-age=3600', $response->headers->get('Cache-Control'));
     }

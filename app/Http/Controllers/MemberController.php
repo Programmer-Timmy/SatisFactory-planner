@@ -27,7 +27,7 @@ class MemberController extends Controller
     public function update(Request $request, Factory $factory, User $user): RedirectResponse
     {
         $this->authorize('invite', $factory);
-        abort_if($factory->roleOf($user) === Role::Owner, 403);
+        abort_if($user->is($request->user()) || $factory->roleOf($user) === Role::Owner, 403);
 
         $data = $request->validate(['role' => ['required', Rule::enum(Role::class)->except([Role::Owner])]]);
         $factory->members()->updateExistingPivot($user, $data);
