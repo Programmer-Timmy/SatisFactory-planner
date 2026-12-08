@@ -55,7 +55,7 @@ import {
     X,
     Zap,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 interface Props {
     factory: { id: number; name: string };
@@ -493,9 +493,10 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const goalItems = new Set(goals.map((goal) => goal.item_id));
     const inputs = [...(result?.imports ?? [])]
         .map((need) => ({ need, open: inputOf(need.itemId, need.rate).open }))
-        .sort((a, b) => Number(b.open) - Number(a.open));
+        .sort((a, b) => Number(b.open) - Number(a.open) || b.need.rate - a.need.rate);
     const openInputs = inputs.filter((input) => input.open);
-    const shownInputs = (onlyOpen ? openInputs : inputs).map((input) => input.need);
+    const shownInputs = onlyOpen ? openInputs : inputs;
+    const groupedInputs = !onlyOpen && openInputs.length > 0 && openInputs.length < inputs.length;
     const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
     const builtCount = steps.filter((step) => step.is_built).length;
 
@@ -783,7 +784,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                 {result.imports.length === 0 ? 'Nothing to import.' : 'All inputs are covered.'}
                                             </li>
                                         )}
-                                        {shownInputs.map((need) => {
+                                        {shownInputs.map(({ need }, index) => {
                                             const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
                                             const producers = producersOf(game.data, need.itemId);
                                             const rows = imports.filter((row) => row.item_id === need.itemId);
@@ -792,142 +793,168 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             const shown = open || expanded.includes(need.itemId);
 
                                             return (
-                                                <li key={need.itemId} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
-                                                    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
-                                                        {open ? (
-                                                            <TriangleAlert className="text-warn size-4" />
-                                                        ) : (
-                                                            <Check className="text-good size-4" />
+                                                <Fragment key={need.itemId}>
+                                                    {groupedInputs && (index === 0 || index === openInputs.length) && (
+                                                        <li className="bg-muted text-muted-foreground border-b px-3.5 py-1.5 text-xs tracking-wide uppercase">
+                                                            {index === 0
+                                                                ? `Open (${openInputs.length})`
+                                                                : `Covered (${inputs.length - openInputs.length})`}
+                                                        </li>
+                                                    )}
+                                                    <li
+                                                        className={cn(
+                                                            'grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0',
+                                                            !shown && 'py-1.5 opacity-60',
                                                         )}
-                                                        <ItemIcon game={game} itemId={need.itemId} className="size-7" />
-                                                        <span className={cn('flex-1 font-semibold', shown && 'min-w-28')}>
-                                                            {game.item.get(need.itemId)?.name}
+                                                    >
+                                                        <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+                                                            {open ? (
+                                                                <TriangleAlert className="text-warn size-4" />
+                                                            ) : (
+                                                                <Check className="text-good size-4" />
+                                                            )}
+                                                            <ItemIcon game={game} itemId={need.itemId} className={open ? 'size-7' : 'size-5'} />
+                                                            <span className={cn('flex-1 font-semibold', shown && 'min-w-28')}>
+                                                                {game.item.get(need.itemId)?.name}
+                                                            </span>
+                                                            <Num value={fmt(need.rate)} unit="/min" />
+                                                            {!open && (
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon-sm"
+                                                                    aria-label={shown ? 'Hide details' : 'Show details'}
+                                                                    onClick={() =>
+                                                                        setExpanded((all) =>
+                                                                            all.includes(need.itemId)
+                                                                                ? all.filter((id) => id !== need.itemId)
+                                                                                : [...all, need.itemId],
+                                                                        )
+                                                                    }
+                                                                >
+                                                                    <ChevronDown className={cn('transition-transform', shown && 'rotate-180')} />
+                                                                </Button>
+                                                            )}
+                                                            {canEdit && shown && (
+                                                                <span className="flex gap-2.5">
+                                                                    {sources.length > 0 && (
+                                                                        <ImportDialog
+                                                                            itemId={need.itemId}
+                                                                            itemName={game.item.get(need.itemId)?.name ?? ''}
+                                                                            need={need.rate}
+                                                                            sources={sources.map((other) => ({
+                                                                                id: other.id,
+                                                                                name: other.name,
+                                                                                free: available.get(`${other.id}:${need.itemId}`) ?? 0,
+                                                                            }))}
+                                                                            rows={rows}
+                                                                            onChange={(next) =>
+                                                                                setImports((all) => [
+                                                                                    ...all.filter((row) => row.item_id !== need.itemId),
+                                                                                    ...next,
+                                                                                ])
+                                                                            }
+                                                                        >
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                size="icon-sm"
+                                                                                aria-label="Take from other lines"
+                                                                            >
+                                                                                <Link2 />
+                                                                            </Button>
+                                                                        </ImportDialog>
+                                                                    )}
+                                                                    {producers.length > 0 && (
+                                                                        <RecipeSelect
+                                                                            game={game}
+                                                                            recipes={producers}
+                                                                            need={need}
+                                                                            heading={`Makes ${game.item.get(need.itemId)?.name}`}
+                                                                            onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
+                                                                        >
+                                                                            <Button
+                                                                                variant="outline"
+                                                                                size="icon-sm"
+                                                                                aria-label="Produce in this line"
+                                                                            >
+                                                                                <Plus />
+                                                                            </Button>
+                                                                        </RecipeSelect>
+                                                                    )}
+                                                                    {extractorsFor(game.data, need.itemId).length > 0 && (
+                                                                        <ExtractorDialog
+                                                                            game={game}
+                                                                            itemId={need.itemId}
+                                                                            need={need.rate}
+                                                                            rows={mined}
+                                                                            onChange={(next) =>
+                                                                                setExtractors((all) => [
+                                                                                    ...all.filter((row) => row.item_id !== need.itemId),
+                                                                                    ...next,
+                                                                                ])
+                                                                            }
+                                                                        >
+                                                                            <Button variant="outline" size="icon-sm" aria-label="Mine this item">
+                                                                                <Pickaxe />
+                                                                            </Button>
+                                                                        </ExtractorDialog>
+                                                                    )}
+                                                                </span>
+                                                            )}
                                                         </span>
-                                                        <Num value={fmt(need.rate)} unit="/min" />
-                                                        {!open && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon-sm"
-                                                                aria-label={shown ? 'Hide details' : 'Show details'}
-                                                                onClick={() =>
-                                                                    setExpanded((all) =>
-                                                                        all.includes(need.itemId)
-                                                                            ? all.filter((id) => id !== need.itemId)
-                                                                            : [...all, need.itemId],
-                                                                    )
-                                                                }
-                                                            >
-                                                                <ChevronDown className={cn('transition-transform', shown && 'rotate-180')} />
-                                                            </Button>
-                                                        )}
-                                                        {canEdit && shown && (
-                                                            <span className="flex gap-2.5">
-                                                                {sources.length > 0 && (
-                                                                    <ImportDialog
-                                                                        itemId={need.itemId}
-                                                                        itemName={game.item.get(need.itemId)?.name ?? ''}
-                                                                        need={need.rate}
-                                                                        sources={sources.map((other) => ({
-                                                                            id: other.id,
-                                                                            name: other.name,
-                                                                            free: available.get(`${other.id}:${need.itemId}`) ?? 0,
-                                                                        }))}
-                                                                        rows={rows}
-                                                                        onChange={(next) =>
-                                                                            setImports((all) => [
-                                                                                ...all.filter((row) => row.item_id !== need.itemId),
-                                                                                ...next,
-                                                                            ])
-                                                                        }
-                                                                    >
-                                                                        <Button variant="outline" size="icon-sm" aria-label="Take from other lines">
-                                                                            <Link2 />
-                                                                        </Button>
-                                                                    </ImportDialog>
+                                                        {shown && (rows.length > 0 || mined.length > 0) && (
+                                                            <span className="flex flex-wrap gap-1.5 text-xs">
+                                                                {rows.map((row) => (
+                                                                    <Badge key={row.exporting_line_id} variant="secondary">
+                                                                        <ArrowDownToLine />
+                                                                        {otherLines.find((other) => other.id === row.exporting_line_id)?.name}:{' '}
+                                                                        {fmt(Number(row.rate))}
+                                                                        /min
+                                                                    </Badge>
+                                                                ))}
+                                                                {mined.map((row) => {
+                                                                    const building = game.building.get(row.building_id);
+
+                                                                    return (
+                                                                        <Badge key={row.uid} variant="secondary">
+                                                                            <img
+                                                                                src={buildingIconUrl(building?.class_name ?? '')}
+                                                                                alt=""
+                                                                                className="size-4"
+                                                                            />
+                                                                            {building?.name} × {row.count}
+                                                                            {building?.class_name === 'Build_WaterPump_C'
+                                                                                ? ''
+                                                                                : ` ${row.purity}`}{' '}
+                                                                            {row.clock_speed}%
+                                                                        </Badge>
+                                                                    );
+                                                                })}
+                                                                {mined.length > 0 && (
+                                                                    <Badge variant="outline" className="border-warn/40 bg-warn-bg text-warn">
+                                                                        <Zap />
+                                                                        {fmt(
+                                                                            mined.reduce(
+                                                                                (sum, row) =>
+                                                                                    sum +
+                                                                                    row.count *
+                                                                                        machinePower(
+                                                                                            game.building.get(row.building_id)?.power_used ?? 0,
+                                                                                            row.clock_speed,
+                                                                                        ),
+                                                                                0,
+                                                                            ),
+                                                                        )}{' '}
+                                                                        MW
+                                                                    </Badge>
                                                                 )}
-                                                                {producers.length > 0 && (
-                                                                    <RecipeSelect
-                                                                        game={game}
-                                                                        recipes={producers}
-                                                                        need={need}
-                                                                        heading={`Makes ${game.item.get(need.itemId)?.name}`}
-                                                                        onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
-                                                                    >
-                                                                        <Button variant="outline" size="icon-sm" aria-label="Produce in this line">
-                                                                            <Plus />
-                                                                        </Button>
-                                                                    </RecipeSelect>
+                                                                {shortfall > 0 && (
+                                                                    <span className="text-warn">Still external: {fmt(shortfall)}/min</span>
                                                                 )}
-                                                                {extractorsFor(game.data, need.itemId).length > 0 && (
-                                                                    <ExtractorDialog
-                                                                        game={game}
-                                                                        itemId={need.itemId}
-                                                                        need={need.rate}
-                                                                        rows={mined}
-                                                                        onChange={(next) =>
-                                                                            setExtractors((all) => [
-                                                                                ...all.filter((row) => row.item_id !== need.itemId),
-                                                                                ...next,
-                                                                            ])
-                                                                        }
-                                                                    >
-                                                                        <Button variant="outline" size="icon-sm" aria-label="Mine this item">
-                                                                            <Pickaxe />
-                                                                        </Button>
-                                                                    </ExtractorDialog>
-                                                                )}
+                                                                {over && <span className="text-destructive">Over source capacity</span>}
                                                             </span>
                                                         )}
-                                                    </span>
-                                                    {shown && (rows.length > 0 || mined.length > 0) && (
-                                                        <span className="flex flex-wrap gap-1.5 text-xs">
-                                                            {rows.map((row) => (
-                                                                <Badge key={row.exporting_line_id} variant="secondary">
-                                                                    <ArrowDownToLine />
-                                                                    {otherLines.find((other) => other.id === row.exporting_line_id)?.name}:{' '}
-                                                                    {fmt(Number(row.rate))}
-                                                                    /min
-                                                                </Badge>
-                                                            ))}
-                                                            {mined.map((row) => {
-                                                                const building = game.building.get(row.building_id);
-
-                                                                return (
-                                                                    <Badge key={row.uid} variant="secondary">
-                                                                        <img
-                                                                            src={buildingIconUrl(building?.class_name ?? '')}
-                                                                            alt=""
-                                                                            className="size-4"
-                                                                        />
-                                                                        {building?.name} × {row.count}
-                                                                        {building?.class_name === 'Build_WaterPump_C' ? '' : ` ${row.purity}`}{' '}
-                                                                        {row.clock_speed}%
-                                                                    </Badge>
-                                                                );
-                                                            })}
-                                                            {mined.length > 0 && (
-                                                                <Badge variant="outline" className="border-warn/40 bg-warn-bg text-warn">
-                                                                    <Zap />
-                                                                    {fmt(
-                                                                        mined.reduce(
-                                                                            (sum, row) =>
-                                                                                sum +
-                                                                                row.count *
-                                                                                    machinePower(
-                                                                                        game.building.get(row.building_id)?.power_used ?? 0,
-                                                                                        row.clock_speed,
-                                                                                    ),
-                                                                            0,
-                                                                        ),
-                                                                    )}{' '}
-                                                                    MW
-                                                                </Badge>
-                                                            )}
-                                                            {shortfall > 0 && <span className="text-warn">Still external: {fmt(shortfall)}/min</span>}
-                                                            {over && <span className="text-destructive">Over source capacity</span>}
-                                                        </span>
-                                                    )}
-                                                </li>
+                                                    </li>
+                                                </Fragment>
                                             );
                                         })}
                                     </ul>
