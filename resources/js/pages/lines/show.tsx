@@ -23,6 +23,7 @@ import { useHistory } from '@/hooks/use-history';
 import { useShortcuts } from '@/hooks/use-shortcuts';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
+import { inputStatus } from '@/lib/inputs';
 import { exportLine } from '@/lib/line-file';
 import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
@@ -47,6 +48,7 @@ import {
     Redo2,
     Scale,
     Trash2,
+    TriangleAlert,
     Undo2,
     Upload,
     Wand2,
@@ -302,6 +304,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [imports, setImports] = useState<ImportRow[]>(() => line.imports.map(toImport));
     const [tracking, setTracking] = useState(false);
     const [confirmFill, setConfirmFill] = useState(false);
+    const [onlyOpen, setOnlyOpen] = useState(false);
     const [importOpen, setImportOpen] = useState(false);
     const [compact, setCompact] = useState(() => {
         try {
@@ -459,6 +462,14 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         return map;
     }, [game, otherLines]);
 
+    const inputOf = (itemId: number, rate: number) =>
+        inputStatus(
+            rate,
+            imports.filter((row) => row.item_id === itemId),
+            result?.extracted.find((row) => row.itemId === itemId)?.rate ?? 0,
+            (row) => available.get(`${row.exporting_line_id}:${row.item_id}`) ?? 0,
+        );
+
     const updateStep = (uidValue: string, patch: Partial<StepRow>) =>
         setSteps((rows) => rows.map((row) => (row.uid === uidValue ? { ...row, ...patch } : row)));
 
@@ -479,6 +490,11 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     };
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
+    const inputs = [...(result?.imports ?? [])]
+        .map((need) => ({ need, open: inputOf(need.itemId, need.rate).open }))
+        .sort((a, b) => Number(b.open) - Number(a.open));
+    const openInputs = inputs.filter((input) => input.open);
+    const shownInputs = (onlyOpen ? openInputs : inputs).map((input) => input.need);
     const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
     const builtCount = steps.filter((step) => step.is_built).length;
 
@@ -751,23 +767,36 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
                             <div className="order-last grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:order-none">
                                 <Panel>
-                                    <PanelHeader title="Inputs" action={<span className="text-muted-foreground text-sm">calculated</span>} />
+                                    <PanelHeader
+                                        title="Inputs"
+                                        action={
+                                            <label className="text-muted-foreground flex items-center gap-2 text-sm">
+                                                {openInputs.length}/{result.imports.length} open
+                                                <Switch checked={onlyOpen} onCheckedChange={setOnlyOpen} aria-label="Only open inputs" />
+                                            </label>
+                                        }
+                                    />
                                     <ul>
-                                        {result.imports.length === 0 && <li className="text-muted-foreground px-3.5 py-2.5">Nothing to import.</li>}
-                                        {result.imports.map((need) => {
+                                        {shownInputs.length === 0 && (
+                                            <li className="text-muted-foreground px-3.5 py-2.5">
+                                                {result.imports.length === 0 ? 'Nothing to import.' : 'All inputs are covered.'}
+                                            </li>
+                                        )}
+                                        {shownInputs.map((need) => {
                                             const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
                                             const producers = producersOf(game.data, need.itemId);
                                             const rows = imports.filter((row) => row.item_id === need.itemId);
                                             const mined = extractors.filter((row) => row.item_id === need.itemId);
-                                            const extracted = result.extracted.find((row) => row.itemId === need.itemId)?.rate ?? 0;
-                                            const shortfall = need.rate - rows.reduce((sum, row) => sum + Number(row.rate), 0) - extracted;
-                                            const over = rows.some(
-                                                (row) => Number(row.rate) > (available.get(`${row.exporting_line_id}:${row.item_id}`) ?? 0) + 1e-6,
-                                            );
+                                            const { shortfall, over, open } = inputOf(need.itemId, need.rate);
 
                                             return (
                                                 <li key={need.itemId} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
                                                     <span className="flex items-center gap-2.5">
+                                                        {open ? (
+                                                            <TriangleAlert className="text-warn size-4" />
+                                                        ) : (
+                                                            <Check className="text-good size-4" />
+                                                        )}
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
                                                         <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
