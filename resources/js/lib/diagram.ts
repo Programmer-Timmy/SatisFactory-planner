@@ -84,7 +84,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         const mined = flow.mined ? minedBy(flow.itemId) : null;
         if (flow.from === null)
             addNode(input, {
-                title: item.name,
+                title: mined ? 'Mining' : item.name,
                 sub: mined?.sub ?? 'Input',
                 icon: mined?.building ? buildingIconUrl(mined.building.class_name) : iconUrl(item.class_name),
                 rate: flow.rate,
@@ -105,7 +105,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         const source = flow.from === null ? input : key(flow.from, flow.itemId, 'out');
         const target = flow.to === null ? key(null, flow.itemId, 'out') : key(flow.to, flow.itemId, 'in');
         const id = `${source}>${target}>${flow.itemId}`;
-        const outputs = flow.from === null ? undefined : nodes.get(source)?.data.outputs;
+        const outputs = flow.from === null && !flow.mined ? undefined : nodes.get(source)?.data.outputs;
         const output = outputs?.find((row) => row.itemId === flow.itemId);
         if (output) output.rate += flow.rate;
         else outputs?.push({ itemId: flow.itemId, name: item.name, icon: iconUrl(item.class_name), rate: flow.rate });
