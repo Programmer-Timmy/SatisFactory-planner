@@ -140,7 +140,19 @@ export function calculateLine(line: Line, data: GameData): LineResult {
     });
 
     const pools = [
-        ...[...extracted].map(([itemId, rate]) => ({ supplier: 'mined' as const, itemId, rate })),
+        ...(line.extractors ?? []).flatMap((row, index) => {
+            const building = buildings.get(row.buildingId);
+
+            return building
+                ? [
+                      {
+                          supplier: `mined:${index}` as const,
+                          itemId: row.itemId,
+                          rate: row.count * extractionRate(building, row.purity, row.clockSpeed),
+                      },
+                  ]
+                : [];
+        }),
         ...(line.imports ?? []).map((row) => ({ supplier: row.lineId, itemId: row.itemId, rate: row.rate })),
     ];
     const sourced = flows.flatMap((flow): Flow[] => {
@@ -158,7 +170,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         return rest > EPSILON ? [...parts, { ...flow, rate: rest }] : parts;
     });
     pools.forEach(({ supplier, itemId, rate }) => {
-        if (supplier === 'mined' && rate > EPSILON) sourced.push({ from: null, to: null, itemId, rate, supplier });
+        if (typeof supplier === 'string' && rate > EPSILON) sourced.push({ from: null, to: null, itemId, rate, supplier });
     });
 
     const toList = (map: Map<number, number>): ItemRate[] => [...map].map(([itemId, rate]) => ({ itemId, rate }));

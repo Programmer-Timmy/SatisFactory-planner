@@ -88,8 +88,8 @@ describe('calculateLine with extractors', () => {
                 ({ from, to, itemId, rate, supplier }) => ({ from, to, itemId, rate, supplier }),
             );
 
-        expect(flows(1)).toContainEqual({ from: null, to: 0, itemId: ORE, rate: 30, supplier: 'mined' });
-        expect(flows(1)).toContainEqual({ from: null, to: null, itemId: ORE, rate: 90, supplier: 'mined' });
+        expect(flows(1)).toContainEqual({ from: null, to: 0, itemId: ORE, rate: 30, supplier: 'mined:0' });
+        expect(flows(1)).toContainEqual({ from: null, to: null, itemId: ORE, rate: 90, supplier: 'mined:0' });
         expect(flows(0).filter((flow) => flow.supplier)).toEqual([]);
     });
 

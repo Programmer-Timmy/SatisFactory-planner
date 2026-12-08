@@ -10,7 +10,7 @@ export const HEADER = 60;
 export const ROW = 26;
 export const FOOTER = 30;
 
-export type Output = { id: string; name: string; icon: string; rate: number };
+export type Output = { id: string; name: string; icon: string; rate: number; symbol?: 'line' | 'open' };
 export type NodeData = {
     title: string;
     sub: string;
@@ -70,17 +70,12 @@ export function buildGraph(
         });
     });
 
-    const minedBy = (itemId: number) => {
-        const hasPurity = game.item.get(itemId)?.class_name !== 'Desc_Water_C';
-        const groups = extractors.flatMap((row) => {
-            const building = game.building.get(row.building_id);
+    const minedBy = (supplier: string) => {
+        const row = extractors[Number(supplier.split(':')[1])];
+        const building = game.building.get(row.building_id);
+        const purity = game.item.get(row.item_id)?.class_name !== 'Desc_Water_C' ? `, ${row.purity}` : '';
 
-            return row.item_id === itemId && building
-                ? [{ building, text: `${row.count} × ${building.name}${hasPurity ? `, ${row.purity}` : ''}, ${fmt(Number(row.clock_speed))}%` }]
-                : [];
-        });
-
-        return { text: groups.length > 0 ? groups.map((group) => group.text).join(' + ') : 'Miner', building: groups[0]?.building };
+        return { text: `${row.count} × ${building?.name}${purity}, ${fmt(Number(row.clock_speed))}%`, building };
     };
 
     const suppliedItems = new Set(result.flows.filter((flow) => flow.supplier !== undefined).map((flow) => flow.itemId));
@@ -90,7 +85,7 @@ export function buildGraph(
         const item = game.item.get(flow.itemId);
         if (!item) return;
         const input = key(null, flow.itemId, 'in');
-        const mined = flow.supplier === 'mined' ? minedBy(flow.itemId) : null;
+        const mined = typeof flow.supplier === 'string' ? minedBy(flow.supplier) : null;
         if (flow.from === null)
             addNode(input, {
                 title: item.name,
@@ -126,6 +121,7 @@ export function buildGraph(
                 name: mined?.text ?? lines.find((line) => line.id === flow.supplier)?.name ?? 'Not supplied',
                 icon: mined?.building ? buildingIconUrl(mined.building.class_name) : '',
                 rate: flow.rate,
+                symbol: mined ? undefined : flow.supplier === undefined ? 'open' : 'line',
             });
         const rate = ((edges.get(id)?.data as EdgeData | undefined)?.rate ?? 0) + flow.rate;
         edges.set(id, {

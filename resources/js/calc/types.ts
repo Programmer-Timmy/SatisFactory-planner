@@ -92,7 +92,7 @@ export interface Flow {
     to: number | null;
     itemId: number;
     rate: number;
-    supplier?: 'mined' | number;
+    supplier?: `mined:${number}` | number;
 }
 
 export interface LineResult {

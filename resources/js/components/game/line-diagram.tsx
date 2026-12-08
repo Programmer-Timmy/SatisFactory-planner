@@ -23,6 +23,7 @@ import {
     type ReactFlowInstance,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
+import { Link2, TriangleAlert } from 'lucide-react';
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 type Tracking = { steps: StepRow[]; canEdit: boolean; onTrack: (recipeId: number, patch: Partial<StepRow>) => void };
@@ -98,6 +99,8 @@ function DiagramNode({ id, data }: NodeProps<Node<NodeData>>) {
             {data.outputs.map((output) => (
                 <div key={output.id} className="relative flex items-center gap-2 border-t px-2 text-xs" style={{ height: ROW }}>
                     {output.icon && <img loading="lazy" src={output.icon} alt="" className="size-5 shrink-0" />}
+                    {output.symbol === 'line' && <Link2 className="text-muted-foreground size-4 shrink-0" />}
+                    {output.symbol === 'open' && <TriangleAlert className="text-warn size-4 shrink-0" />}
                     <span className="min-w-0 flex-1 truncate">{output.name}</span>
                     <span className="font-mono">{fmt(output.rate)}/min</span>
                     <Handle id={`out-${output.id}`} type="source" position={Position.Right} className="!bg-muted-foreground" />
@@ -176,7 +179,7 @@ function Graph({
     const [focus, setFocus] = useState<string | null>(null);
     const graph = useMemo(() => {
         const flows = result.flows.filter(
-            (flow) => (show.inputs || flow.from !== null || flow.supplier === 'mined') && (show.leftOver || flow.to !== null),
+            (flow) => (show.inputs || flow.from !== null || typeof flow.supplier === 'string') && (show.leftOver || flow.to !== null),
         );
 
         return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0, extractors, lines);
