@@ -1,7 +1,13 @@
 import { calculateLine, type GameData, type GameRecipe, type Line, type LineResult } from '@/calc';
-import type { ExtraPowerRow, ExtractorRow, GoalRow, PlantRow, StepRow } from '@/types/models';
+import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, PlantRow, StepRow } from '@/types/models';
 
-export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: ExtraPowerRow[]; extractors?: ExtractorRow[] }): Line => ({
+export const toCalcLine = (line: {
+    id: number;
+    steps: StepRow[];
+    extra_power: ExtraPowerRow[];
+    extractors?: ExtractorRow[];
+    imports?: ImportRow[];
+}): Line => ({
     id: line.id,
     steps: line.steps.map((step) => ({
         recipeId: step.recipe_id,
@@ -17,6 +23,7 @@ export const toCalcLine = (line: { id: number; steps: StepRow[]; extra_power: Ex
         count: row.count,
         clockSpeed: Number(row.clock_speed),
     })),
+    imports: (line.imports ?? []).map((row) => ({ lineId: row.exporting_line_id, itemId: row.item_id, rate: Number(row.rate) })),
 });
 
 export const toPowerPlants = (plants: PlantRow[]) =>

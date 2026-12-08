@@ -85,11 +85,29 @@ describe('calculateLine with extractors', () => {
         const group = { itemId: ORE, buildingId: 12, purity: 'normal' as const, count: 1, clockSpeed: 100 };
         const flows = (count: number) =>
             calculateLine({ id: 1, steps: [step], extraPower: [], extractors: [{ ...group, count }] }, data).flows.map(
-                ({ from, to, itemId, rate, mined }) => ({ from, to, itemId, rate, mined }),
+                ({ from, to, itemId, rate, supplier }) => ({ from, to, itemId, rate, supplier }),
             );
 
-        expect(flows(1)).toContainEqual({ from: null, to: 0, itemId: ORE, rate: 30, mined: true });
-        expect(flows(1)).toContainEqual({ from: null, to: null, itemId: ORE, rate: 90, mined: true });
-        expect(flows(0).filter((flow) => flow.mined)).toEqual([]);
+        expect(flows(1)).toContainEqual({ from: null, to: 0, itemId: ORE, rate: 30, supplier: 'mined' });
+        expect(flows(1)).toContainEqual({ from: null, to: null, itemId: ORE, rate: 90, supplier: 'mined' });
+        expect(flows(0).filter((flow) => flow.supplier)).toEqual([]);
+    });
+
+    it('names the other lines that cover what the miners do not', () => {
+        const step = { recipeId: 1, rate: 30, clockSpeed: 100, useSomersloop: false };
+        const result = calculateLine(
+            {
+                id: 1,
+                steps: [step],
+                extraPower: [],
+                imports: [{ lineId: 7, itemId: ORE, rate: 10 }],
+            },
+            data,
+        );
+
+        expect(result.flows.filter((flow) => flow.from === null).map(({ rate, supplier }) => ({ rate, supplier }))).toEqual([
+            { rate: 10, supplier: 7 },
+            { rate: 20, supplier: undefined },
+        ]);
     });
 });

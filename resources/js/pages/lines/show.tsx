@@ -437,7 +437,10 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         URL.revokeObjectURL(url);
     };
 
-    const calcLine = useMemo(() => toCalcLine({ id: line.id, steps, extra_power: extraPower, extractors }), [line.id, steps, extraPower, extractors]);
+    const calcLine = useMemo(
+        () => toCalcLine({ id: line.id, steps, extra_power: extraPower, extractors, imports }),
+        [line.id, steps, extraPower, extractors, imports],
+    );
     const result = useMemo(() => (game ? calculateLine(calcLine, game.data as GameData) : null), [game, calcLine]);
 
     const available = useMemo(() => {
@@ -554,6 +557,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                     steps={steps}
                                     result={result}
                                     extractors={extractors}
+                                    lines={otherLines}
                                     canEdit={canEdit}
                                     onTrack={(recipeId, patch) =>
                                         setSteps((rows) => rows.map((row) => (row.recipe_id === recipeId ? { ...row, ...patch } : row)))

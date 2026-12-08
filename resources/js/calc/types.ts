@@ -64,6 +64,7 @@ export interface Line {
     steps: Step[];
     extraPower: ExtraPower[];
     extractors?: Extractor[];
+    imports?: { lineId: number; itemId: number; rate: number }[];
 }
 
 export interface ItemRate {
@@ -91,7 +92,7 @@ export interface Flow {
     to: number | null;
     itemId: number;
     rate: number;
-    mined?: boolean;
+    supplier?: 'mined' | number;
 }
 
 export interface LineResult {

@@ -6,7 +6,7 @@ import type { GameLookup } from '@/hooks/use-game-data';
 import { buildGraph, chainOf, edgePath, FOOTER, HEADER, ROW, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
 import { fmt } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { ExtractorRow, StepRow } from '@/types/models';
+import type { ExtractorRow, LineData, StepRow } from '@/types/models';
 import {
     Background,
     BaseEdge,
@@ -164,15 +164,23 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
 const nodeTypes = { item: DiagramNode };
 const edgeTypes = { flow: FlowEdge };
 
-function Graph({ game, result, extractors, ...tracking }: Tracking & { game: GameLookup; result: LineResult; extractors: ExtractorRow[] }) {
+function Graph({
+    game,
+    result,
+    extractors,
+    lines,
+    ...tracking
+}: Tracking & { game: GameLookup; result: LineResult; extractors: ExtractorRow[]; lines: LineData[] }) {
     const { steps } = tracking;
     const [show, setShow] = useState({ inputs: true, leftOver: true, progress: false });
     const [focus, setFocus] = useState<string | null>(null);
     const graph = useMemo(() => {
-        const flows = result.flows.filter((flow) => (show.inputs || flow.from !== null || flow.mined) && (show.leftOver || flow.to !== null));
+        const flows = result.flows.filter(
+            (flow) => (show.inputs || flow.from !== null || flow.supplier === 'mined') && (show.leftOver || flow.to !== null),
+        );
 
-        return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0, extractors);
-    }, [game, steps, result, show, extractors]);
+        return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0, extractors, lines);
+    }, [game, steps, result, show, extractors, lines]);
     const chain = useMemo(() => (focus ? chainOf(graph.edges, focus) : null), [graph, focus]);
     const flow = useRef<ReactFlowInstance<Node<NodeData>, Edge> | null>(null);
     const follow = (id: string | null) => {
@@ -231,7 +239,7 @@ function Graph({ game, result, extractors, ...tracking }: Tracking & { game: Gam
 export function LineDiagram({
     children,
     ...props
-}: Tracking & { game: GameLookup; result: LineResult; extractors: ExtractorRow[]; children: ReactNode }) {
+}: Tracking & { game: GameLookup; result: LineResult; extractors: ExtractorRow[]; lines: LineData[]; children: ReactNode }) {
     return (
         <Dialog>
             <DialogTrigger asChild>{children}</DialogTrigger>

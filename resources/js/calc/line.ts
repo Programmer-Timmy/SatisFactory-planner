@@ -139,16 +139,26 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         if (surplus > EPSILON) exports.set(itemId, (exports.get(itemId) ?? 0) + surplus);
     });
 
-    const mined = new Map(extracted);
+    const pools = [
+        ...[...extracted].map(([itemId, rate]) => ({ supplier: 'mined' as const, itemId, rate })),
+        ...(line.imports ?? []).map((row) => ({ supplier: row.lineId, itemId: row.itemId, rate: row.rate })),
+    ];
     const sourced = flows.flatMap((flow): Flow[] => {
-        const take = flow.from === null ? Math.min(mined.get(flow.itemId) ?? 0, flow.rate) : 0;
-        if (take <= EPSILON) return [flow];
-        mined.set(flow.itemId, (mined.get(flow.itemId) ?? 0) - take);
+        if (flow.from !== null) return [flow];
+        let rest = flow.rate;
+        const parts = pools.flatMap((pool): Flow[] => {
+            const take = pool.itemId === flow.itemId ? Math.min(pool.rate, rest) : 0;
+            if (take <= EPSILON) return [];
+            pool.rate -= take;
+            rest -= take;
 
-        return [{ ...flow, rate: take, mined: true }, ...(flow.rate - take > EPSILON ? [{ ...flow, rate: flow.rate - take }] : [])];
+            return [{ ...flow, rate: take, supplier: pool.supplier }];
+        });
+
+        return rest > EPSILON ? [...parts, { ...flow, rate: rest }] : parts;
     });
-    mined.forEach((rate, itemId) => {
-        if (rate > EPSILON) sourced.push({ from: null, to: null, itemId, rate, mined: true });
+    pools.forEach(({ supplier, itemId, rate }) => {
+        if (supplier === 'mined' && rate > EPSILON) sourced.push({ from: null, to: null, itemId, rate, supplier });
     });
 
     const toList = (map: Map<number, number>): ItemRate[] => [...map].map(([itemId, rate]) => ({ itemId, rate }));
