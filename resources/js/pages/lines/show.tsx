@@ -791,17 +791,17 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
                                             return (
                                                 <li key={need.itemId} className="grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0">
-                                                    <span className="flex items-center gap-2.5">
+                                                    <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                                                         {open ? (
                                                             <TriangleAlert className="text-warn size-4" />
                                                         ) : (
                                                             <Check className="text-good size-4" />
                                                         )}
                                                         <ItemIcon game={game} itemId={need.itemId} className="size-7" />
-                                                        <span className="flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
+                                                        <span className="min-w-28 flex-1 font-semibold">{game.item.get(need.itemId)?.name}</span>
                                                         <Num value={fmt(need.rate)} unit="/min" />
                                                         {canEdit && (
-                                                            <>
+                                                            <span className="flex gap-2.5">
                                                                 {sources.length > 0 && (
                                                                     <ImportDialog
                                                                         itemId={need.itemId}
@@ -856,7 +856,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                         </Button>
                                                                     </ExtractorDialog>
                                                                 )}
-                                                            </>
+                                                            </span>
                                                         )}
                                                     </span>
                                                     {(rows.length > 0 || mined.length > 0) && (
