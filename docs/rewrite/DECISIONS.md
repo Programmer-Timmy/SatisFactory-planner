@@ -22,6 +22,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
 - Step cards start collapsed when a line has more than 5 steps. A collapsed card shows its header and the machine count.
 - An input can be mined (`line_extractors`). A row is a group of nodes with the same purity, extractor and clock. Purity is chosen per row. Extracted surplus becomes left over, and extractor power counts in the line power. See `MINERS.md`.
+- Resource nodes have no identity in the planner. Whether two lines use the same node is up to the user, because the planner cannot know which nodes a player has.
 - The engine splits an input over its suppliers in this order: one pool per extractor row (`Flow.supplier = 'mined:<row index>'`), then one pool per imported line (`Flow.supplier = <line id>`). What is left has no supplier and shows as "Not supplied". Unused extractor capacity becomes left over. The diagram only shows what is configured, not whether the other line can really deliver it.
 - Power consumers such as stations, lights, the elevator, jump pads, the radar tower and the drone port are imported as buildings, so they can be added to the line power.
 - Show the "+" on an input only when a recipe makes that item.
