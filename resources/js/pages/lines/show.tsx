@@ -553,6 +553,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                     game={game}
                                     steps={steps}
                                     result={result}
+                                    extractors={extractors}
                                     canEdit={canEdit}
                                     onTrack={(recipeId, patch) =>
                                         setSteps((rows) => rows.map((row) => (row.recipe_id === recipeId ? { ...row, ...patch } : row)))

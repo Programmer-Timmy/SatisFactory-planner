@@ -6,7 +6,7 @@ import type { GameLookup } from '@/hooks/use-game-data';
 import { buildGraph, chainOf, edgePath, FOOTER, HEADER, ROW, WIDTH, type EdgeData, type NodeData } from '@/lib/diagram';
 import { fmt } from '@/lib/format';
 import { cn } from '@/lib/utils';
-import type { StepRow } from '@/types/models';
+import type { ExtractorRow, StepRow } from '@/types/models';
 import {
     Background,
     BaseEdge,
@@ -164,15 +164,15 @@ function FlowEdge({ id, data }: EdgeProps<Edge<EdgeData>>) {
 const nodeTypes = { item: DiagramNode };
 const edgeTypes = { flow: FlowEdge };
 
-function Graph({ game, result, ...tracking }: Tracking & { game: GameLookup; result: LineResult }) {
+function Graph({ game, result, extractors, ...tracking }: Tracking & { game: GameLookup; result: LineResult; extractors: ExtractorRow[] }) {
     const { steps } = tracking;
     const [show, setShow] = useState({ inputs: true, leftOver: true, progress: false });
     const [focus, setFocus] = useState<string | null>(null);
     const graph = useMemo(() => {
         const flows = result.flows.filter((flow) => (show.inputs || flow.from !== null || flow.mined) && (show.leftOver || flow.to !== null));
 
-        return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0);
-    }, [game, steps, result, show]);
+        return buildGraph(game, steps, { ...result, flows }, show.progress ? FOOTER : 0, extractors);
+    }, [game, steps, result, show, extractors]);
     const chain = useMemo(() => (focus ? chainOf(graph.edges, focus) : null), [graph, focus]);
     const flow = useRef<ReactFlowInstance<Node<NodeData>, Edge> | null>(null);
     const follow = (id: string | null) => {
@@ -228,7 +228,10 @@ function Graph({ game, result, ...tracking }: Tracking & { game: GameLookup; res
     );
 }
 
-export function LineDiagram({ children, ...props }: Tracking & { game: GameLookup; result: LineResult; children: ReactNode }) {
+export function LineDiagram({
+    children,
+    ...props
+}: Tracking & { game: GameLookup; result: LineResult; extractors: ExtractorRow[]; children: ReactNode }) {
     return (
         <Dialog>
             <DialogTrigger asChild>{children}</DialogTrigger>

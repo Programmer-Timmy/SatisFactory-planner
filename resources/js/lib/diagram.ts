@@ -1,7 +1,7 @@
 import type { LineResult } from '@/calc';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
-import type { StepRow } from '@/types/models';
+import type { ExtractorRow, StepRow } from '@/types/models';
 import dagre from '@dagrejs/dagre';
 import type { Edge, Node } from '@xyflow/react';
 
@@ -28,13 +28,13 @@ const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW + (data.
 export type Point = { x: number; y: number };
 export type EdgeData = { itemId: number; icon: string; points: Point[]; label: Point; text: string; rate: number; loop?: boolean };
 
-export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult, footer = 0) {
+export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResult, footer = 0, extractors: ExtractorRow[] = []) {
     const nodes = new Map<string, Node<NodeData>>();
     const key = (index: number | null, itemId: number, side: 'in' | 'out') =>
         index === null ? `${side === 'in' ? 'import' : 'export'}-${itemId}` : `recipe-${steps[index].recipe_id}`;
     const addNode = (id: string, data: NodeData) => {
         const existing = nodes.get(id);
-        if (existing) existing.data = { ...existing.data, rate: existing.data.rate + data.rate, sub: data.sub.replace(/^[\d.,]+/, '') };
+        if (existing) existing.data = { ...existing.data, rate: existing.data.rate + data.rate };
         else nodes.set(id, { id, type: 'item', position: { x: 0, y: 0 }, data });
     };
 
@@ -63,6 +63,19 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         });
     });
 
+    const minedBy = (itemId: number) => {
+        const hasPurity = game.item.get(itemId)?.class_name !== 'Desc_Water_C';
+        const groups = extractors.flatMap((row) => {
+            const building = game.building.get(row.building_id);
+
+            return row.item_id === itemId && building
+                ? [`${row.count} × ${building.name}${hasPurity ? `, ${row.purity}` : ''}, ${fmt(Number(row.clock_speed))}%`]
+                : [];
+        });
+
+        return groups.length > 0 ? `Mined by ${groups.join(' + ')}` : 'Mined';
+    };
+
     const edges = new Map<string, Edge>();
     result.flows.forEach((flow) => {
         const item = game.item.get(flow.itemId);
@@ -71,7 +84,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         if (flow.from === null)
             addNode(input, {
                 title: item.name,
-                sub: flow.mined ? 'Mined' : 'Input',
+                sub: flow.mined ? minedBy(flow.itemId) : 'Input',
                 icon: iconUrl(item.class_name),
                 rate: flow.rate,
                 tone: flow.mined ? 'border-primary/70' : 'border-warn',
