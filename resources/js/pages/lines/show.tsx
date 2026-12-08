@@ -785,9 +785,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             </li>
                                         )}
                                         {shownInputs.map(({ need }, index) => {
-                                            const sources = otherLines.filter((other) => (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0);
                                             const producers = producersOf(game.data, need.itemId);
                                             const rows = imports.filter((row) => row.item_id === need.itemId);
+                                            const sources = otherLines.filter(
+                                                (other) =>
+                                                    (available.get(`${other.id}:${need.itemId}`) ?? 0) > 0 ||
+                                                    rows.some((row) => row.exporting_line_id === other.id),
+                                            );
                                             const mined = extractors.filter((row) => row.item_id === need.itemId);
                                             const { shortfall, over, open } = inputOf(need.itemId, need.rate);
                                             const shown = open || expanded.includes(need.itemId);
