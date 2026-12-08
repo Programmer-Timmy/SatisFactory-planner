@@ -73,7 +73,7 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
                 : [];
         });
 
-        return { sub: groups.length > 0 ? groups.map((group) => group.text).join(' + ') : 'Mined', building: groups[0]?.building };
+        return { text: groups.length > 0 ? groups.map((group) => group.text).join(' + ') : 'Miner', building: groups[0]?.building };
     };
 
     const edges = new Map<string, Edge>();
@@ -84,9 +84,9 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         const mined = flow.mined ? minedBy(flow.itemId) : null;
         if (flow.from === null)
             addNode(input, {
-                title: mined ? 'Mining' : item.name,
-                sub: mined?.sub ?? 'Input',
-                icon: mined?.building ? buildingIconUrl(mined.building.class_name) : iconUrl(item.class_name),
+                title: item.name,
+                sub: mined ? 'Mined' : 'Input',
+                icon: iconUrl(item.class_name),
                 rate: flow.rate,
                 tone: flow.mined ? 'border-primary/70' : 'border-warn',
                 outputs: [],
@@ -108,7 +108,13 @@ export function buildGraph(game: GameLookup, steps: StepRow[], result: LineResul
         const outputs = flow.from === null && !flow.mined ? undefined : nodes.get(source)?.data.outputs;
         const output = outputs?.find((row) => row.itemId === flow.itemId);
         if (output) output.rate += flow.rate;
-        else outputs?.push({ itemId: flow.itemId, name: item.name, icon: iconUrl(item.class_name), rate: flow.rate });
+        else
+            outputs?.push({
+                itemId: flow.itemId,
+                name: mined?.text ?? item.name,
+                icon: mined?.building ? buildingIconUrl(mined.building.class_name) : iconUrl(item.class_name),
+                rate: flow.rate,
+            });
         const rate = ((edges.get(id)?.data as EdgeData | undefined)?.rate ?? 0) + flow.rate;
         edges.set(id, {
             id,
