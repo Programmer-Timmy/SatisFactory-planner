@@ -38,6 +38,8 @@ const more: [string, string][] = [
     ['Files', 'Save a line to a file and load it into a line in another factory.'],
 ];
 
+const band = 'bg-foreground text-background border-primary rounded-sm border-t-4 p-6 sm:p-10';
+
 function Shot({ image, alt, width, height, first }: { image: string; alt: string; width: number; height: number; first: boolean }) {
     return (
         <img
@@ -75,10 +77,10 @@ export default function Welcome() {
             <AppHeader />
 
             <main className="mx-auto grid w-full max-w-[1280px] gap-20 px-4 pt-12 pb-20">
-                <section className="grid gap-8">
+                <section className={band}>
                     <div className="grid max-w-2xl gap-4">
                         <h1 className="font-display text-4xl leading-tight font-semibold sm:text-6xl">Work out the numbers before you build.</h1>
-                        <p className="text-muted-foreground text-lg">
+                        <p className="text-background/75 text-lg">
                             A planner for Satisfactory. Pick what a line should make and it fills in the recipes, machines, belts and power. Then see
                             all your lines and generators together on the factory page.
                         </p>
@@ -111,7 +113,7 @@ export default function Welcome() {
                     </dl>
                 </section>
 
-                <section className="bg-foreground text-background border-primary flex flex-wrap items-center justify-between gap-6 rounded-sm border-t-4 p-6 sm:p-10">
+                <section className={`${band} flex flex-wrap items-center justify-between gap-6`}>
                     <div className="grid gap-1">
                         <h2 className="font-display text-3xl font-semibold sm:text-4xl">Plan your next factory</h2>
                         <p className="text-background/75">The demo is the real line editor. Nothing you do there is saved.</p>
