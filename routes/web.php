@@ -5,6 +5,8 @@ use App\Http\Controllers\GameDataController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PowerPlantController;
 use App\Http\Controllers\ProductionLineController;
+use App\Models\Factory;
+use App\Models\ProductionLine;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -13,6 +15,12 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');
+
+Route::permanentRedirect('game_saves', 'factories');
+Route::permanentRedirect('home', '/');
+Route::permanentRedirect('account', 'settings/profile');
+Route::get('game_save/{factory:legacy_id}/{page?}', fn (Factory $factory) => to_route('factories.show', $factory, 301))->whereIn('page', ['dedicated_server']);
+Route::get('game_save/{factory:legacy_id}/production_line/{line:legacy_id}', fn (Factory $factory, ProductionLine $line) => to_route('factories.lines.show', [$factory, $line], 301))->scopeBindings();
 
 Route::middleware(['auth'])->group(function () {
     Route::resource('factories', FactoryController::class)->except(['create', 'edit']);

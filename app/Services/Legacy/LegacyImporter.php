@@ -93,7 +93,7 @@ class LegacyImporter
                 continue;
             }
 
-            $factory = Factory::create(['name' => $save['title'], 'created_at' => $save['created_at'], 'updated_at' => $save['created_at']]);
+            $factory = Factory::create(['legacy_id' => $save['id'], 'name' => $save['title'], 'created_at' => $save['created_at'], 'updated_at' => $save['created_at']]);
             $count['factories']++;
             $factory->members()->attach($owner, ['role' => Role::Owner->value, 'accepted_at' => $save['created_at']]);
             foreach ($by('users_has_game_saves')->where('game_saves_id', $save['id']) as $member) {
@@ -116,6 +116,7 @@ class LegacyImporter
 
             foreach ($by('production_lines')->where('game_saves_id', $save['id'])->sortBy('id')->values() as $position => $old) {
                 $line = $factory->lines()->create([
+                    'legacy_id' => $old['id'],
                     'name' => $old['title'],
                     'is_active' => (bool) $old['active'],
                     'position' => $position,
