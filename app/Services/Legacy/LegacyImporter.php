@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Models\Building;
 use App\Models\Factory;
 use App\Models\Item;
+use App\Models\ProductionLine;
 use App\Models\Recipe;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,9 @@ class LegacyImporter
     public function import(string $path, bool $dryRun = false): array
     {
         $dump = $this->reader->read($path);
+        if (empty($dump['users']) || empty($dump['game_saves'])) {
+            throw new \RuntimeException('The dump has no users or game saves.');
+        }
         $count = ['users' => 0, 'factories' => 0, 'lines' => 0, 'steps' => 0, 'imports' => 0, 'links' => 0, 'skipped' => []];
 
         DB::beginTransaction();
@@ -93,11 +97,20 @@ class LegacyImporter
         $settings = $by('production_settings')->keyBy('id');
         $checklist = $by('checklist')->keyBy('production_id');
         $lineIds = [];
-        $present = DB::table('factory_members')->join('factories', 'factories.id', '=', 'factory_id')->get(['user_id', 'name'])->map(fn ($row) => $row->user_id.'|'.$row->name);
+        $roles = $by('roles')->mapWithKeys(fn ($role) => [$role['id'] => Role::tryFrom(str_replace(' ', '_', strtolower($role['name'])))]);
+        $roleOf = function ($id) use ($roles) {
+            $role = $roles[$id] ?? [2 => Role::Engineer, 3 => Role::Supervisor][$id] ?? Role::FactoryWorker;
+
+            return $role === Role::Owner ? Role::Engineer : $role;
+        };
+        $settingsOf = fn ($member) => [
+            'hidden_at' => ($member['hidden'] ?? false) ? now() : null,
+            'layout' => ($member['card_view'] ?? true) ? 'cards' : 'table',
+        ];
 
         foreach ($by('game_saves') as $save) {
             $owner = $users[$save['owner_id']] ?? null;
-            if (! $owner || $present->contains($owner.'|'.$save['title'])) {
+            if (! $owner || Factory::whereKey($save['id'])->exists()) {
                 $count['skipped'][] = "factory {$save['title']}";
 
                 continue;
@@ -105,18 +118,17 @@ class LegacyImporter
 
             $factory = Factory::create(['id' => $save['id'], 'name' => $save['title'], 'created_at' => $save['created_at'], 'updated_at' => $save['created_at']]);
             $count['factories']++;
-            $factory->members()->attach($owner, ['role' => Role::Owner->value, 'accepted_at' => $save['created_at']]);
-            foreach ($by('users_has_game_saves')->where('game_saves_id', $save['id']) as $member) {
+            $members = $by('users_has_game_saves')->where('game_saves_id', $save['id']);
+            $factory->members()->attach($owner, ['role' => Role::Owner->value, 'accepted_at' => $save['created_at']] + $settingsOf($members->firstWhere('users_id', $save['owner_id']) ?? []));
+            foreach ($members as $member) {
                 $user = $users[$member['users_id']] ?? null;
                 if (! $user || $user === $owner) {
                     continue;
                 }
                 $factory->members()->attach($user, [
-                    'role' => ([2 => Role::Engineer, 3 => Role::Supervisor][$member['role_id']] ?? Role::FactoryWorker)->value,
+                    'role' => $roleOf($member['role_id'])->value,
                     'accepted_at' => $member['accepted'] ? $save['created_at'] : null,
-                    'hidden_at' => $member['hidden'] ? now() : null,
-                    'layout' => $member['card_view'] ? 'cards' : 'table',
-                ]);
+                ] + $settingsOf($member));
             }
             foreach ($by('power_production')->where('game_saves_id', $save['id']) as $plant) {
                 if ($id = $find('building', $plant['building_id'], $building)) {
@@ -125,6 +137,11 @@ class LegacyImporter
             }
 
             foreach ($by('production_lines')->where('game_saves_id', $save['id'])->sortBy('id')->values() as $position => $old) {
+                if (ProductionLine::whereKey($old['id'])->exists()) {
+                    $count['skipped'][] = "line {$old['title']}";
+
+                    continue;
+                }
                 $line = $factory->lines()->create([
                     'id' => $old['id'],
                     'name' => $old['title'],

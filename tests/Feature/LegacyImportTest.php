@@ -7,6 +7,7 @@ use App\Models\Factory;
 use App\Models\HelpfulLink;
 use App\Models\ProductionStep;
 use App\Models\User;
+use App\Services\Legacy\DumpReader;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -35,6 +36,21 @@ INSERT INTO `output` (`id`, `ammount`, `production_lines_id`, `items_id`) VALUES
 SQL);
 
         return $path;
+    }
+
+    public function test_it_reads_inserts_without_a_column_list(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'legacy');
+        file_put_contents($path, <<<'SQL'
+CREATE TABLE `roles` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(45) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+INSERT INTO `roles` VALUES (1,'Owner'),(2,'Factory Worker');
+SQL);
+
+        $this->assertSame([['id' => 1, 'name' => 'Owner'], ['id' => 2, 'name' => 'Factory Worker']], (new DumpReader)->read($path)['roles']);
     }
 
     public function test_it_imports_users_factories_and_lines_once(): void
