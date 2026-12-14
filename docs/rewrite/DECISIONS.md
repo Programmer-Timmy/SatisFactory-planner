@@ -39,6 +39,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
 - `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory that an owner already has with the same name is skipped, so the command can be run again. `--dry-run` rolls everything back. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
+- The import keeps the old ids in `legacy_id` on factories and lines. Old URLs (`/game_save/{id}`, `/game_save/{id}/production_line/{lineId}`, `/game_saves`) redirect with a 301 through that id. `/game_save/{id}/dedicated_server` goes to the factory until the server page exists.
 
 ## Frontend components
 
