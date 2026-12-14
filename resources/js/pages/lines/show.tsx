@@ -66,7 +66,7 @@ interface Props {
 }
 
 type Keyed<T> = T & { uid: string };
-type SaveState = 'saved' | 'dirty' | 'saving' | 'error';
+type SaveState = 'saved' | 'dirty' | 'saving' | 'error' | 'conflict';
 
 let counter = 0;
 const uid = () => `row-${++counter}`;
@@ -383,18 +383,22 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
         (after?: () => void) => {
             if (demo || contentKey === savedKey.current) return after?.();
             setState('saving');
-            router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {
-                    savedKey.current = contentKey;
-                    setState(currentKey.current === contentKey ? 'saved' : 'dirty');
-                    after?.();
+            router.put(
+                `/factories/${factory.id}/lines/${line.id}`,
+                { ...latest.current, updated_at: line.updated_at ?? null },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => {
+                        savedKey.current = contentKey;
+                        setState(currentKey.current === contentKey ? 'saved' : 'dirty');
+                        after?.();
+                    },
+                    onError: (errors) => setState(errors.updated_at ? 'conflict' : 'error'),
                 },
-                onError: () => setState('error'),
-            });
+            );
         },
-        [contentKey, demo, factory.id, line.id],
+        [contentKey, demo, factory.id, line.id, line.updated_at],
     );
 
     useEffect(() => {
@@ -535,6 +539,17 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                         </>
                                     )}
                                     {state === 'error' && <span className="text-destructive">Could not save, check the values</span>}
+                                    {state === 'conflict' && (
+                                        <span className="text-destructive">
+                                            Someone else changed this line.{' '}
+                                            <button
+                                                className="underline"
+                                                onClick={() => router.visit(window.location.href, { preserveScroll: true })}
+                                            >
+                                                Load their version
+                                            </button>
+                                        </span>
+                                    )}
                                 </span>
                             </>
                         )}

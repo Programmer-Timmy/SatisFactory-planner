@@ -12,6 +12,7 @@ class SaveProductionLineRequest extends FormRequest
         $factory = $this->route('factory');
 
         return [
+            'updated_at' => ['nullable', 'date'],
             'name' => ['required', 'string', 'max:100'],
             'is_active' => ['boolean'],
             'goals' => ['array'],

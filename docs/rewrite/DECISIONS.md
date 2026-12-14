@@ -14,6 +14,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 ## Production lines
 
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
+- A save sends the `updated_at` of the line it started from. When the line changed since, the save is refused with an `updated_at` error and the editor offers to load the other version. Nothing is merged.
 - Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.

@@ -263,4 +263,19 @@ class FactoryTest extends TestCase
 
         $this->assertSame(0, ProductionLine::count());
     }
+
+    public function test_saving_an_outdated_line_is_refused(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Plastic']);
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+        $loaded = $line->updated_at->toJSON();
+
+        $this->travel(5)->seconds();
+        $this->actingAs($user)->put($url, ['name' => 'Mine', 'updated_at' => $loaded])->assertSessionHasNoErrors();
+        $this->actingAs($user)->put($url, ['name' => 'Theirs', 'updated_at' => $loaded])->assertSessionHasErrors('updated_at');
+
+        $this->assertSame('Mine', $line->fresh()->name);
+    }
 }
