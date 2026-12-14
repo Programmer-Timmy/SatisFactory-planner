@@ -8,9 +8,14 @@ use Illuminate\Support\Facades\DB;
 
 class SaveProductionLine
 {
-    public function handle(ProductionLine $line, array $data): void
+    public function handle(ProductionLine $line, array $data): bool
     {
-        DB::transaction(function () use ($line, $data) {
+        return DB::transaction(function () use ($line, $data) {
+            $current = ProductionLine::lockForUpdate()->find($line->id)->updated_at?->toJSON();
+            if (isset($data['updated_at']) && $data['updated_at'] !== $current) {
+                return false;
+            }
+
             $line->fill(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true])->touch();
 
             $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
@@ -20,6 +25,8 @@ class SaveProductionLine
 
             $line->imports()->delete();
             $line->imports()->createMany(collect($data['imports'] ?? [])->unique(fn ($row) => $row['exporting_line_id'].'|'.$row['item_id'])->values()->all());
+
+            return true;
         });
     }
 

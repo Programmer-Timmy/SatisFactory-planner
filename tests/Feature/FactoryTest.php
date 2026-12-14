@@ -214,6 +214,21 @@ class FactoryTest extends TestCase
         $this->assertSame([$second->id, $first->id], $factory->lines()->pluck('id')->all());
     }
 
+    public function test_a_line_is_not_saved_over_a_newer_save(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Line']);
+        $loaded = $line->updated_at->toJSON();
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->travel(1)->minutes();
+        $this->actingAs($user)->put($url, ['name' => 'Mine', 'updated_at' => $loaded])->assertSessionHasNoErrors();
+        $this->actingAs($user)->put($url, ['name' => 'Theirs', 'updated_at' => $loaded])->assertSessionHasErrors('updated_at');
+
+        $this->assertSame('Mine', $line->fresh()->name);
+    }
+
     public function test_power_plants_remember_a_fueled_augmenter(): void
     {
         $this->artisan('game-data:import');
