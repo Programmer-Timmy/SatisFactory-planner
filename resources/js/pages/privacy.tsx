@@ -1,0 +1,152 @@
+import { AppHeader } from '@/components/app-header';
+import { Head } from '@inertiajs/react';
+import type { ReactNode } from 'react';
+
+const data: [string, string, string, string][] = [
+    [
+        'Account: name, email address and password',
+        'To give you an account, let you log in and send the emails that belong to an account, like the email check and a password reset. The password is stored as a hash, never as plain text.',
+        'Agreement: we need it to provide the planner to you',
+        'Until you delete your account',
+    ],
+    [
+        'Google login: Google ID and the email address of your Google account',
+        'Only when you log in with Google, to recognise your Google account',
+        'Agreement',
+        'Until you delete your account',
+    ],
+    [
+        'What you plan: factories, production lines, power plants, members and their roles',
+        'This is the planner itself. Other members of a factory see your name, your role and the content of that factory.',
+        'Agreement',
+        'Until you delete it or your account. A factory you own goes to another member when you delete your account, or is deleted when there is none.',
+    ],
+    ['Your choice to receive update emails', 'To only send update emails when you said yes', 'Consent', 'Until you withdraw it'],
+    [
+        'Session: IP address, browser and time of your last visit',
+        'To keep you logged in and to spot misuse of an account',
+        'Legitimate interest: a safe service',
+        'Until the session expires, 2 hours after your last visit',
+    ],
+    [
+        'Login attempts: email address and IP address',
+        'To slow down people who try to guess passwords or create many accounts',
+        'Legitimate interest: a safe service',
+        'A few minutes',
+    ],
+    ['Error logs', 'To find and fix errors', 'Legitimate interest: a working service', '14 days'],
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section className="grid gap-2">
+            <h2 className="font-display text-2xl font-semibold">{title}</h2>
+            {children}
+        </section>
+    );
+}
+
+export default function Privacy({ contact }: { contact: string | null }) {
+    const mail = contact ? (
+        <a href={`mailto:${contact}`} className="underline">
+            {contact}
+        </a>
+    ) : (
+        'the contact address that will be shown here'
+    );
+
+    return (
+        <>
+            <Head title="Privacy statement" />
+            <AppHeader />
+            <main className="mx-auto grid w-full max-w-3xl gap-8 px-4 pt-10 pb-20 [&_li]:ml-5 [&_li]:list-disc [&_p]:leading-relaxed">
+                <div className="grid gap-2">
+                    <h1 className="font-display text-4xl font-semibold">Privacy statement</h1>
+                    <p className="text-muted-foreground">Last changed on 14 December 2026</p>
+                </div>
+
+                <Section title="Who we are">
+                    <p>
+                        Satisfactory Planner is a hobby project by Programmer Timmy from the Netherlands. We decide what happens with the personal
+                        data on this site. Questions or requests about your data go to {mail}. We do not have a data protection officer.
+                    </p>
+                </Section>
+
+                <Section title="What we keep, why and for how long">
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                            <thead>
+                                <tr className="border-b">
+                                    {['Data', 'Why', 'Legal basis', 'How long'].map((label) => (
+                                        <th key={label} className="py-2 pr-4 font-semibold">
+                                            {label}
+                                        </th>
+                                    ))}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {data.map((row) => (
+                                    <tr key={row[0]} className="border-b align-top">
+                                        {row.map((cell, i) => (
+                                            <td key={i} className="py-2 pr-4">
+                                                {cell}
+                                            </td>
+                                        ))}
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p>We do not use your data for ads, we do not sell it and we do not take automated decisions about you.</p>
+                </Section>
+
+                <Section title="Who else receives data">
+                    <ul className="grid gap-1">
+                        <li>Our hosting provider, which stores the site and its database for us.</li>
+                        <li>Our email provider, which sends the emails of your account for us.</li>
+                        <li>Google, when you log in with Google.</li>
+                        <li>Google, which delivers the fonts of this site. Your browser sends your IP address to Google to load them.</li>
+                        <li>Anyone we are required to give data to by law.</li>
+                    </ul>
+                </Section>
+
+                <Section title="Cookies and local storage">
+                    <p>
+                        We only use cookies that the site needs to work: a session cookie that keeps you logged in and a security cookie against
+                        forged requests (XSRF-TOKEN). Your browser also stores a few preferences, like light or dark mode and the table or card view.
+                        They stay on your device. We use no analytics or tracking cookies.
+                    </p>
+                </Section>
+
+                <Section title="How we protect your data">
+                    <p>
+                        The site only works over an encrypted connection. Passwords are stored as a hash. A factory is only visible to its members,
+                        and what a member may change depends on their role.
+                    </p>
+                </Section>
+
+                <Section title="Your rights">
+                    <p>You may ask us to show, correct, delete or hand over your data, to limit its use or to stop using it. You can also:</p>
+                    <ul className="grid gap-1">
+                        <li>change your name, email address and password in your settings,</li>
+                        <li>delete your account in your settings, which deletes your data,</li>
+                        <li>delete a factory or production line you own,</li>
+                        <li>export a production line to a file.</li>
+                    </ul>
+                    <p>
+                        Send other requests to {mail}, also when you no longer want update emails. We answer within one month. If you are not happy
+                        with how we handle your data, you may file a complaint with the Dutch Data Protection Authority (
+                        <a href="https://autoriteitpersoonsgegevens.nl" className="underline">
+                            Autoriteit Persoonsgegevens
+                        </a>
+                        ).
+                    </p>
+                </Section>
+
+                <Section title="Changes">
+                    <p>When we change this statement, we change the date at the top.</p>
+                </Section>
+            </main>
+        </>
+    );
+}

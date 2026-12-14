@@ -278,4 +278,11 @@ class FactoryTest extends TestCase
 
         $this->assertSame('Mine', $line->fresh()->name);
     }
+
+    public function test_the_privacy_statement_shows_the_contact_address(): void
+    {
+        config(['app.privacy_email' => 'privacy@example.test']);
+
+        $this->get('/privacy')->assertOk()->assertInertia(fn ($page) => $page->component('privacy', false)->where('contact', 'privacy@example.test'));
+    }
 }

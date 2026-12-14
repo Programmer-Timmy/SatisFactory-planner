@@ -28,4 +28,13 @@ class RegistrationTest extends TestCase
         $this->assertAuthenticated();
         $response->assertRedirect(route('factories.index', absolute: false));
     }
+
+    public function test_registration_is_rate_limited()
+    {
+        foreach (range(1, 5) as $attempt) {
+            $this->post('/register', ['name' => 'Bot', 'email' => 'not-an-email'])->assertSessionHasErrors('email');
+        }
+
+        $this->post('/register', ['name' => 'Bot', 'email' => 'not-an-email'])->assertTooManyRequests();
+    }
 }

@@ -17,6 +17,7 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');
+Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email')]))->name('privacy');
 
 Route::get('demo', fn () => Inertia::render('lines/show', [
     'factory' => ['id' => 0, 'name' => 'Demo'],

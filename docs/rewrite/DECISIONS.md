@@ -60,6 +60,9 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Register to save.
 - The app header works for guests too, with Log in and Register instead of the account menu.
 
+- `/privacy` describes only what the site really does. Update it in the same commit when data, cookies, third parties or retention change. The contact address comes from `PRIVACY_EMAIL`.
+- Registration is limited to 5 attempts per 10 minutes per IP (`throttle:5,10`).
+
 ## Code style
 
 - Keep the diff as small as possible. Check for a smaller solution before adding code.
