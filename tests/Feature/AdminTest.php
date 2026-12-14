@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\ChangelogController;
 use App\Mail\SiteUpdate;
 use App\Models\ErrorLog;
 use App\Models\Factory;
@@ -14,6 +15,7 @@ use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -170,6 +172,22 @@ class AdminTest extends TestCase
         Mail::assertQueuedCount(1);
         $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn ($page) => $page->where('status', 'Queued 1 update mails for version 1.16.2.'));
         Mail::assertQueued(SiteUpdate::class);
+    }
+
+    public function test_the_update_mail_has_a_signed_unsubscribe_link_that_needs_no_login(): void
+    {
+        $user = User::factory()->create(['wants_updates' => true]);
+        $mail = new SiteUpdate(ChangelogController::releases()[0], $user);
+        $url = URL::signedRoute('unsubscribe', $user);
+
+        $mail->assertSeeInHtml(e($url), false);
+        $this->assertSame("<{$url}>", $mail->headers()->text['List-Unsubscribe']);
+
+        $this->post("/unsubscribe/{$user->id}")->assertForbidden();
+        $this->get($url)->assertInertia(fn ($page) => $page->component('unsubscribe')->where('unsubscribed', false));
+        $this->post($url)->assertRedirect();
+
+        $this->assertFalse($user->fresh()->wants_updates);
     }
 
     public function test_the_update_mail_and_link_suggestions_are_limited(): void

@@ -55,6 +55,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Users have a unique `username` (max 45) instead of a name. It is shown in member lists, the admin pages and the account menu. A Google sign-in gets a username made from the Google name, with a number added if it is taken. An admin can send a user a password reset link from the user list, and users reset it themselves through Forgot password.
 - The members dialog shows a role guide table (`resources/js/lib/roles.ts`). Keep it in step with the factory policy when permissions change.
 - Maintenance mode is a flag in `site_settings`. Admins, the allowed IP addresses and the login page stay reachable. Everyone else gets a 503.
+- The update mail has a signed unsubscribe link per user and the `List-Unsubscribe` headers for one-click unsubscribe. The link opens a page with a button, the POST does the change, so mail scanners that open links do not unsubscribe anyone. The old `/unsubscribe?email=` link redirects to the settings.
 - The update mail is queued per user, only for verified users who want updates, so a queue worker must run.
 - A member can hide a factory for themselves (`factory_members.hidden_at`). Hidden factories are listed under the factories on the overview with a Show button.
 

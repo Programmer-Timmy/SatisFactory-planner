@@ -11,5 +11,5 @@
 View the changelog
 </x-mail::button>
 
-You get this mail because you chose update mails. You can switch them off in your [settings]({{ url('/settings/profile') }}).
+You get this mail because you chose update mails. [Unsubscribe]({{ $unsubscribe }}) or change it in your [settings]({{ url('/settings/profile') }}).
 </x-mail::message>

@@ -45,7 +45,7 @@ class SiteSettingController extends Controller
         $release = ChangelogController::releases()[0];
 
         $recipients = User::where('wants_updates', true)->whereNotNull('email_verified_at')->get();
-        $recipients->each(fn (User $user) => Mail::to($user)->queue(new SiteUpdate($release)));
+        $recipients->each(fn (User $user) => Mail::to($user)->queue(new SiteUpdate($release, $user)));
 
         return back()->with('status', "Queued {$recipients->count()} update mails for version {$release['version']}.");
     }

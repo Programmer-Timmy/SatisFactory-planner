@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['admin' => EnsureAdmin::class]);
+        $middleware->validateCsrfTokens(except: ['unsubscribe/*']);
         $middleware->web(prepend: [LowercaseEmail::class], append: [
             CheckMaintenance::class,
             LogErrors::class,
