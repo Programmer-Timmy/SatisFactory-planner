@@ -41,6 +41,7 @@ export function PowerPlantsEditor({
                             disabled={!canEdit}
                             className="min-w-48 flex-1"
                             buildings={generators}
+                            label={`Power plant, row ${index + 1}`}
                             value={row.building_id}
                             onChange={(building_id) => update(index, { building_id })}
                         />
@@ -50,7 +51,7 @@ export function PowerPlantsEditor({
                                 onChange={(count) => update(index, { count: Math.max(1, Math.floor(count)) })}
                                 min={1}
                                 suffix="×"
-                                label="Count"
+                                label={`Count, row ${index + 1}`}
                                 disabled={!canEdit}
                             />
                         </div>
@@ -73,7 +74,7 @@ export function PowerPlantsEditor({
                                     min={1}
                                     max={250}
                                     suffix="% clock"
-                                    label="Clock speed"
+                                    label={`Clock speed, row ${index + 1}`}
                                     disabled={!canEdit}
                                 />
                             </div>
@@ -83,7 +84,7 @@ export function PowerPlantsEditor({
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                aria-label="Remove power plant"
+                                aria-label={`Remove power plant, row ${index + 1}`}
                                 onClick={() => setRows(rows.filter((_, i) => i !== index))}
                             >
                                 <Trash2 />

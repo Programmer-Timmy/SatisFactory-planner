@@ -53,11 +53,11 @@ export function ExtractorDialog({
                     </DialogDescription>
                 </DialogHeader>
                 {rows.length === 0 && <p className="text-muted-foreground text-sm">No nodes yet. Add a group of nodes.</p>}
-                {rows.map((row) => (
+                {rows.map((row, index) => (
                     <div key={row.uid} className="grid grid-cols-2 items-end gap-2 border-b pb-3 sm:grid-cols-[7.5rem_minmax(0,1fr)_6rem_7rem_auto]">
                         {hasPurity && (
                             <Select value={row.purity} onValueChange={(purity) => update(row.uid, { purity: purity as Row['purity'] })}>
-                                <SelectTrigger aria-label="Purity" className="h-9 rounded-sm capitalize">
+                                <SelectTrigger aria-label={`Purity, group ${index + 1}`} className="h-9 rounded-sm capitalize">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -73,6 +73,7 @@ export function ExtractorDialog({
                             buildings={extractors}
                             value={row.building_id}
                             onChange={(building_id) => update(row.uid, { building_id })}
+                            label={`Extractor, group ${index + 1}`}
                             className={hasPurity ? undefined : 'col-span-2 sm:col-span-1 sm:col-start-1 sm:col-end-3'}
                         />
                         <NumberField
@@ -81,7 +82,7 @@ export function ExtractorDialog({
                             min={1}
                             max={100000}
                             suffix="nodes"
-                            label="Nodes"
+                            label={`Nodes, group ${index + 1}`}
                         />
                         <NumberField
                             value={row.clock_speed}
@@ -89,12 +90,12 @@ export function ExtractorDialog({
                             min={1}
                             max={250}
                             suffix="%"
-                            label="Clock speed"
+                            label={`Clock speed, group ${index + 1}`}
                         />
                         <Button
                             variant="ghost"
                             size="icon"
-                            aria-label="Remove"
+                            aria-label={`Remove group ${index + 1}`}
                             className="text-muted-foreground"
                             onClick={() => onChange(rows.filter((other) => other.uid !== row.uid))}
                         >

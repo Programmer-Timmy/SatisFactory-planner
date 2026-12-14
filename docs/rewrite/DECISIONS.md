@@ -86,6 +86,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - No semicolons or em-dashes in prose. Dutch replies must be natural Dutch.
 - Run prettier, `tsc`, eslint, Vitest and PHPUnit before committing. Run `npm run build` before a browser check.
 - Vitest runs in jsdom, so hooks can be tested with `@testing-library/react` (`renderHook`). Test files end in `.test.ts` or `.test.tsx`.
+- Target WCAG 2.2 AA. Every control has an accessible name, repeated rows name their row, every page has one `h1` and a `main`. Check new pages with axe in light and dark mode.
 
 ## Git
 

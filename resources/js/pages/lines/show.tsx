@@ -134,7 +134,7 @@ function StepCard({
                 <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={open ? 'Hide details' : 'Show details'}
+                    aria-label={`Details of ${recipe?.name ?? 'step'}`}
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
@@ -163,10 +163,15 @@ function StepCard({
                     )}
                     {tracking && <TrackBoxes step={step} onChange={onChange} />}
                     <div className="w-28 shrink-0">
-                        <NumberField value={Number(step.rate)} onChange={(rate) => onChange({ rate })} suffix="/min" label="Quantity per minute" />
+                        <NumberField
+                            value={Number(step.rate)}
+                            onChange={(rate) => onChange({ rate })}
+                            suffix="/min"
+                            label={`Quantity per minute of ${recipe?.name ?? 'step'}`}
+                        />
                     </div>
                     {canEdit && (
-                        <Button variant="ghost" size="icon" aria-label="Remove step" onClick={onRemove}>
+                        <Button variant="ghost" size="icon" aria-label={`Remove ${recipe?.name ?? 'step'}`} onClick={onRemove}>
                             <Trash2 />
                         </Button>
                     )}
@@ -268,7 +273,7 @@ function StepCard({
                                 min={1}
                                 max={250}
                                 suffix="% clock"
-                                label="Clock speed"
+                                label={`Clock speed of ${recipe?.name ?? 'step'}`}
                             />
                             <label className="flex items-center gap-1.5 text-sm">
                                 <Switch
@@ -557,13 +562,15 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                 <Crumbs items={[['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]} />
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
-                        <input
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            aria-label="Line name"
-                            readOnly={!canEdit}
-                            className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
-                        />
+                        <h1>
+                            <input
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                                aria-label="Line name"
+                                readOnly={!canEdit}
+                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                            />
+                        </h1>
                         {canEdit && (
                             <>
                                 <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
@@ -633,7 +640,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                 >
                                     <Button variant="outline" data-shortcut="d" className="flex-1 sm:flex-none">
                                         <Network />
-                                        <span className="hidden sm:inline">Diagram</span>
+                                        <span className="sr-only sm:not-sr-only">Diagram</span>
                                     </Button>
                                 </LineDiagram>
                                 <LinePowerDialog
@@ -668,8 +675,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                     canEdit={canEdit}
                                     onChange={setExtraPower}
                                 >
-                                    <Button variant="outline" aria-label="Power" data-shortcut="p" className="flex-1 sm:flex-none">
+                                    <Button variant="outline" data-shortcut="p" className="flex-1 sm:flex-none">
                                         <Zap />
+                                        <span className="sr-only">Power</span>
                                         <span className="font-mono">{fmt(result.power)} MW</span>
                                     </Button>
                                 </LinePowerDialog>
@@ -798,13 +806,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                         setGoals((rows) => rows.map((row) => (row.uid === goal.uid ? { ...row, rate } : row)))
                                                     }
                                                     suffix="/min"
-                                                    label="Goal per minute"
+                                                    label={`Goal per minute of ${game.item.get(goal.item_id)?.name ?? 'item'}`}
                                                 />
                                             </div>
                                             <Button
                                                 variant="ghost"
                                                 size="icon-sm"
-                                                aria-label="Remove goal"
+                                                aria-label={`Remove goal ${game.item.get(goal.item_id)?.name ?? ''}`}
                                                 className="text-muted-foreground shrink-0"
                                                 onClick={() => setGoals((rows) => rows.filter((row) => row.uid !== goal.uid))}
                                             >
@@ -867,6 +875,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                             ) : (
                                                                 <Check className="text-good size-4" />
                                                             )}
+                                                            <span className="sr-only">{open ? 'Open:' : 'Covered:'}</span>
                                                             <ItemIcon game={game} itemId={need.itemId} className={open ? 'size-7' : 'size-5'} />
                                                             <span className={cn('flex-1 font-semibold', shown && 'min-w-28')}>
                                                                 {game.item.get(need.itemId)?.name}
@@ -876,7 +885,8 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                 <Button
                                                                     variant="ghost"
                                                                     size="icon-sm"
-                                                                    aria-label={shown ? 'Hide details' : 'Show details'}
+                                                                    aria-label={`Details of ${game.item.get(need.itemId)?.name}`}
+                                                                    aria-expanded={shown}
                                                                     onClick={() =>
                                                                         setExpanded((all) =>
                                                                             all.includes(need.itemId)

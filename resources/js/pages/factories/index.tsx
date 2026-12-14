@@ -48,7 +48,7 @@ function FactoryCard({ factory, game }: { factory: FactorySummary; game: GameLoo
                 <CardContent className="grid gap-3.5 p-3.5">
                     <div className="flex items-start justify-between gap-3">
                         <div>
-                            <h3 className="font-display text-[1.35rem] leading-tight font-semibold">{factory.name}</h3>
+                            <h2 className="font-display text-[1.35rem] leading-tight font-semibold">{factory.name}</h2>
                             <p className="text-muted-foreground">{sub}</p>
                         </div>
                         <RolePill>{roleLabel(factory.role)}</RolePill>
@@ -77,7 +77,7 @@ function FactoryCard({ factory, game }: { factory: FactorySummary; game: GameLoo
                                 <Num value={fmt(used)} unit={`/ ${fmt(max)} MW`} />
                             </span>
                         </div>
-                        <Meter value={percent} tone={warn ? 'warn' : 'good'} />
+                        <Meter value={percent} label={`Power used in ${factory.name}`} tone={warn ? 'warn' : 'good'} />
                     </div>
                 </CardContent>
                 <CardFooter className="text-muted-foreground justify-between border-t px-3.5 py-2.5 text-sm [.border-t]:pt-2.5">

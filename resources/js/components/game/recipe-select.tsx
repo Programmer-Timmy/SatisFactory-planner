@@ -161,6 +161,7 @@ export function RecipeSelect({
                 )}
             </PopoverTrigger>
             <PopoverContent
+                aria-label={heading ?? 'Choose a recipe'}
                 align="start"
                 className="w-[min(440px,90vw)] rounded-sm p-0"
                 onOpenAutoFocus={(event) => matchMedia('(pointer: coarse)').matches && event.preventDefault()}

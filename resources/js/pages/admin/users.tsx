@@ -105,7 +105,9 @@ export default function Users({ users, status, search, filter, days, totals, cha
                             <TableHead>Joined</TableHead>
                             <TableHead>Last login</TableHead>
                             <TableHead>Admin</TableHead>
-                            <TableHead />
+                            <TableHead>
+                                <span className="sr-only">Actions</span>
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>

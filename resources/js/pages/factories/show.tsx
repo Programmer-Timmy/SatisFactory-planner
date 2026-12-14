@@ -215,7 +215,7 @@ function BuiltPanel({ game, factoryId, summaries }: { game: GameLookup; factoryI
                             <span>{label}</span>
                             <Num value={`${Math.round(percent(n))}%`} />
                         </div>
-                        <Meter value={percent(n)} tone={tone} />
+                        <Meter value={percent(n)} label={label} tone={tone} />
                     </div>
                 ))}
             </div>
@@ -427,19 +427,21 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
                         {canEdit ? (
-                            <input
-                                key={factory.name}
-                                defaultValue={factory.name}
-                                maxLength={100}
-                                aria-label="Factory name"
-                                onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-                                onBlur={(event) => {
-                                    const name = event.target.value.trim();
-                                    if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
-                                    else event.target.value = factory.name;
-                                }}
-                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
-                            />
+                            <h1>
+                                <input
+                                    key={factory.name}
+                                    defaultValue={factory.name}
+                                    maxLength={100}
+                                    aria-label="Factory name"
+                                    onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                                    onBlur={(event) => {
+                                        const name = event.target.value.trim();
+                                        if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
+                                        else event.target.value = factory.name;
+                                    }}
+                                    className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                                />
+                            </h1>
                         ) : (
                             <h1 className="font-display text-3xl font-semibold">{factory.name}</h1>
                         )}
@@ -557,7 +559,11 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                         <Label>Built</Label>
                                                         <Num value={`${Math.round(builtPercent(summary))}%`} />
                                                     </div>
-                                                    <Meter value={builtPercent(summary)} tone={builtPercent(summary) === 100 ? 'good' : 'primary'} />
+                                                    <Meter
+                                                        value={builtPercent(summary)}
+                                                        label={`Built in ${summary.line.name}`}
+                                                        tone={builtPercent(summary) === 100 ? 'good' : 'primary'}
+                                                    />
                                                 </div>
                                             </div>
                                         </Link>
@@ -614,6 +620,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                         <div className="flex-1">
                                                             <Meter
                                                                 value={builtPercent(summary)}
+                                                                label={`Built in ${summary.line.name}`}
                                                                 tone={builtPercent(summary) === 100 ? 'good' : 'primary'}
                                                             />
                                                         </div>

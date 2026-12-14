@@ -64,13 +64,14 @@ export function LinePowerDialog({
                     ))}
                 </div>
                 <fieldset disabled={!canEdit} className="contents">
-                    {rows.map((row) => (
+                    {rows.map((row, index) => (
                         <div key={row.uid} className="flex flex-wrap items-center gap-2">
                             <BuildingSelect
                                 className="min-w-44 flex-1"
                                 buildings={consumers}
                                 value={row.building_id}
                                 onChange={(building_id) => update(row.uid, { building_id })}
+                                label={`Machine, row ${index + 1}`}
                             />
                             <div className="w-24">
                                 <NumberField
@@ -78,7 +79,7 @@ export function LinePowerDialog({
                                     onChange={(count) => update(row.uid, { count: Math.floor(count) })}
                                     min={1}
                                     suffix="×"
-                                    label="Count"
+                                    label={`Count, row ${index + 1}`}
                                 />
                             </div>
                             <div className="w-32">
@@ -88,27 +89,33 @@ export function LinePowerDialog({
                                     min={1}
                                     max={250}
                                     suffix="% clock"
-                                    label="Clock speed"
+                                    label={`Clock speed, row ${index + 1}`}
                                 />
                             </div>
                             <span className="w-20 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>
-                            <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Remove"
-                                onClick={() => onChange(rows.filter((other) => other.uid !== row.uid))}
-                            >
-                                <Trash2 />
-                            </Button>
+                            {canEdit && (
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Remove row ${index + 1}`}
+                                    onClick={() => onChange(rows.filter((other) => other.uid !== row.uid))}
+                                >
+                                    <Trash2 />
+                                </Button>
+                            )}
                         </div>
                     ))}
-                    <Button
-                        variant="outline"
-                        className="border-dashed"
-                        onClick={() => onChange([...rows, { uid: `extra-${Date.now()}`, building_id: consumers[0].id, count: 1, clock_speed: 100 }])}
-                    >
-                        <Plus /> Add machines
-                    </Button>
+                    {canEdit && (
+                        <Button
+                            variant="outline"
+                            className="border-dashed"
+                            onClick={() =>
+                                onChange([...rows, { uid: `extra-${Date.now()}`, building_id: consumers[0].id, count: 1, clock_speed: 100 }])
+                            }
+                        >
+                            <Plus /> Add machines
+                        </Button>
+                    )}
                 </fieldset>
                 <div className="flex justify-between border-t pt-2 font-semibold">
                     <span>Total</span>

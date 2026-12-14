@@ -52,10 +52,10 @@ export function Members({ names }: { names: string[] }) {
     );
 }
 
-export function Meter({ value, tone = 'good' }: { value: number; tone?: 'good' | 'warn' | 'primary' }) {
+export function Meter({ value, label, tone = 'good' }: { value: number; label: string; tone?: 'good' | 'warn' | 'primary' }) {
     const color = { good: '[&>[data-slot=progress-indicator]]:bg-good', warn: '[&>[data-slot=progress-indicator]]:bg-warn', primary: '' }[tone];
 
-    return <Progress value={Math.min(value, 100)} className={cn('bg-muted h-2 rounded-[1px] border', color)} />;
+    return <Progress value={Math.min(value, 100)} aria-label={label} className={cn('bg-muted h-2 rounded-[1px] border', color)} />;
 }
 
 export function RolePill({ children }: { children: ReactNode }) {
