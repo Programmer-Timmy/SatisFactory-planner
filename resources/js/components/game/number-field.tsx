@@ -11,7 +11,7 @@ export function NumberField({
     label,
     disabled,
     min = 0,
-    max = Infinity,
+    max = 99999999,
 }: {
     value: number;
     onChange: (value: number) => void;

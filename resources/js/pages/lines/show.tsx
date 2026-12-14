@@ -325,6 +325,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [allOpen, setAllOpen] = useState({ open: line.steps.length <= 5, version: 0 });
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [state, setState] = useState<SaveState>('saved');
+    const [saveError, setSaveError] = useState<string>();
 
     const payload = useMemo(
         () => ({
@@ -382,30 +383,45 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     const currentKey = useRef(contentKey);
     currentKey.current = contentKey;
-    const lastRequest = useRef(0);
+    const inFlight = useRef(false);
+    const version = useRef(line.updated_at);
+    version.current = line.updated_at;
 
     const save = useCallback(
         (after?: () => void) => {
             if (contentKey === savedKey.current) return after?.();
-            const request = ++lastRequest.current;
+            if (inFlight.current) return;
+            inFlight.current = true;
             setState('saving');
-            router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {
-                    savedKey.current = contentKey;
-                    setState(currentKey.current === contentKey ? 'saved' : 'dirty');
-                    after?.();
+            setSaveError(undefined);
+            router.put(
+                `/factories/${factory.id}/lines/${line.id}`,
+                { ...latest.current, updated_at: version.current },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: () => {
+                        savedKey.current = contentKey;
+                        setState(currentKey.current === contentKey ? 'saved' : 'dirty');
+                        after?.();
+                    },
+                    onError: (errors) => {
+                        setSaveError(Object.values(errors)[0]);
+                        setState('error');
+                    },
+                    onFinish: () => {
+                        inFlight.current = false;
+                        setState((current) => (current === 'saving' ? 'error' : current));
+                    },
                 },
-                onError: () => setState('error'),
-                onFinish: () => request === lastRequest.current && setState((current) => (current === 'saving' ? 'error' : current)),
-            });
+            );
         },
         [contentKey, factory.id, line.id],
     );
 
     useEffect(() => {
         if (contentKey !== savedKey.current) setState((current) => (current === 'saving' ? current : 'dirty'));
+        else setState((current) => (current === 'dirty' ? 'saved' : current));
     }, [contentKey]);
 
     useEffect(() => {
@@ -520,7 +536,12 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     };
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
-    const inputs = [...(result?.imports ?? [])]
+    const needs = result?.imports ?? [];
+    const unused = [...new Set([...extractors, ...imports].map((row) => row.item_id))]
+        .filter((itemId) => !needs.some((need) => need.itemId === itemId))
+        .map((itemId) => ({ itemId, rate: 0 }));
+    const keepShown = (itemId: number) => setExpanded((all) => (all.includes(itemId) ? all : [...all, itemId]));
+    const inputs = [...needs, ...unused]
         .map((need) => ({ need, open: inputOf(need.itemId, need.rate).open }))
         .sort((a, b) => Number(b.open) - Number(a.open) || b.need.rate - a.need.rate);
     const openInputs = inputs.filter((input) => input.open);
@@ -559,7 +580,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             Saving
                                         </>
                                     )}
-                                    {state === 'error' && <span className="text-destructive">Could not save, check the values</span>}
+                                    {state === 'error' && <span className="text-destructive">{saveError ?? 'Could not save'}</span>}
                                 </span>
                             </>
                         )}
@@ -837,7 +858,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                     <li
                                                         className={cn(
                                                             'grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0',
-                                                            !shown && 'py-1.5 opacity-60',
+                                                            !shown && 'text-muted-foreground py-1.5',
                                                         )}
                                                     >
                                                         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -880,12 +901,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                                 free: available.get(`${other.id}:${need.itemId}`) ?? 0,
                                                                             }))}
                                                                             rows={rows}
-                                                                            onChange={(next) =>
+                                                                            onChange={(next) => {
+                                                                                keepShown(need.itemId);
                                                                                 setImports((all) => [
                                                                                     ...all.filter((row) => row.item_id !== need.itemId),
                                                                                     ...next,
-                                                                                ])
-                                                                            }
+                                                                                ]);
+                                                                            }}
                                                                         >
                                                                             <Button
                                                                                 variant="outline"
@@ -900,9 +922,11 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                         <RecipeSelect
                                                                             game={game}
                                                                             recipes={producers}
-                                                                            need={need}
+                                                                            need={{ ...need, rate: shortfall || need.rate }}
                                                                             heading={`Makes ${game.item.get(need.itemId)?.name}`}
-                                                                            onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
+                                                                            onSelect={(recipeId) =>
+                                                                                addProducer(recipeId, need.itemId, shortfall || need.rate)
+                                                                            }
                                                                         >
                                                                             <Button
                                                                                 variant="outline"
@@ -919,12 +943,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                             itemId={need.itemId}
                                                                             need={need.rate}
                                                                             rows={mined}
-                                                                            onChange={(next) =>
+                                                                            onChange={(next) => {
+                                                                                keepShown(need.itemId);
                                                                                 setExtractors((all) => [
                                                                                     ...all.filter((row) => row.item_id !== need.itemId),
                                                                                     ...next,
-                                                                                ])
-                                                                            }
+                                                                                ]);
+                                                                            }}
                                                                         >
                                                                             <Button variant="outline" size="icon-sm" aria-label="Mine this item">
                                                                                 <Pickaxe />

@@ -45,6 +45,7 @@ export type LineData = {
     id: number;
     name: string;
     is_active: boolean;
+    updated_at?: string;
     goals: GoalRow[];
     steps: StepRow[];
     extra_power: ExtraPowerRow[];
