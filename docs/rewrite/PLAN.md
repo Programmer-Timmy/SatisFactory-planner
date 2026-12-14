@@ -16,7 +16,8 @@ Built on branch `feature/laravel-rewrite`. Phases 1 to 7 are done in a first ver
 | 5 Factories, members, invites, policies | Done, with tests |
 | 6 Line editor | Works with live numbers. Save is a button with an unsaved changes warning, not autosave. No hand-added power rows and no Somersloop-aware recipe picker yet. |
 | 7 Factory overview | Lines, power, plants, members. Imports between lines are chosen in the line editor. |
-| 8 to 10 Diagram, dedicated server, admin | Not started |
+| 8 and 10 Diagram, admin | Not started |
+| 9 Dedicated server | Dropped, it does not fit a planner |
 | 11 Legacy import and cutover | Not started. Needs a dump of the old database. |
 
 ### Decisions that differ from the plan
@@ -184,7 +185,7 @@ Each phase ends with something that runs on a staging subdomain.
 | 6 | Production line editor as in the mockup, with autosave and an unsaved-changes warning | A line can be built, changed and reloaded without losing anything |
 | 7 | Factory overview: lines, totals, left over, power plants, imports between lines | The numbers match phase 3 |
 | 8 | Diagram and checklist | Feature parity with today |
-| 9 | Dedicated server page | Feature parity with today |
+| 9 | Dropped: dedicated server page | |
 | 10 | Admin: users, error logs, login attempts, site settings, update mail | Feature parity with today |
 | 11 | Data migration and cutover (see below) | The new site is live on the main domain |
 
@@ -202,7 +203,7 @@ Each phase ends with something that runs on a staging subdomain.
 | `/game_saves` | `/factories` |
 | `/game_save/{id}` | `/factories/{id}` |
 | `/game_save/{id}/production_line/{lineId}` | `/factories/{id}/lines/{lineId}` |
-| `/game_save/{id}/dedicated_server` | `/factories/{id}/server` |
+| `/game_save/{id}/dedicated_server` | `/factories/{id}` |
 | `/helpfulLinks` | `/links` |
 
 ## After parity
@@ -217,4 +218,4 @@ These came out of the usage review. They are cheap to add once the new editor ex
 
 1. Does the hosting support SSH, Composer and running `php artisan migrate`? The current deploy only uploads files over SFTP. If not, build `vendor/` in CI and upload it, or move to a host that supports Laravel.
 2. Is "Factory" the right name for what is now called "Game save"? The mockup uses it.
-3. Is the dedicated server feature used? If not, it can move to after the cutover.
+3. ~~Is the dedicated server feature used?~~ Dropped. It does not fit a planner.
