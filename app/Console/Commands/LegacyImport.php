@@ -23,9 +23,9 @@ class LegacyImport extends Command
         $count = $importer->import($this->argument('dump'), $this->option('dry-run'));
 
         $this->info(sprintf(
-            '%s %d users, %d factories, %d lines, %d steps and %d line imports.',
+            '%s %d users, %d factories, %d lines, %d steps, %d line imports and %d links.',
             $this->option('dry-run') ? 'Would import' : 'Imported',
-            $count['users'], $count['factories'], $count['lines'], $count['steps'], $count['imports'],
+            $count['users'], $count['factories'], $count['lines'], $count['steps'], $count['imports'], $count['links'],
         ));
         if ($count['skipped']) {
             $this->warn('Skipped: '.implode(', ', $count['skipped']));

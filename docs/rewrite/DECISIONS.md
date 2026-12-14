@@ -35,10 +35,28 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - The input recipe picker shows the machines needed per recipe at 100% clock without Somersloop. A collapsed step card shows its by-product.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 
+## Site and admin
+
+- Helpful links and the changelog are public. A link suggested by a user waits for an admin to approve it, a link suggested by an admin is approved at once. The changelog comes from `database/data/changelog.json`, newest first.
+- Admin pages sit behind the `admin` middleware (`users.is_admin`). There is no separate site owner. An admin cannot change or delete their own account there.
+- Login attempts and 403 or 404 responses are logged in the database and pruned after 90 days (`model:prune`, scheduled daily). Unknown URLs reach the logger through a fallback route.
+- The admin overview shows daily charts (7, 30 or 90 days) of new users, logins and errors, built from plain HTML with the fixed series colors. Each chart has a hover tooltip and a hidden table for screen readers.
+- Every admin list page has a summary row, a daily chart, a period choice (7, 30 or 90 days) and filters kept in the address, so a view can be shared as a link.
+- Users can switch update mails on or off in their profile (`wants_updates`). An account without a password (Google sign-in) sets a password without a current one and confirms deleting by typing its email address.
+- `php artisan db:seed --class=DemoDataSeeder` fills users, login attempts and errors for the admin pages. Demo users end in `@demo.test`. It runs only once.
+- Email verification is required (`MustVerifyEmail`, `verified` middleware on the planner and admin routes). Unverified users can still open the public pages and their settings. Changing the email address asks for verification again, a Google sign-in counts as verified, and imported old users keep their old verified state.
+- Mails use the published Laravel mail views in `resources/views/vendor/mail` with the site colors (orange buttons, the SP mark, the same greys). New mails are markdown mails so they get the same look. Verification and password reset mails are queued (`QueuedVerifyEmail`, `QueuedResetPassword`).
+- Anything that sends mail or can be spammed has a named rate limiter in `AppServiceProvider` (register, password reset, profile, suggest link, update mail), plus the login and verification limits. Use named limiters, because a plain `throttle:5,1` shares one counter between all routes for a signed in user.
+- Users have a unique `username` (max 45) instead of a name. It is shown in member lists, the admin pages and the account menu. A Google sign-in gets a username made from the Google name, with a number added if it is taken. An admin can send a user a password reset link from the user list, and users reset it themselves through Forgot password.
+- The members dialog shows a role guide table (`resources/js/lib/roles.ts`). Keep it in step with the factory policy when permissions change.
+- Maintenance mode is a flag in `site_settings`. Admins, the allowed IP addresses and the login page stay reachable. Everyone else gets a 503.
+- The update mail is queued per user, only for verified users who want updates, so a queue worker must run.
+- A member can hide a factory for themselves (`factory_members.hidden_at`). Hidden factories are listed under the factories on the overview with a Show button.
+
 ## Data
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
-- `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory that an owner already has with the same name is skipped, so the command can be run again. `--dry-run` rolls everything back. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
+- `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory that an owner already has with the same name is skipped, so the command can be run again. `--dry-run` rolls everything back. Helpful links are imported too. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
 
 ## Frontend components
 

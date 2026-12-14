@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -21,6 +22,7 @@ class ProfileController extends Controller
     {
         return Inertia::render('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
+            'hasPassword' => $request->user()->password !== null,
             'status' => $request->session()->get('status'),
         ]);
     }
@@ -32,11 +34,16 @@ class ProfileController extends Controller
     {
         $request->user()->fill($request->validated());
 
-        if ($request->user()->isDirty('email')) {
+        $changed = $request->user()->isDirty('email');
+        if ($changed) {
             $request->user()->email_verified_at = null;
         }
 
         $request->user()->save();
+
+        if ($changed) {
+            $request->user()->sendEmailVerificationNotification();
+        }
 
         return to_route('profile.edit');
     }
@@ -46,11 +53,10 @@ class ProfileController extends Controller
      */
     public function destroy(Request $request, DeleteUser $delete): RedirectResponse
     {
-        $request->validate([
-            'password' => ['required', 'current_password'],
-        ]);
-
         $user = $request->user();
+        $request->validate($user->password === null
+            ? ['email' => ['required', Rule::in([$user->email])]]
+            : ['password' => ['required', 'current_password']]);
 
         Auth::logout();
 

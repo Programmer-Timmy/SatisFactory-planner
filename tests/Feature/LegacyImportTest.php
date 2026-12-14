@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role;
 use App\Models\Factory;
+use App\Models\HelpfulLink;
 use App\Models\ProductionStep;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,6 +30,7 @@ INSERT INTO `production_lines` (`id`, `title`, `active`, `created_at`, `updated_
 INSERT INTO `production_settings` (`id`, `clock_speed`, `use_somersloop`) VALUES (7, 150.0, 1);
 INSERT INTO `production` (`id`, `production_lines_id`, `recipe_id`, `export_ammount_per_min`, `quantity`, `local_usage`, `export_ammount_per_min2`, `local_usage2`, `recipe_id2`, `production_settings_id`) VALUES (1, 1, 1, 40, 40, 0, NULL, NULL, NULL, 7);
 INSERT INTO `checklist` (`id`, `production_lines_id`, `production_id`, `been_build`, `been_tested`) VALUES (1, 1, 1, 1, 0);
+INSERT INTO `helpful_links` (`id`, `name`, `description`, `url`, `approved`) VALUES (1, 'Wiki', 'The wiki', 'https://wiki.example', 1);
 INSERT INTO `output` (`id`, `ammount`, `production_lines_id`, `items_id`) VALUES (1, 25, 1, 1), (2, 15, 1, 1), (3, 5, 1, 2);
 SQL);
 
@@ -52,7 +54,7 @@ SQL);
         $this->assertTrue($ada->is_admin);
         $this->assertNotNull($ada->email_verified_at);
         $this->assertNull($bob->email_verified_at);
-        $this->assertSame("O'Neil (Bob)", $bob->name);
+        $this->assertSame("O'Neil (Bob)", $bob->username);
         $this->assertSame('$2y$10$vDgbPgbZ0EP7NK7ct6xteO5JUh5y7LZFKz9LP0GpYhcV79PwuwN22', $ada->password);
         $this->assertSame(Role::Owner, $factory->roleOf($ada));
         $this->assertSame(Role::FactoryWorker, $factory->roleOf($bob));
@@ -63,6 +65,7 @@ SQL);
         $this->assertTrue($step->is_built);
         $this->assertFalse($step->is_tested);
         $this->assertEquals(40, $line->goals()->sole()->rate);
+        $this->assertTrue(HelpfulLink::where('url', 'https://wiki.example')->sole()->approved);
     }
 
     public function test_a_dry_run_changes_nothing(): void

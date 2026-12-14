@@ -18,7 +18,7 @@ class FactoryController extends Controller
         $memberships = $request->user()->factories()
             ->with(['lines.goals', 'lines.steps', 'lines.extraPower', 'lines.extractors', 'powerPlants', 'members'])
             ->get();
-        $inviters = User::whereIn('id', $memberships->pluck('pivot.invited_by')->filter())->pluck('name', 'id');
+        $inviters = User::whereIn('id', $memberships->pluck('pivot.invited_by')->filter())->pluck('username', 'id');
 
         return Inertia::render('factories/index', [
             'factories' => $memberships->whereNotNull('pivot.accepted_at')->whereNull('pivot.hidden_at')->values()
@@ -28,10 +28,12 @@ class FactoryController extends Controller
                     'role' => $factory->pivot->role,
                     'shared_by' => $inviters[$factory->pivot->invited_by] ?? null,
                     'edited_at' => $factory->lines->pluck('updated_at')->push($factory->updated_at)->max(),
-                    'members' => $factory->members->whereNotNull('pivot.accepted_at')->pluck('name')->values(),
+                    'members' => $factory->members->whereNotNull('pivot.accepted_at')->pluck('username')->values(),
                     'power_plants' => $factory->powerPlants,
                     'lines' => $factory->lines,
                 ]),
+            'hidden' => $memberships->whereNotNull('pivot.accepted_at')->whereNotNull('pivot.hidden_at')->values()
+                ->map(fn (Factory $factory) => ['id' => $factory->id, 'name' => $factory->name]),
             'invites' => $memberships->whereNull('pivot.accepted_at')->values()
                 ->map(fn (Factory $factory) => [
                     'id' => $factory->id,
@@ -61,13 +63,23 @@ class FactoryController extends Controller
             'role' => $factory->roleOf($request->user())->value,
             'members' => $factory->members->map(fn ($member) => [
                 'id' => $member->id,
-                'name' => $member->name,
+                'name' => $member->username,
                 'role' => $member->pivot->role,
                 'accepted' => $member->pivot->accepted_at !== null,
             ]),
             'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed', 'fueled']),
             'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'extractors', 'imports'])->get(),
         ]);
+    }
+
+    public function visibility(Request $request, Factory $factory): RedirectResponse
+    {
+        $this->authorize('view', $factory);
+
+        $hidden = $request->validate(['hidden' => ['required', 'boolean']])['hidden'];
+        $factory->members()->updateExistingPivot($request->user(), ['hidden_at' => $hidden ? now() : null]);
+
+        return $hidden ? to_route('factories.index') : back();
     }
 
     public function update(SaveFactoryRequest $request, Factory $factory): RedirectResponse

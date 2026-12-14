@@ -17,12 +17,22 @@ class LegacyImporter
     public function import(string $path, bool $dryRun = false): array
     {
         $dump = $this->reader->read($path);
-        $count = ['users' => 0, 'factories' => 0, 'lines' => 0, 'steps' => 0, 'imports' => 0, 'skipped' => []];
+        $count = ['users' => 0, 'factories' => 0, 'lines' => 0, 'steps' => 0, 'imports' => 0, 'links' => 0, 'skipped' => []];
 
         DB::beginTransaction();
         try {
             $users = $this->users($dump['users'] ?? [], $count);
             $this->factories($dump, $users, $count);
+            foreach ($dump['helpful_links'] ?? [] as $link) {
+                $count['links'] += DB::table('helpful_links')->insertOrIgnore([
+                    'name' => $link['name'],
+                    'description' => trim($link['description']),
+                    'url' => $link['url'],
+                    'approved' => (bool) $link['approved'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
             $dryRun ? DB::rollBack() : DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -41,7 +51,7 @@ class LegacyImporter
             $existing = DB::table('users')->where('email', $row['email'])->value('id');
             if (! $existing) {
                 $existing = DB::table('users')->insertGetId([
-                    'name' => $row['username'],
+                    'username' => $row['username'],
                     'email' => $row['email'],
                     'password' => $row['password_hash'] ?: null,
                     'google_id' => $row['google_id'],

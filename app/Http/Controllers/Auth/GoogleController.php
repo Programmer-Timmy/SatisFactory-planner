@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 
@@ -23,7 +24,12 @@ class GoogleController extends Controller
         $user = User::firstWhere('google_id', $google->getId()) ?? User::firstWhere('email', $google->getEmail());
 
         if (! $user) {
-            $user = User::create(['name' => $google->getName(), 'email' => $google->getEmail()]);
+            $base = Str::limit(Str::slug($google->getNickname() ?: $google->getName(), '_') ?: 'player', 38, '');
+            $username = $base;
+            for ($i = 2; User::where('username', $username)->exists(); $i++) {
+                $username = $base.$i;
+            }
+            $user = User::create(['username' => $username, 'email' => $google->getEmail()]);
         } elseif ($user->email_verified_at === null) {
             $user->password = null;
         }

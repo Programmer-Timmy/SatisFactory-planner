@@ -110,6 +110,22 @@ class FactoryTest extends TestCase
         $this->assertSame(Role::Supervisor, $factory->roleOf($worker));
     }
 
+    public function test_a_member_can_hide_and_show_a_factory_for_themselves_only(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+        $factory->members()->attach($other, ['role' => Role::Engineer->value, 'accepted_at' => now()]);
+
+        $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => true])->assertRedirect('/factories');
+        $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 0)->has('hidden', 1));
+        $this->actingAs($other)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1)->has('hidden', 0));
+
+        $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => false]);
+        $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1));
+        $this->actingAs(User::factory()->create())->patch("/factories/{$factory->id}/visibility", ['hidden' => true])->assertForbidden();
+    }
+
     public function test_an_owner_cannot_be_invited_as_owner_or_removed(): void
     {
         $owner = User::factory()->create();

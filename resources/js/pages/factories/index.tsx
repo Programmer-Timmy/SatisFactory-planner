@@ -28,6 +28,7 @@ interface FactorySummary {
 
 interface Props {
     factories: FactorySummary[];
+    hidden: { id: number; name: string }[];
     invites: { id: number; name: string; role: string; invited_by: string | null }[];
 }
 
@@ -122,7 +123,7 @@ function NewFactory({ children }: { children: React.ReactNode }) {
     );
 }
 
-export default function Index({ factories, invites }: Props) {
+export default function Index({ factories, hidden, invites }: Props) {
     const { game } = useGameData();
 
     return (
@@ -175,6 +176,30 @@ export default function Index({ factories, invites }: Props) {
                         </button>
                     </NewFactory>
                 </div>
+
+                {hidden.length > 0 && (
+                    <div className="mt-8">
+                        <Label>Hidden factories</Label>
+                        <ul className="mt-2 grid gap-2">
+                            {hidden.map((factory) => (
+                                <li key={factory.id} className="flex items-center gap-3">
+                                    <Link href={`/factories/${factory.id}`} className="hover:underline">
+                                        {factory.name}
+                                    </Link>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() =>
+                                            router.patch(`/factories/${factory.id}/visibility`, { hidden: false }, { preserveScroll: true })
+                                        }
+                                    >
+                                        Show
+                                    </Button>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </section>
         </AppLayout>
     );

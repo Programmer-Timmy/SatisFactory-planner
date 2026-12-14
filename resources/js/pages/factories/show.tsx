@@ -2,6 +2,7 @@ import { calculateFactory, powerProduction } from '@/calc';
 import { PowerPlantsEditor } from '@/components/game/power-plants-editor';
 import { Hint } from '@/components/hint';
 import { Crumbs, Label, Members, Meter, Num, Panel, PanelHeader, RolePill } from '@/components/panel';
+import { RoleGuide } from '@/components/role-guide';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -12,11 +13,12 @@ import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
 import { toCalcLine, toPowerPlants } from '@/lib/lines';
+import { roles } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
+import { EyeOff, LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface Props {
@@ -246,7 +248,7 @@ function BuiltPanel({ game, factoryId, summaries }: { game: GameLookup; factoryI
 function RoleSelect({ label, value, onChange }: { label: string; value: string; onChange: (role: string) => void }) {
     return (
         <Select value={value} onValueChange={onChange}>
-            <SelectTrigger aria-label={label} className="w-auto min-w-36">
+            <SelectTrigger aria-label={label} title={roles.find((role) => role.value === value)?.short} className="w-auto min-w-36">
                 <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -301,6 +303,7 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                         </li>
                     ))}
                 </ul>
+                <RoleGuide />
                 {canInvite && (
                     <form
                         className="flex flex-wrap gap-2"
@@ -446,6 +449,10 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                     </div>
                     <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
                         <MembersDialog factoryId={factory.id} role={role} members={members} />
+                        <Button variant="outline" onClick={() => router.patch(`/factories/${factory.id}/visibility`, { hidden: true })}>
+                            <EyeOff />
+                            Hide
+                        </Button>
                         {game && (
                             <Dialog>
                                 <DialogTrigger asChild>

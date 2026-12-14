@@ -3,9 +3,13 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Notifications\QueuedVerifyEmail;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
@@ -54,5 +58,36 @@ class EmailVerificationTest extends TestCase
         $this->actingAs($user)->get($verificationUrl);
 
         $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_unverified_users_cannot_use_the_planner_until_they_verify(): void
+    {
+        $user = User::factory()->unverified()->create();
+
+        $this->actingAs($user)->get('/factories')->assertRedirect(route('verification.notice'));
+        $this->actingAs($user)->get('/settings/profile')->assertOk();
+        $this->actingAs(User::factory()->create())->get('/factories')->assertOk();
+    }
+
+    public function test_changing_the_email_address_asks_for_verification_again(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/settings/profile', ['username' => $user->username, 'email' => 'new@example.com', 'wants_updates' => false]);
+
+        $this->assertNull($user->fresh()->email_verified_at);
+        Notification::assertSentTo($user->fresh(), QueuedVerifyEmail::class);
+    }
+
+    public function test_verification_and_reset_mails_go_through_the_queue(): void
+    {
+        Queue::fake();
+        $user = User::factory()->unverified()->create();
+
+        $user->sendEmailVerificationNotification();
+        $user->sendPasswordResetNotification('token');
+
+        Queue::assertPushed(SendQueuedNotifications::class, 2);
     }
 }
