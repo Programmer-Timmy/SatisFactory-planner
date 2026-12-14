@@ -21,10 +21,11 @@ class GoogleController extends Controller
     public function callback(): RedirectResponse
     {
         $google = Socialite::driver('google')->user();
+        $email = Str::lower($google->getEmail());
 
         $user = User::firstWhere('google_id', $google->getId());
         $linkedByEmail = ! $user;
-        $user ??= User::firstWhere('email', $google->getEmail());
+        $user ??= User::firstWhere('email', $email);
 
         if (! $user) {
             $base = Str::limit(Str::slug($google->getNickname() ?: $google->getName(), '_') ?: 'player', 38, '');
@@ -32,7 +33,7 @@ class GoogleController extends Controller
             for ($i = 2; User::where('username', $username)->exists(); $i++) {
                 $username = $base.$i;
             }
-            $user = User::create(['username' => $username, 'email' => $google->getEmail()])->forceFill(['email_verified_at' => now()]);
+            $user = User::create(['username' => $username, 'email' => $email])->forceFill(['email_verified_at' => now()]);
         } elseif ($linkedByEmail && $user->email_verified_at === null) {
             $user->forceFill(['password' => null, 'remember_token' => Str::random(60), 'email_verified_at' => now()]);
             DB::table('sessions')->where('user_id', $user->id)->delete();

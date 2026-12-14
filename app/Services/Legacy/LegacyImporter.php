@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\ProductionLine;
 use App\Models\Recipe;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class LegacyImporter
 {
@@ -52,6 +53,7 @@ class LegacyImporter
     {
         $ids = [];
         foreach ($rows as $row) {
+            $row['email'] = Str::lower($row['email']);
             $existing = DB::table('users')->where('email', $row['email'])->value('id');
             if (! $existing) {
                 $existing = DB::table('users')->insertGetId([
