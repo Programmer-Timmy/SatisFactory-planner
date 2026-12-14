@@ -29,9 +29,9 @@ export function AppHeader() {
                     <span className="bg-primary text-primary-foreground grid size-[26px] place-items-center text-[0.8rem] [clip-path:polygon(0_0,100%_0,100%_70%,70%_100%,0_100%)]">
                         SP
                     </span>
-                    Satisfactory Planner
+                    <span className="hidden sm:inline">Satisfactory Planner</span>
                 </Link>
-                <nav className="hidden flex-1 gap-1 md:flex" aria-label="Main">
+                <nav className="flex flex-1 gap-1 overflow-x-auto" aria-label="Main">
                     {nav.map(([label, href]) => (
                         <Link
                             key={href}

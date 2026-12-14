@@ -1,5 +1,6 @@
 import { calculateLine, powerProduction } from '@/calc';
 import { Label, Members, Meter, Num, Panel, RolePill } from '@/components/panel';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -124,7 +125,7 @@ function NewFactory({ children }: { children: React.ReactNode }) {
 }
 
 export default function Index({ factories, hidden, invites }: Props) {
-    const { game } = useGameData();
+    const { game, error } = useGameData();
 
     return (
         <AppLayout>
@@ -143,6 +144,11 @@ export default function Index({ factories, hidden, invites }: Props) {
                     </NewFactory>
                 </div>
 
+                {error && (
+                    <Alert variant="destructive" className="mb-4">
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
                 {invites.map((invite) => (
                     <Panel key={invite.id} className="border-l-secondary mb-4 flex-row flex-wrap items-center gap-3 border-l-[3px] px-3.5 py-2.5">
                         <Avatar className="size-[30px]">

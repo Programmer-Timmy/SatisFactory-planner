@@ -3,6 +3,7 @@ import { PowerPlantsEditor } from '@/components/game/power-plants-editor';
 import { Hint } from '@/components/hint';
 import { Crumbs, Label, Members, Meter, Num, Panel, PanelHeader, RolePill } from '@/components/panel';
 import { RoleGuide } from '@/components/role-guide';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -18,7 +19,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { EyeOff, LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
+import { EyeOff, LayoutGrid, List, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface Props {
@@ -291,13 +292,16 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                                 <RolePill>{roleLabel(member.role)}</RolePill>
                             )}
                             {!member.accepted && <Badge variant="outline">Invited</Badge>}
-                            {canInvite && member.role !== 'owner' && (
+                            {(canInvite || member.id === me) && member.role !== 'owner' && (
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() => router.delete(`/factories/${factoryId}/members/${member.id}`, { preserveScroll: true })}
+                                    onClick={() =>
+                                        confirm(member.id === me ? 'Leave this factory?' : `Remove ${member.name} from this factory?`) &&
+                                        router.delete(`/factories/${factoryId}/members/${member.id}`, { preserveScroll: true })
+                                    }
                                 >
-                                    Remove
+                                    {member.id === me ? 'Leave' : 'Remove'}
                                 </Button>
                             )}
                         </li>
@@ -373,7 +377,7 @@ function NewLineDialog({ factoryId }: { factoryId: number }) {
 }
 
 export default function Show({ factory, role, members, powerPlants, lines }: Props) {
-    const { game } = useGameData();
+    const { game, error } = useGameData();
     const [layout, setLayout] = useState<'table' | 'cards'>('cards');
     const canEdit = role !== 'factory_worker';
 
@@ -447,6 +451,15 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                             <EyeOff />
                             Hide
                         </Button>
+                        {role === 'owner' && (
+                            <Button
+                                variant="outline"
+                                onClick={() => confirm(`Delete ${factory.name} and all its lines?`) && router.delete(`/factories/${factory.id}`)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </Button>
+                        )}
                         {game && (
                             <Dialog>
                                 <DialogTrigger asChild>
@@ -471,6 +484,11 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                     </div>
                 </div>
 
+                {error && (
+                    <Alert variant="destructive" className="mb-4">
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
                 {game && (
                     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                         <Panel>
