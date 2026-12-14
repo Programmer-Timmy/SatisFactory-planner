@@ -13,6 +13,12 @@ describe('calculateLine', () => {
         expect(result.imports).toEqual([{ itemId: OIL, rate: 30 }]);
     });
 
+    it('uses the power of the recipe when it has its own', () => {
+        const variable = { ...data, recipes: data.recipes.map((recipe) => (recipe.id === 3 ? { ...recipe, power_used: 12 } : recipe)) };
+
+        expect(calculateLine(line([step(3, 20)]), variable).power).toBeCloseTo(12);
+    });
+
     it('needs more machines at a lower clock and uses less power per machine', () => {
         const result = calculateLine(line([step(3, 20, 50)]), data);
 

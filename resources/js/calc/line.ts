@@ -92,7 +92,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         return {
             machines,
             build,
-            power: building ? stepPower(build, step.clockSpeed, building.power_used, step.useSomersloop) : 0,
+            power: building ? stepPower(build, step.clockSpeed, recipe?.power_used ?? building.power_used, step.useSomersloop) : 0,
             needs: needs[index],
             used: mainUsed[index],
             left: clean(mainLeft[index]),

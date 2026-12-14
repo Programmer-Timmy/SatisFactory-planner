@@ -25,6 +25,7 @@ export interface GameRecipe {
     name: string;
     is_alternate: boolean;
     building_id: number;
+    power_used?: number | null;
     ingredients: RecipeLine[];
     products: RecipeLine[];
 }

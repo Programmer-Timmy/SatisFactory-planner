@@ -104,6 +104,7 @@ class DocsParser
         }
 
         $name = $class['mDisplayName'];
+        $factor = (float) ($class['mVariablePowerConsumptionFactor'] ?? 0);
         $isAlternate = str_starts_with($name, 'Alternate: ');
         if ($isAlternate) {
             $name = substr($name, 11).' (Alternate)';
@@ -114,6 +115,7 @@ class DocsParser
             'name' => $name,
             'is_alternate' => $isAlternate,
             'building' => $buildingClass,
+            'power_used' => $factor > 1 ? (float) $class['mVariablePowerConsumptionConstant'] + $factor / 2 : null,
             'ingredients' => $this->amounts($class['mIngredients'], $items, $minutes),
             'products' => $products,
         ];

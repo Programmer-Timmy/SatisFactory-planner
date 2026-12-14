@@ -30,7 +30,7 @@ return new class extends Migration
         Schema::create('power_plants', function (Blueprint $table) {
             $table->id();
             $table->foreignId('factory_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('building_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('building_id')->constrained()->restrictOnDelete();
             $table->unsignedInteger('count');
             $table->decimal('clock_speed', 7, 4)->default(100);
         });
@@ -47,7 +47,7 @@ return new class extends Migration
         Schema::create('line_goals', function (Blueprint $table) {
             $table->id();
             $table->foreignId('production_line_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('item_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('item_id')->constrained()->restrictOnDelete();
             $table->decimal('rate', 12, 4);
             $table->unsignedInteger('position')->default(0);
         });
@@ -55,7 +55,7 @@ return new class extends Migration
         Schema::create('production_steps', function (Blueprint $table) {
             $table->id();
             $table->foreignId('production_line_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('recipe_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('recipe_id')->constrained()->restrictOnDelete();
             $table->decimal('rate', 12, 4);
             $table->decimal('clock_speed', 7, 4)->default(100);
             $table->boolean('use_somersloop')->default(false);
@@ -68,7 +68,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('importing_line_id')->constrained('production_lines')->cascadeOnDelete();
             $table->foreignId('exporting_line_id')->constrained('production_lines')->cascadeOnDelete();
-            $table->foreignId('item_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('item_id')->constrained()->restrictOnDelete();
             $table->decimal('rate', 12, 4);
             $table->unique(['importing_line_id', 'exporting_line_id', 'item_id']);
         });
@@ -76,7 +76,7 @@ return new class extends Migration
         Schema::create('line_extra_power', function (Blueprint $table) {
             $table->id();
             $table->foreignId('production_line_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('building_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('building_id')->constrained()->restrictOnDelete();
             $table->unsignedInteger('count');
             $table->decimal('clock_speed', 7, 4)->default(100);
         });

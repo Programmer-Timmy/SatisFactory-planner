@@ -6,6 +6,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - The database stores choices only. Every calculated number comes from the TypeScript engine in `resources/js/calc`. Do not store results.
 - Game data is served through `/game-data` and read with `useGameData`.
+- User data points to game data with `restrictOnDelete`. A game data import that would remove an item, building or recipe that is still in use fails instead of deleting user data.
 - No `owner_id` on `factories`. The owner is a member with role `owner`.
 - Role permissions live in `App\Enums\Role` and `FactoryPolicy`. The frontend only mirrors them (`canEdit`).
 - Owners and engineers change a member's role in the Members dialog. The owner role cannot be given or taken.
@@ -25,6 +26,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - The inputs panel has an Open and a Covered group, each sorted by rate, with the covered ones dimmed. An input is open when it is not fully supplied by lines and miners, or when a line is asked for more than it has free (`lib/inputs.ts`). A switch shows only the open ones. Covered inputs are one line and expand on click, open inputs always show their buttons and badges.
 - Resource nodes have no identity in the planner. Whether two lines use the same node is up to the user, because the planner cannot know which nodes a player has.
 - The engine splits an input over its suppliers in this order: one pool per extractor row (`Flow.supplier = 'mined:<row index>'`), then one pool per imported line (`Flow.supplier = <line id>`). What is left has no supplier and shows as "Not supplied". Unused extractor capacity becomes left over. The diagram only shows what is configured, not whether the other line can really deliver it.
+- Buildings with variable power (Particle Accelerator, Converter, Quantum Encoder) use the average power of the recipe, its constant plus half its factor (`recipes.power_used`). Other recipes use the power of their building.
 - Power consumers such as stations, lights, the elevator, jump pads, the radar tower and the drone port are imported as buildings, so they can be added to the line power.
 - Show the "+" on an input only when a recipe makes that item.
 - Without edit rights the line page is read only: edit actions are hidden and fields sit in a disabled `fieldset`.

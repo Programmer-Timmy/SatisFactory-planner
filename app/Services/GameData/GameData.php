@@ -28,6 +28,7 @@ class GameData
                 'name' => $recipe->name,
                 'is_alternate' => $recipe->is_alternate,
                 'building_id' => $recipe->building_id,
+                'power_used' => $recipe->power_used === null ? null : (float) $recipe->power_used,
                 'ingredients' => $recipe->ingredients->map(fn ($item) => ['item_id' => $item->id, 'rate' => (float) $item->pivot->amount_per_min])->all(),
                 'products' => $recipe->products->map(fn ($item) => ['item_id' => $item->id, 'rate' => (float) $item->pivot->amount_per_min])->all(),
             ])->all(),

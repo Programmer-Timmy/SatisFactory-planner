@@ -24,14 +24,15 @@ class GameDataImporter
                 'name' => $recipe['name'],
                 'is_alternate' => $recipe['is_alternate'],
                 'building_id' => $buildingIds[$recipe['building']],
+                'power_used' => $recipe['power_used'],
             ])->unique(fn ($row) => $row['class_name'].'|'.$row['building_id'])->values();
 
-            Recipe::upsert($recipeRows->all(), ['class_name', 'building_id'], ['name', 'is_alternate']);
+            Recipe::upsert($recipeRows->all(), ['class_name', 'building_id'], ['name', 'is_alternate', 'power_used']);
 
             $recipeIds = Recipe::get(['id', 'class_name', 'building_id'])
                 ->mapWithKeys(fn ($recipe) => [$recipe->class_name.'|'.$recipe->building_id => $recipe->id]);
 
-            Recipe::whereNotIn('id', $recipeIds->values())->delete();
+            Recipe::whereNotIn('id', $recipeRows->map(fn ($row) => $recipeIds[$row['class_name'].'|'.$row['building_id']]))->delete();
             DB::table('recipe_ingredients')->delete();
             DB::table('recipe_products')->delete();
 

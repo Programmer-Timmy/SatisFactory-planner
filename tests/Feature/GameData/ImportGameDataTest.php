@@ -3,7 +3,9 @@
 namespace Tests\Feature\GameData;
 
 use App\Models\Building;
+use App\Models\Factory;
 use App\Models\Recipe;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -40,6 +42,14 @@ class ImportGameDataTest extends TestCase
         );
     }
 
+    public function test_import_stores_the_average_power_of_recipes_with_variable_power(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->assertEquals(500, Recipe::firstWhere('class_name', 'Recipe_Plutonium_C')->power_used);
+        $this->assertNull(Recipe::firstWhere('class_name', 'Recipe_Plastic_C')->power_used);
+    }
+
     public function test_import_can_run_twice_without_duplicates(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();
@@ -47,6 +57,30 @@ class ImportGameDataTest extends TestCase
         $this->artisan('game-data:import')->assertSuccessful();
 
         $this->assertSame($count, Recipe::count());
+    }
+
+    public function test_import_removes_recipes_that_left_the_game(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+        $old = Recipe::create(['class_name' => 'Recipe_Old_C', 'name' => 'Old', 'is_alternate' => false, 'building_id' => Building::value('id')]);
+
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->assertModelMissing($old);
+    }
+
+    public function test_import_fails_instead_of_deleting_steps_that_use_a_removed_recipe(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+        $old = Recipe::create(['class_name' => 'Recipe_Old_C', 'name' => 'Old', 'is_alternate' => false, 'building_id' => Building::value('id')]);
+        $step = Factory::create(['name' => 'Main'])->lines()->create(['name' => 'Line'])->steps()->create(['recipe_id' => $old->id, 'rate' => 10, 'clock_speed' => 100]);
+
+        $this->expectException(QueryException::class);
+        try {
+            $this->artisan('game-data:import');
+        } finally {
+            $this->assertModelExists($step);
+        }
     }
 
     public function test_endpoint_returns_cached_game_data_with_etag(): void
