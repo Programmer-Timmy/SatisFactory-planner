@@ -14,7 +14,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 ## Production lines
 
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
-- A save sends the `updated_at` of the line it started from. When the line changed since, the save is refused with an `updated_at` error and the editor offers to load the other version. Nothing is merged.
+- A save sends the `updated_at` of the line it started from. When the line changed since, the save is refused with an `updated_at` error and the editor offers to load the other version. Nothing is merged. The editor sends the version it last loaded or saved itself, not the `line` prop, because Inertia also refreshes props on a refused save. It does not save while a save runs or after a conflict, until the other version is loaded.
 - Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.
@@ -57,7 +57,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
 
 - The home page shows the planner with real screenshots from `public/images/home`, taken from the Big Little Factory seed. No illustrations. Retake them when the screens change.
-- `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Register to save.
+- `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Create an account.
 - The app header works for guests too, with Log in and Register instead of the account menu.
 
 - `/privacy` describes only what the site really does. Update it in the same commit when data, cookies, third parties or retention change. The contact address comes from `PRIVACY_EMAIL`.

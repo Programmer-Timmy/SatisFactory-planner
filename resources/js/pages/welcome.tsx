@@ -33,7 +33,7 @@ const showcase = [
 
 const more: [string, string][] = [
     ['Mining', 'Mine the inputs of a line with groups of nodes, each with its own purity, miner and clock.'],
-    ['Play together', 'Invite friends as owner, engineer, supervisor or factory worker.'],
+    ['Play together', 'Invite friends as engineer, supervisor or factory worker, from full edit rights down to read only.'],
     ['Somersloops', 'Double the output of a machine and see what it does to the power.'],
     ['Export and import', 'Save a line to a file and load it into another factory.'],
 ];
@@ -104,7 +104,7 @@ export default function Welcome() {
                 <section className="bg-card grid gap-4 rounded-sm border p-6 sm:p-8">
                     <h2 className="font-display text-3xl font-semibold">Try it first</h2>
                     <p className="text-muted-foreground max-w-2xl">
-                        The demo is the real production line editor. Change anything you like. Nothing is saved until you make an account.
+                        The demo is the real production line editor. Change anything you like. Nothing you do there is saved.
                     </p>
                     {actions}
                 </section>

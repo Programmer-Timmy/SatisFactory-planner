@@ -378,18 +378,21 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
 
     const currentKey = useRef(contentKey);
     currentKey.current = contentKey;
+    const version = useRef(line.updated_at ?? null);
 
     const save = useCallback(
         (after?: () => void) => {
+            if (state === 'saving' || state === 'conflict') return;
             if (demo || contentKey === savedKey.current) return after?.();
             setState('saving');
             router.put(
                 `/factories/${factory.id}/lines/${line.id}`,
-                { ...latest.current, updated_at: line.updated_at ?? null },
+                { ...latest.current, updated_at: version.current },
                 {
                     preserveScroll: true,
                     preserveState: true,
-                    onSuccess: () => {
+                    onSuccess: (page) => {
+                        version.current = (page.props.line as LineData).updated_at ?? null;
                         savedKey.current = contentKey;
                         setState(currentKey.current === contentKey ? 'saved' : 'dirty');
                         after?.();
@@ -398,11 +401,11 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                 },
             );
         },
-        [contentKey, demo, factory.id, line.id, line.updated_at],
+        [contentKey, demo, factory.id, line.id, state],
     );
 
     useEffect(() => {
-        if (contentKey !== savedKey.current) setState((current) => (current === 'saving' ? current : 'dirty'));
+        if (contentKey !== savedKey.current) setState((current) => (current === 'saving' || current === 'conflict' ? current : 'dirty'));
     }, [contentKey]);
 
     useEffect(() => {
@@ -569,7 +572,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                 </Hint>
                                 {demo ? (
                                     <Button asChild className="flex-1 sm:flex-none">
-                                        <Link href={route('register')}>Register to save</Link>
+                                        <Link href={route('register')}>Create an account</Link>
                                     </Button>
                                 ) : (
                                     <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">

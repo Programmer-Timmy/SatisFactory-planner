@@ -26,7 +26,13 @@ const data: [string, string, string, string][] = [
         'Session: IP address, browser and time of your last visit',
         'To keep you logged in and to spot misuse of an account',
         'Legitimate interest: a safe service',
-        'Until the session expires, 2 hours after your last visit',
+        'The session ends 2 hours after your last visit and is removed soon after',
+    ],
+    [
+        'Login cookie: a random code linked to your account',
+        'To keep you logged in when you tick Remember me or log in with Google',
+        'Agreement',
+        'Up to 400 days, or until you log out',
     ],
     [
         'Login attempts: email address and IP address',
@@ -112,9 +118,9 @@ export default function Privacy({ contact }: { contact: string | null }) {
 
                 <Section title="Cookies and local storage">
                     <p>
-                        We only use cookies that the site needs to work: a session cookie that keeps you logged in and a security cookie against
-                        forged requests (XSRF-TOKEN). Your browser also stores a few preferences, like light or dark mode and the table or card view.
-                        They stay on your device. We use no analytics or tracking cookies.
+                        We only use cookies that the site needs to work: a session cookie, a login cookie when you tick Remember me or log in with
+                        Google, and a security cookie against forged requests (XSRF-TOKEN). Your browser also stores a few preferences, like light or
+                        dark mode and the table or card view. They stay on your device. We use no analytics or tracking cookies.
                     </p>
                 </Section>
 
