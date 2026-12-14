@@ -52,4 +52,15 @@ class GoogleLoginTest extends TestCase
 
         $this->assertNull(User::firstWhere('email', 'victim@example.com')->password);
     }
+
+    public function test_a_linked_account_with_a_changed_unverified_email_stays_unverified(): void
+    {
+        $user = User::factory()->unverified()->create(['email' => 'changed@example.com', 'google_id' => 'g-1']);
+        $this->fakeGoogle('pioneer@gmail.com');
+
+        $this->get('/auth/google/callback');
+
+        $this->assertNull($user->fresh()->email_verified_at);
+        $this->assertNotNull($user->fresh()->password);
+    }
 }

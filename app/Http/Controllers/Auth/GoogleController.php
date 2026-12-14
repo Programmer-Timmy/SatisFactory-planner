@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
@@ -21,7 +22,9 @@ class GoogleController extends Controller
     {
         $google = Socialite::driver('google')->user();
 
-        $user = User::firstWhere('google_id', $google->getId()) ?? User::firstWhere('email', $google->getEmail());
+        $user = User::firstWhere('google_id', $google->getId());
+        $linkedByEmail = ! $user;
+        $user ??= User::firstWhere('email', $google->getEmail());
 
         if (! $user) {
             $base = Str::limit(Str::slug($google->getNickname() ?: $google->getName(), '_') ?: 'player', 38, '');
@@ -29,12 +32,13 @@ class GoogleController extends Controller
             for ($i = 2; User::where('username', $username)->exists(); $i++) {
                 $username = $base.$i;
             }
-            $user = User::create(['username' => $username, 'email' => $google->getEmail()]);
-        } elseif ($user->email_verified_at === null) {
-            $user->password = null;
+            $user = User::create(['username' => $username, 'email' => $google->getEmail()])->forceFill(['email_verified_at' => now()]);
+        } elseif ($linkedByEmail && $user->email_verified_at === null) {
+            $user->forceFill(['password' => null, 'remember_token' => Str::random(60), 'email_verified_at' => now()]);
+            DB::table('sessions')->where('user_id', $user->id)->delete();
         }
 
-        $user->forceFill(['google_id' => $google->getId(), 'email_verified_at' => $user->email_verified_at ?? now()])->save();
+        $user->forceFill(['google_id' => $google->getId()])->save();
 
         Auth::login($user, remember: true);
 
