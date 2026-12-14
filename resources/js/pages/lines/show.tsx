@@ -1,4 +1,4 @@
-import { calculateLine, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
+import { calculateLine, extractionRate, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
 import { ExtractorDialog } from '@/components/game/extractor-dialog';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
@@ -354,8 +354,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     latest.current = payload;
 
     useEffect(() => {
-        setGoals((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.goals[i]?.id })));
-        setSteps((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.steps[i]?.id })));
+        const withIds = <T extends { id?: number }>(rows: T[], saved: { id?: number }[]) => {
+            const free = saved.map((row) => row.id).filter((id) => !rows.some((row) => row.id === id));
+
+            return rows.map((row) => (row.id ? row : { ...row, id: free.shift() }));
+        };
+        setGoals((rows) => withIds(rows, line.goals));
+        setSteps((rows) => withIds(rows, line.steps));
     }, [line.goals, line.steps]);
 
     const history = useHistory(
@@ -377,10 +382,12 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     const currentKey = useRef(contentKey);
     currentKey.current = contentKey;
+    const lastRequest = useRef(0);
 
     const save = useCallback(
         (after?: () => void) => {
             if (contentKey === savedKey.current) return after?.();
+            const request = ++lastRequest.current;
             setState('saving');
             router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
                 preserveScroll: true,
@@ -391,6 +398,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                     after?.();
                 },
                 onError: () => setState('error'),
+                onFinish: () => request === lastRequest.current && setState((current) => (current === 'saving' ? 'error' : current)),
             });
         },
         [contentKey, factory.id, line.id],
@@ -426,6 +434,15 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
         return () => window.removeEventListener('beforeunload', warn);
     }, [state]);
+
+    useEffect(
+        () =>
+            router.on('before', (event) => {
+                const leaving = event.detail.visit.method === 'get' && currentKey.current !== savedKey.current;
+                if (leaving && !confirm('You have unsaved changes. Leave without saving?')) event.preventDefault();
+            }),
+        [],
+    );
 
     useShortcuts({ f: () => save(() => router.visit(`/factories/${factory.id}`)) });
 
@@ -481,12 +498,23 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         if (recipe) setSteps((rows) => [...rows, ...keyed([stepForItem(recipe, itemId, rate)])]);
     };
 
-    const balance = () =>
-        game && setSteps(keyed(balanceChain(game.data, steps, goals, new Set([...imports, ...extractors].map((row) => row.item_id)))));
+    const supplied = () => {
+        const map = new Map<number, number>();
+        const add = (itemId: number, rate: number) => map.set(itemId, (map.get(itemId) ?? 0) + rate);
+        imports.forEach((row) => add(row.item_id, Number(row.rate)));
+        extractors.forEach((row) => {
+            const building = game?.building.get(row.building_id);
+            if (building) add(row.item_id, extractionRate(building, row.purity, Number(row.clock_speed)) * row.count);
+        });
+
+        return map;
+    };
+
+    const balance = () => game && setSteps(keyed(balanceChain(game.data, steps, goals, supplied())));
 
     const fillFullChain = () => {
         if (!game) return;
-        setSteps(keyed(fillChain(game.data, [], goals, new Set([...imports, ...extractors].map((row) => row.item_id)))));
+        setSteps(keyed(fillChain(game.data, [], goals, supplied())));
         setConfirmFill(false);
     };
 

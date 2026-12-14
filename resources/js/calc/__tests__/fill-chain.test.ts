@@ -5,7 +5,7 @@ import { data, FUEL, INGOT, OIL, ORE, PLASTIC, PLATE, RESIDUE } from './fixtures
 
 describe('fillChain', () => {
     it('adds every step a goal needs and stops at raw items', () => {
-        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 20 }], new Set());
+        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 20 }], new Map());
 
         expect(rows.map((row) => [row.recipe_id, row.rate])).toEqual([
             [2, 20],
@@ -14,20 +14,37 @@ describe('fillChain', () => {
     });
 
     it('does not add steps for sourced items', () => {
-        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 20 }], new Set([INGOT]));
+        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 20 }], new Map([[INGOT, 30]]));
 
         expect(rows).toHaveLength(1);
     });
 
+    it('only adds what an item that is partly supplied still misses', () => {
+        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 20 }], new Map([[INGOT, 10]]));
+
+        expect(rows.find((row) => row.recipe_id === 1)?.rate).toBe(20);
+    });
+
+    it('spreads demand over the chosen steps that make an item', () => {
+        const step = (rate: number) => ({ recipe_id: 1, rate, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false });
+        const rows = balanceChain(data, [step(10), step(30), { ...step(500), recipe_id: 2 }], [{ item_id: PLATE, rate: 40 }], new Map());
+
+        expect(rows.map((row) => [row.recipe_id, row.rate])).toEqual([
+            [1, 15],
+            [1, 45],
+            [2, 40],
+        ]);
+    });
+
     it('raises an existing step instead of adding a duplicate', () => {
         const existing = { recipe_id: 1, rate: 30, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false };
-        const rows = fillChain(data, [existing], [{ item_id: PLATE, rate: 40 }], new Set([ORE]));
+        const rows = fillChain(data, [existing], [{ item_id: PLATE, rate: 40 }], new Map([[ORE, 60]]));
 
         expect(rows.find((row) => row.recipe_id === 1)?.rate).toBe(60);
     });
 
     it('does not use a recipe that only makes the item as a by-product', () => {
-        expect(fillChain(data, [], [{ item_id: RESIDUE, rate: 10 }], new Set())).toEqual([]);
+        expect(fillChain(data, [], [{ item_id: RESIDUE, rate: 10 }], new Map())).toEqual([]);
     });
 
     it('falls back to a converter recipe for a goal item but not for inputs', () => {
@@ -49,12 +66,12 @@ describe('fillChain', () => {
             ],
         };
 
-        expect(fillChain(withConverter, [], [{ item_id: ORE, rate: 10 }], new Set()).map((row) => row.recipe_id)).toEqual([9, 2, 1]);
-        expect(fillChain(withConverter, [], [{ item_id: INGOT, rate: 10 }], new Set()).map((row) => row.recipe_id)).toEqual([1]);
+        expect(fillChain(withConverter, [], [{ item_id: ORE, rate: 10 }], new Map()).map((row) => row.recipe_id)).toEqual([9, 2, 1]);
+        expect(fillChain(withConverter, [], [{ item_id: INGOT, rate: 10 }], new Map()).map((row) => row.recipe_id)).toEqual([1]);
     });
 
     it('leaves no tiny shortfall behind when rates do not divide evenly', () => {
-        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 10 }], new Set());
+        const rows = fillChain(data, [], [{ item_id: PLATE, rate: 10 }], new Map());
 
         expect(calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data).imports).toEqual([{ itemId: ORE, rate: 15 }]);
     });
@@ -82,7 +99,7 @@ describe('fillChain', () => {
                 { item_id: FUEL, rate: 40 },
                 { item_id: PLASTIC, rate: 20 },
             ],
-            new Set(),
+            new Map(),
         );
         const result = calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), withResidueRecipe);
 
@@ -114,7 +131,7 @@ describe('fillChain', () => {
             is_built: true,
             is_tested: false,
         });
-        const rows = balanceChain(withAlternate, [existing(9, 5), existing(1, 999), existing(3, 10)], [{ item_id: PLATE, rate: 40 }], new Set());
+        const rows = balanceChain(withAlternate, [existing(9, 5), existing(1, 999), existing(3, 10)], [{ item_id: PLATE, rate: 40 }], new Map());
 
         expect(rows.map((row) => [row.recipe_id, row.rate, row.clock_speed, row.is_built])).toEqual([
             [9, 40, 150, true],
@@ -130,7 +147,7 @@ describe('fillChain', () => {
                 { item_id: PLATE, rate: 20 },
                 { item_id: INGOT, rate: 30 },
             ],
-            new Set(),
+            new Map(),
         );
         const exported = calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data).exports;
 
