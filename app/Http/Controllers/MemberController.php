@@ -17,9 +17,10 @@ class MemberController extends Controller
         $this->authorize('invite', $factory);
 
         $invitee = User::where('email', $request->email)->firstOrFail();
-        $factory->members()->syncWithoutDetaching([
-            $invitee->id => ['role' => $request->role, 'invited_by' => $request->user()->id],
-        ]);
+        if ($factory->members()->whereKey($invitee->id)->exists()) {
+            return back()->withErrors(['email' => 'This user is already a member or invited.']);
+        }
+        $factory->members()->attach($invitee->id, ['role' => $request->role, 'invited_by' => $request->user()->id]);
 
         return back();
     }

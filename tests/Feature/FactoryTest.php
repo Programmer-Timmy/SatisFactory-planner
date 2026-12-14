@@ -135,6 +135,18 @@ class FactoryTest extends TestCase
         $this->actingAs($owner)->delete("/factories/{$factory->id}/members/{$owner->id}")->assertForbidden();
     }
 
+    public function test_an_invite_cannot_change_the_role_of_an_existing_member(): void
+    {
+        $owner = User::factory()->create();
+        $engineer = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+        $factory->members()->attach($engineer, ['role' => Role::Engineer->value, 'accepted_at' => now()]);
+
+        $this->actingAs($engineer)->post("/factories/{$factory->id}/members", ['email' => $owner->email, 'role' => 'factory_worker'])->assertSessionHasErrors('email');
+
+        $this->assertSame(Role::Owner, $factory->roleOf($owner));
+    }
+
     public function test_a_line_of_another_factory_cannot_be_deleted_through_my_factory(): void
     {
         $user = User::factory()->create();
