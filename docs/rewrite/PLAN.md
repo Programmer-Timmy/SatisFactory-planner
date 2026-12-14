@@ -202,7 +202,8 @@ Each phase ends with something that runs on a staging subdomain.
 | `/game_saves` | `/factories` |
 | `/game_save/{id}` | `/factories/{id}` |
 | `/game_save/{id}/production_line/{lineId}` | `/factories/{id}/lines/{lineId}` |
-| `/game_save/{id}/dedicated_server` | `/factories/{id}/server` |
+| `/game_save/{id}/dedicated_server` | `/factories/{id}` |
+| `/account` | `/settings/profile` |
 | `/helpfulLinks` | `/links` |
 
 ## After parity

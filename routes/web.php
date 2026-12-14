@@ -58,6 +58,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
+Route::permanentRedirect('game_saves', '/factories');
+Route::permanentRedirect('game_save/{factory}', '/factories/{factory}');
+Route::permanentRedirect('game_save/{factory}/production_line/{line}', '/factories/{factory}/lines/{line}');
+Route::permanentRedirect('game_save/{factory}/dedicated_server', '/factories/{factory}');
+Route::permanentRedirect('helpfulLinks', '/links');
+Route::permanentRedirect('account', '/settings/profile');
+
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
 
