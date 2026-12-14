@@ -55,7 +55,9 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Hover hints use `Hint` (shadcn Tooltip), never the `title` attribute. The `TooltipProvider` sits once in `app.tsx`.
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
 
-- The home page shows what the planner does with a live demo that uses the real engine and components (fill in the full chain, steps table, diagram), not with screenshots or illustrations. The demo saves nothing.
+- The home page shows the planner with real screenshots from `public/images/home`, taken from the Big Little Factory seed. No illustrations. Retake them when the screens change.
+- `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Register to save.
+- The app header works for guests too, with Log in and Register instead of the account menu.
 
 ## Code style
 

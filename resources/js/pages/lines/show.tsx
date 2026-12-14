@@ -29,7 +29,7 @@ import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCa
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
@@ -62,6 +62,7 @@ interface Props {
     role: string;
     line: LineData;
     otherLines: LineData[];
+    demo?: boolean;
 }
 
 type Keyed<T> = T & { uid: string };
@@ -286,7 +287,7 @@ function StepCard({
     );
 }
 
-export default function Show({ factory, role, line, otherLines }: Props) {
+export default function Show({ factory, role, line, otherLines, demo = false }: Props) {
     const canEdit = role !== 'factory_worker';
     const { game, error } = useGameData();
     const [name, setName] = useState(line.name);
@@ -380,7 +381,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     const save = useCallback(
         (after?: () => void) => {
-            if (contentKey === savedKey.current) return after?.();
+            if (demo || contentKey === savedKey.current) return after?.();
             setState('saving');
             router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
                 preserveScroll: true,
@@ -393,7 +394,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                 onError: () => setState('error'),
             });
         },
-        [contentKey, factory.id, line.id],
+        [contentKey, demo, factory.id, line.id],
     );
 
     useEffect(() => {
@@ -427,7 +428,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         return () => window.removeEventListener('beforeunload', warn);
     }, [state]);
 
-    useShortcuts({ f: () => save(() => router.visit(`/factories/${factory.id}`)) });
+    useShortcuts({ f: () => save(() => router.visit(demo ? '/' : `/factories/${factory.id}`)) });
 
     const download = () => {
         if (!game) return;
@@ -504,7 +505,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         <AppLayout>
             <Head title={`${name} · ${factory.name}`} />
             <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
-                <Crumbs items={[['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]} />
+                <Crumbs
+                    items={demo ? [['Home', '/'], ['Demo']] : [['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]}
+                />
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <input
@@ -514,7 +517,8 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                             readOnly={!canEdit}
                             className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
                         />
-                        {canEdit && (
+                        {demo && <span className="text-muted-foreground text-sm">Demo, nothing is saved</span>}
+                        {canEdit && !demo && (
                             <>
                                 <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
                                     {state === 'saved' && (
@@ -548,9 +552,15 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                         <Redo2 />
                                     </Button>
                                 </Hint>
-                                <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
-                                    Save
-                                </Button>
+                                {demo ? (
+                                    <Button asChild className="flex-1 sm:flex-none">
+                                        <Link href={route('register')}>Register to save</Link>
+                                    </Button>
+                                ) : (
+                                    <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
+                                        Save
+                                    </Button>
+                                )}
                             </>
                         )}
                         <Button
@@ -644,15 +654,20 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                         <DropdownMenuItem onSelect={() => setIsActive(!isActive)}>
                                             <Zap /> {isActive ? 'Mark as inactive' : 'Mark as active'}
                                         </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem
-                                            className="text-destructive"
-                                            onSelect={() =>
-                                                confirm('Delete this production line?') && router.delete(`/factories/${factory.id}/lines/${line.id}`)
-                                            }
-                                        >
-                                            <Trash2 /> Delete production line
-                                        </DropdownMenuItem>
+                                        {!demo && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="text-destructive"
+                                                    onSelect={() =>
+                                                        confirm('Delete this production line?') &&
+                                                        router.delete(`/factories/${factory.id}/lines/${line.id}`)
+                                                    }
+                                                >
+                                                    <Trash2 /> Delete production line
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
                                     </>
                                 )}
                             </DropdownMenuContent>

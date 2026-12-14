@@ -256,4 +256,11 @@ class FactoryTest extends TestCase
         $this->actingAs($user)->put($url, ['name' => 'Iron', 'extractors' => []])->assertSessionHasNoErrors();
         $this->assertSame(0, $line->extractors()->count());
     }
+
+    public function test_guests_can_open_the_demo_line(): void
+    {
+        $this->get('/demo')->assertOk()->assertInertia(fn ($page) => $page->component('lines/show', false)->where('demo', true)->where('line.id', 0));
+
+        $this->assertSame(0, ProductionLine::count());
+    }
 }

@@ -1,11 +1,13 @@
 <?php
 
+use App\Enums\Role;
 use App\Http\Controllers\FactoryController;
 use App\Http\Controllers\GameDataController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PowerPlantController;
 use App\Http\Controllers\ProductionLineController;
 use App\Models\Factory;
+use App\Models\Item;
 use App\Models\ProductionLine;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -15,6 +17,23 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');
+
+Route::get('demo', fn () => Inertia::render('lines/show', [
+    'factory' => ['id' => 0, 'name' => 'Demo'],
+    'role' => Role::Owner->value,
+    'line' => [
+        'id' => 0,
+        'name' => 'My first line',
+        'is_active' => true,
+        'goals' => Item::where('class_name', 'Desc_IronPlateReinforced_C')->pluck('id')->map(fn ($id) => ['item_id' => $id, 'rate' => 10]),
+        'steps' => [],
+        'extra_power' => [],
+        'extractors' => [],
+        'imports' => [],
+    ],
+    'otherLines' => [],
+    'demo' => true,
+]))->name('demo');
 
 Route::permanentRedirect('game_saves', 'factories');
 Route::permanentRedirect('home', '/');
