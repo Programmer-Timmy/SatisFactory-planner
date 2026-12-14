@@ -55,6 +55,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Hover hints use `Hint` (shadcn Tooltip), never the `title` attribute. The `TooltipProvider` sits once in `app.tsx`.
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
 
+- The home page shows what the planner does with a live demo that uses the real engine and components (fill in the full chain, steps table, diagram), not with screenshots or illustrations. The demo saves nothing.
+
 ## Code style
 
 - Keep the diff as small as possible. Check for a smaller solution before adding code.
