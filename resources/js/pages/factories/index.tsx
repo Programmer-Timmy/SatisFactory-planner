@@ -126,6 +126,8 @@ function NewFactory({ children }: { children: React.ReactNode }) {
 
 export default function Index({ factories, hidden, invites }: Props) {
     const { game, error } = useGameData();
+    const [busy, setBusy] = useState(false);
+    const once = { onStart: () => setBusy(true), onFinish: () => setBusy(false) };
 
     return (
         <AppLayout>
@@ -161,10 +163,10 @@ export default function Index({ factories, hidden, invites }: Props) {
                             <RolePill>{roleLabel(invite.role)}</RolePill>
                         </p>
                         <div className="flex gap-2">
-                            <Button size="sm" onClick={() => router.post(`/invites/${invite.id}`)}>
+                            <Button size="sm" disabled={busy} onClick={() => router.post(`/invites/${invite.id}`, {}, once)}>
                                 Accept
                             </Button>
-                            <Button size="sm" variant="outline" onClick={() => router.delete(`/invites/${invite.id}`)}>
+                            <Button size="sm" variant="outline" disabled={busy} onClick={() => router.delete(`/invites/${invite.id}`, once)}>
                                 Decline
                             </Button>
                         </div>
