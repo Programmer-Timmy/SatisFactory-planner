@@ -61,7 +61,7 @@ export default function Welcome() {
             <Button size="lg" asChild>
                 <Link href={route('demo')}>Try the demo</Link>
             </Button>
-            <Button size="lg" variant="outline" className="text-foreground" asChild>
+            <Button size="lg" variant="outline" className="text-foreground dark:bg-background" asChild>
                 {auth.user ? (
                     <Link href={route('factories.index')}>Open your factories</Link>
                 ) : (
