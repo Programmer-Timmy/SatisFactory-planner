@@ -12,7 +12,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
-import { toCalcLine, toPowerPlants } from '@/lib/lines';
+import { toCalcLine, toLineImports, toPowerPlants } from '@/lib/lines';
 import { roles } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
@@ -379,16 +379,8 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
 
     const results = useMemo(() => {
         if (!game) return null;
-        const imports = lines.flatMap((line) =>
-            line.imports.map((row) => ({
-                importingLineId: row.importing_line_id,
-                exportingLineId: row.exporting_line_id,
-                itemId: row.item_id,
-                rate: Number(row.rate),
-            })),
-        );
 
-        return calculateFactory(lines.map(toCalcLine), imports, game.data);
+        return calculateFactory(lines.map(toCalcLine), toLineImports(lines), game.data);
     }, [game, lines]);
 
     const summaries: LineSummary[] = lines.map((line) => ({
@@ -412,11 +404,13 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
             ),
         );
 
-        return lines.flatMap((line) =>
-            (results.get(line.id)?.exports ?? [])
-                .map((item) => ({ line, itemId: item.itemId, rate: item.rate - (taken.get(`${line.id}:${item.itemId}`) ?? 0) }))
-                .filter((row) => row.rate > 1e-6),
-        );
+        return lines
+            .filter((line) => line.is_active)
+            .flatMap((line) =>
+                (results.get(line.id)?.exports ?? [])
+                    .map((item) => ({ line, itemId: item.itemId, rate: item.rate - (taken.get(`${line.id}:${item.itemId}`) ?? 0) }))
+                    .filter((row) => row.rate > 1e-6),
+            );
     }, [results, lines]);
 
     const builtPercent = (summary: LineSummary) => (summary.steps ? (summary.built / summary.steps) * 100 : 0);

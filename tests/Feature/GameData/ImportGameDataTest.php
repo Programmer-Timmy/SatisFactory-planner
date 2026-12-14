@@ -23,6 +23,15 @@ class ImportGameDataTest extends TestCase
         $this->assertEquals([20, 10], $plastic->products->map(fn ($item) => (float) $item->pivot->amount_per_min)->all());
     }
 
+    public function test_import_keeps_rates_that_do_not_divide_evenly(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $computer = Recipe::where('class_name', 'Recipe_Alternate_Computer_2_C')->with('products')->firstOrFail();
+
+        $this->assertEqualsWithDelta(10 / 3, (float) $computer->products->first()->pivot->amount_per_min, 1e-9);
+    }
+
     public function test_import_stores_power_consumers_that_have_their_own_native_class(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();

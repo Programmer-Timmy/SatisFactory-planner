@@ -18,6 +18,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.
+- An inactive line neither supplies nor takes items from other lines. Its own numbers are still calculated.
+- Only ores, water and crude oil can be mined. Other items need a recipe or another line.
 - Fill in the full chain uses non-alternate, non-converter recipes. A converter recipe is only used for a goal item, never for inputs.
 - Undo and redo of the line editor use snapshots (`useHistory`). Edits within 0.8 s merge into one step. Ctrl+Z is ignored while typing in a field, so the field keeps its own text undo.
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
@@ -59,7 +61,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
 - `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory that an owner already has with the same name is skipped, so the command can be run again. `--dry-run` rolls everything back. Helpful links are imported too. Factories and lines keep their old id, so the redirects from the old URLs in `routes/web.php` land on the same factory and line.
-- The dedicated server page is not rebuilt. Its old URL redirects to the factory. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
+- The dedicated server page is not rebuilt. Its old URL redirects to the factory. Factory images of the old site are not imported, because the new site shows no factory images. A factory or line whose id already exists is skipped. Roles are matched by the name in the old `roles` table. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
 
 ## Frontend components
 

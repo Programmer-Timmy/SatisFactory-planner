@@ -35,14 +35,14 @@ return new class extends Migration
         Schema::create('recipe_ingredients', function (Blueprint $table) {
             $table->foreignId('recipe_id')->constrained()->cascadeOnDelete();
             $table->foreignId('item_id')->constrained()->cascadeOnDelete();
-            $table->decimal('amount_per_min', 12, 4);
+            $table->double('amount_per_min');
             $table->primary(['recipe_id', 'item_id']);
         });
 
         Schema::create('recipe_products', function (Blueprint $table) {
             $table->foreignId('recipe_id')->constrained()->cascadeOnDelete();
             $table->foreignId('item_id')->constrained()->cascadeOnDelete();
-            $table->decimal('amount_per_min', 12, 4);
+            $table->double('amount_per_min');
             $table->unsignedTinyInteger('position');
             $table->primary(['recipe_id', 'item_id']);
         });

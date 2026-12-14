@@ -1,4 +1,4 @@
-import { calculateLine, extractionRate, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
+import { calculateFactory, calculateLine, extractionRate, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
 import { ExtractorDialog } from '@/components/game/extractor-dialog';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
@@ -25,7 +25,7 @@ import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import { inputStatus } from '@/lib/inputs';
 import { exportLine } from '@/lib/line-file';
-import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
+import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine, toLineImports } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
@@ -467,13 +467,14 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const available = useMemo(() => {
         const map = new Map<string, number>();
         if (!game) return map;
-        otherLines.forEach((other) =>
-            calculateLine(toCalcLine(other), game.data).exports.forEach((item) => {
-                const takenByOthers = otherLines
-                    .flatMap((importer) => importer.imports)
-                    .filter((row) => row.exporting_line_id === other.id && row.item_id === item.itemId)
-                    .reduce((sum, row) => sum + Number(row.rate), 0);
-                map.set(`${other.id}:${item.itemId}`, Math.max(item.rate - takenByOthers, 0));
+        const results = calculateFactory(otherLines.map(toCalcLine), toLineImports(otherLines), game.data);
+        otherLines
+            .filter((other) => other.is_active)
+            .forEach((other) => results.get(other.id)!.exports.forEach((item) => map.set(`${other.id}:${item.itemId}`, item.rate)));
+        results.forEach((result) =>
+            result.allocated.forEach((row) => {
+                const key = `${row.exportingLineId}:${row.itemId}`;
+                map.set(key, Math.max((map.get(key) ?? 0) - row.rate, 0));
             }),
         );
 

@@ -62,6 +62,7 @@ export interface Extractor {
 
 export interface Line {
     id: number;
+    active?: boolean;
     steps: Step[];
     extraPower: ExtraPower[];
     extractors?: Extractor[];
