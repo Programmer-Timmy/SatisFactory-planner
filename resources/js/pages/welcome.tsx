@@ -59,7 +59,7 @@ export default function Welcome() {
             <Button size="lg" asChild>
                 <Link href={route('demo')}>Try the demo</Link>
             </Button>
-            <Button size="lg" variant="outline" asChild>
+            <Button size="lg" variant="outline" className="text-foreground" asChild>
                 {auth.user ? (
                     <Link href={route('factories.index')}>Open your factories</Link>
                 ) : (
@@ -99,7 +99,7 @@ export default function Welcome() {
                     </section>
                 ))}
 
-                <section className="grid gap-6 border-t pt-12">
+                <section className="grid gap-6">
                     <h2 className="font-display text-3xl font-semibold">Also in the planner</h2>
                     <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
                         {more.map(([title, text]) => (
@@ -111,10 +111,10 @@ export default function Welcome() {
                     </dl>
                 </section>
 
-                <section className="flex flex-wrap items-center justify-between gap-6 border-t pt-12">
+                <section className="bg-foreground text-background border-primary flex flex-wrap items-center justify-between gap-6 rounded-sm border-t-4 p-6 sm:p-10">
                     <div className="grid gap-1">
-                        <h2 className="font-display text-3xl font-semibold">Plan your next factory</h2>
-                        <p className="text-muted-foreground">The demo is the real line editor. Nothing you do there is saved.</p>
+                        <h2 className="font-display text-3xl font-semibold sm:text-4xl">Plan your next factory</h2>
+                        <p className="text-background/75">The demo is the real line editor. Nothing you do there is saved.</p>
                     </div>
                     {actions}
                 </section>
