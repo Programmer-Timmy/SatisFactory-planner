@@ -31,11 +31,11 @@ const showcase = [
     },
 ];
 
-const more = [
-    'Mine the inputs of a line with groups of nodes, each with its own purity, miner and clock.',
-    'Invite friends as engineer, supervisor or factory worker, from full edit rights down to read only.',
-    'Turn on Somersloops for a step to double its output, and see its power go up four times.',
-    'Save a line to a file and load it into a line in another factory.',
+const more: [string, string][] = [
+    ['Mining', 'Mine the inputs of a line with groups of nodes, each with its own purity, miner and clock.'],
+    ['Play together', 'Invite friends as engineer, supervisor or factory worker, from full edit rights down to read only.'],
+    ['Somersloops', 'Turn them on for a step to double its output, and see its power go up four times.'],
+    ['Files', 'Save a line to a file and load it into a line in another factory.'],
 ];
 
 function Shot({ image, alt, width, height, first }: { image: string; alt: string; width: number; height: number; first: boolean }) {
@@ -99,20 +99,23 @@ export default function Welcome() {
                     </section>
                 ))}
 
-                <section className="grid max-w-2xl gap-3">
+                <section className="grid gap-6 border-t pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
                     <h2 className="font-display text-3xl font-semibold">Also in the planner</h2>
-                    <ul className="text-muted-foreground grid list-disc gap-1 pl-5">
-                        {more.map((text) => (
-                            <li key={text}>{text}</li>
+                    <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+                        {more.map(([title, text]) => (
+                            <div key={title} className="grid gap-1">
+                                <dt className="font-display text-xl font-semibold">{title}</dt>
+                                <dd className="text-muted-foreground">{text}</dd>
+                            </div>
                         ))}
-                    </ul>
-                    <p className="text-muted-foreground">
-                        The{' '}
-                        <Link href={route('demo')} className="text-foreground underline">
-                            demo
-                        </Link>{' '}
-                        is the real line editor. Nothing you do there is saved.
-                    </p>
+                    </dl>
+                </section>
+
+                <section className="flex flex-wrap items-center justify-between gap-6 border-t pt-12">
+                    <div className="grid gap-1">
+                        <h2 className="font-display text-3xl font-semibold">Plan your next factory</h2>
+                        <p className="text-muted-foreground">The demo is the real line editor. Nothing you do there is saved.</p>
+                    </div>
                     {actions}
                 </section>
             </main>
