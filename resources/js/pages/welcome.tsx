@@ -99,11 +99,11 @@ export default function Welcome() {
                     </section>
                 ))}
 
-                <section className="grid gap-6 border-t pt-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-10">
+                <section className="grid gap-6 border-t pt-12">
                     <h2 className="font-display text-3xl font-semibold">Also in the planner</h2>
-                    <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+                    <dl className="grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
                         {more.map(([title, text]) => (
-                            <div key={title} className="grid gap-1">
+                            <div key={title} className="border-primary grid content-start gap-1 border-l-2 pl-3">
                                 <dt className="font-display text-xl font-semibold">{title}</dt>
                                 <dd className="text-muted-foreground">{text}</dd>
                             </div>
