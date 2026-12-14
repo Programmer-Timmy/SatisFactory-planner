@@ -9,4 +9,5 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('model:prune')->daily();
-Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=1')->everyMinute()->withoutOverlapping();
+Schedule::command('queue:prune-failed --hours=720')->daily();
+Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3 --backoff=60')->everyMinute()->withoutOverlapping(5);

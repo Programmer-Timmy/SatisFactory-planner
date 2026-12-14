@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
         $middleware->alias(['admin' => EnsureAdmin::class]);
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES') ?: null);
         $middleware->web(append: [
             CheckMaintenance::class,
             LogErrors::class,
