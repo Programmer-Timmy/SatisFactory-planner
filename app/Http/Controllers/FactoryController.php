@@ -59,7 +59,7 @@ class FactoryController extends Controller
         return Inertia::render('factories/show', [
             'factory' => ['id' => $factory->id, 'name' => $factory->name],
             'role' => $factory->roleOf($request->user())->value,
-            'members' => $factory->members->map(fn ($member) => [
+            'members' => $factory->members->filter(fn ($member) => $member->pivot->accepted_at || $request->user()->can('invite', $factory))->values()->map(fn ($member) => [
                 'id' => $member->id,
                 'name' => $member->name,
                 'role' => $member->pivot->role,

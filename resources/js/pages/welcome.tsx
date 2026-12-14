@@ -5,41 +5,51 @@ import { Head, Link, usePage } from '@inertiajs/react';
 
 const showcase = [
     {
-        title: 'Every number of a line, worked out',
-        text: 'Set what a line should make and fill in the full chain. You get the machines with their clock speed, the power, the belts, what the line needs and what it has left over. Swap a recipe and press Balance to recalculate every rate.',
-        image: '/images/home/line.jpg',
+        title: 'A line, step by step',
+        text: 'Set what a line should make and fill in the full chain with the standard recipes. You get the machines with their clock speed, the power, the belts, what the line needs and what it has left over. Swap in an alternate recipe and press Balance to recalculate every rate.',
+        image: '/images/home/line.webp',
         alt: 'The production line editor with steps, machines, power and belts',
-        width: 1920,
-        height: 1050,
+        width: 1280,
+        height: 700,
     },
     {
         title: 'Follow the flow',
         text: 'The diagram lays out the whole line. Click a block to see what feeds it and where it goes. Turn on build progress to tick off what you built and tested in game.',
-        image: '/images/home/diagram.jpg',
+        image: '/images/home/diagram.webp',
         alt: 'The diagram of a production line with one chain highlighted',
-        width: 1767,
-        height: 520,
+        width: 1280,
+        height: 414,
         wide: true,
     },
     {
-        title: 'Your whole factory on one page',
+        title: 'Every line in the factory, and the power they use',
         text: 'Lines take what other lines have left over, so you see what every line makes and uses. Add your generators and the power panel shows which lines use the most and how much is still free.',
-        image: '/images/home/factory.jpg',
+        image: '/images/home/factory.webp',
         alt: 'The factory overview with production lines and the power panel',
-        width: 1920,
-        height: 1050,
+        width: 1280,
+        height: 700,
     },
 ];
 
-const more: [string, string][] = [
-    ['Mining', 'Mine the inputs of a line with groups of nodes, each with its own purity, miner and clock.'],
-    ['Play together', 'Invite friends as engineer, supervisor or factory worker, from full edit rights down to read only.'],
-    ['Somersloops', 'Double the output of a machine and see what it does to the power.'],
-    ['Export and import', 'Save a line to a file and load it into another factory.'],
+const more = [
+    'Mine the inputs of a line with groups of nodes, each with its own purity, miner and clock.',
+    'Invite friends as engineer, supervisor or factory worker, from full edit rights down to read only.',
+    'Turn on Somersloops for a step to double its output, and see its power go up four times.',
+    'Save a line to a file and load it into a line in another factory.',
 ];
 
-function Shot({ image, alt, width, height }: { image: string; alt: string; width: number; height: number }) {
-    return <img src={image} alt={alt} width={width} height={height} loading="lazy" className="bg-card w-full rounded-sm border shadow-xs" />;
+function Shot({ image, alt, width, height, first }: { image: string; alt: string; width: number; height: number; first: boolean }) {
+    return (
+        <img
+            src={image}
+            alt={alt}
+            width={width}
+            height={height}
+            loading={first ? 'eager' : 'lazy'}
+            fetchPriority={first ? 'high' : 'auto'}
+            className="bg-card w-full rounded-sm border shadow-xs"
+        />
+    );
 }
 
 export default function Welcome() {
@@ -69,8 +79,8 @@ export default function Welcome() {
                     <div className="grid max-w-2xl gap-4">
                         <h1 className="font-display text-4xl leading-tight font-semibold sm:text-6xl">Work out the numbers before you build.</h1>
                         <p className="text-muted-foreground text-lg">
-                            A planner for Satisfactory. Tell it what you want to make and it works out the recipes, machines, belts and power, for one
-                            line or your whole factory.
+                            A planner for Satisfactory. Pick what a line should make and it fills in the recipes, machines, belts and power. Then see
+                            all your lines and generators together on the factory page.
                         </p>
                         {actions}
                     </div>
@@ -85,26 +95,23 @@ export default function Welcome() {
                             <h2 className="font-display text-3xl font-semibold">{title}</h2>
                             <p className="text-muted-foreground">{text}</p>
                         </div>
-                        <Shot {...shot} />
+                        <Shot {...shot} first={i === 0} />
                     </section>
                 ))}
 
-                <section className="grid gap-6">
-                    <h2 className="font-display text-3xl font-semibold">And also</h2>
-                    <dl className="grid gap-x-10 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
-                        {more.map(([title, text]) => (
-                            <div key={title} className="border-primary grid gap-1 border-l-2 pl-3">
-                                <dt className="font-display text-xl font-semibold">{title}</dt>
-                                <dd className="text-muted-foreground">{text}</dd>
-                            </div>
+                <section className="grid max-w-2xl gap-3">
+                    <h2 className="font-display text-3xl font-semibold">Also in the planner</h2>
+                    <ul className="text-muted-foreground grid list-disc gap-1 pl-5">
+                        {more.map((text) => (
+                            <li key={text}>{text}</li>
                         ))}
-                    </dl>
-                </section>
-
-                <section className="bg-card grid gap-4 rounded-sm border p-6 sm:p-8">
-                    <h2 className="font-display text-3xl font-semibold">Try it first</h2>
-                    <p className="text-muted-foreground max-w-2xl">
-                        The demo is the real production line editor. Change anything you like. Nothing you do there is saved.
+                    </ul>
+                    <p className="text-muted-foreground">
+                        The{' '}
+                        <Link href={route('demo')} className="text-foreground underline">
+                            demo
+                        </Link>{' '}
+                        is the real line editor. Nothing you do there is saved.
                     </p>
                     {actions}
                 </section>

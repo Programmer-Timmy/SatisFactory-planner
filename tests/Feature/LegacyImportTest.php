@@ -85,7 +85,24 @@ SQL);
         $this->get('/game_save/1')->assertRedirect("/factories/{$factory->id}")->assertStatus(301);
         $this->get('/game_save/1/dedicated_server')->assertRedirect("/factories/{$factory->id}");
         $this->get('/game_save/1/production_line/1')->assertRedirect("/factories/{$factory->id}/lines/{$line->id}");
-        $this->get('/game_save/2')->assertNotFound();
-        $this->get('/game_save/1/production_line/2')->assertNotFound();
+        $this->get('/game_save?id=1')->assertRedirect('/game_save/1')->assertStatus(301);
+        $this->get('/game_save')->assertRedirect('/factories');
+        $this->get('/game_save/2')->assertRedirect('/factories');
+
+        $other = Factory::create(['legacy_id' => 9, 'name' => 'Other']);
+        $other->lines()->create(['legacy_id' => 9, 'name' => 'Not in Main']);
+        $this->get('/game_save/1/production_line/9')->assertRedirect('/factories');
+    }
+
+    public function test_a_renamed_factory_is_not_imported_again(): void
+    {
+        $this->artisan('game-data:import');
+        $path = $this->dump();
+        $this->artisan('legacy:import', ['dump' => $path])->assertSuccessful();
+        Factory::sole()->update(['name' => 'Main base']);
+
+        $this->artisan('legacy:import', ['dump' => $path])->assertSuccessful();
+
+        $this->assertSame('Main base', Factory::sole()->name);
     }
 }

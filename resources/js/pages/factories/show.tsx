@@ -261,7 +261,7 @@ function RoleSelect({ label, value, onChange }: { label: string; value: string; 
 function MembersDialog({ factoryId, role, members }: { factoryId: number; role: string; members: Props['members'] }) {
     const form = useForm({ email: '', role: 'supervisor' });
     const canInvite = role === 'owner' || role === 'engineer';
-    const me = usePage<SharedData>().props.auth.user.id;
+    const me = usePage<SharedData>().props.auth.user?.id;
 
     return (
         <Dialog>

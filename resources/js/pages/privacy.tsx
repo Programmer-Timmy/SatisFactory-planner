@@ -17,7 +17,7 @@ const data: [string, string, string, string][] = [
     ],
     [
         'What you plan: factories, production lines, power plants, members and their roles',
-        'This is the planner itself. Other members of a factory see your name, your role and the content of that factory.',
+        'This is the planner itself. Other members of a factory see your name, your role and the content of that factory. When you are invited, the owners and engineers of that factory see your name before you accept.',
         'Agreement',
         'Until you delete it or your account. A factory you own goes to another member when you delete your account, or is deleted when there is none.',
     ],

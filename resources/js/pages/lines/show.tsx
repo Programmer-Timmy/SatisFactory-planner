@@ -28,8 +28,9 @@ import { exportLine } from '@/lib/line-file';
 import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
+import type { SharedData } from '@/types';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
@@ -289,6 +290,7 @@ function StepCard({
 
 export default function Show({ factory, role, line, otherLines, demo = false }: Props) {
     const canEdit = role !== 'factory_worker';
+    const { user } = usePage<SharedData>().props.auth;
     const { game, error } = useGameData();
     const [name, setName] = useState(line.name);
     const [isActive, setIsActive] = useState(line.is_active);
@@ -428,12 +430,12 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
     }, [save]);
 
     useEffect(() => {
-        if (state === 'saved') return;
+        if (demo || state === 'saved') return;
         const warn = (event: BeforeUnloadEvent) => event.preventDefault();
         window.addEventListener('beforeunload', warn);
 
         return () => window.removeEventListener('beforeunload', warn);
-    }, [state]);
+    }, [demo, state]);
 
     useShortcuts({ f: () => save(() => router.visit(demo ? '/' : `/factories/${factory.id}`)) });
 
@@ -572,7 +574,11 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                 </Hint>
                                 {demo ? (
                                     <Button asChild className="flex-1 sm:flex-none">
-                                        <Link href={route('register')}>Create an account</Link>
+                                        {user ? (
+                                            <Link href={route('factories.index')}>Open your factories</Link>
+                                        ) : (
+                                            <Link href={route('register')}>Create an account</Link>
+                                        )}
                                     </Button>
                                 ) : (
                                     <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
@@ -653,7 +659,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                 </LinePowerDialog>
                             </>
                         )}
-                        <ShortcutsDialog canEdit={canEdit} />
+                        <ShortcutsDialog canEdit={canEdit} demo={demo} />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="icon" aria-label="More actions">

@@ -39,8 +39,13 @@ Route::get('demo', fn () => Inertia::render('lines/show', [
 Route::permanentRedirect('game_saves', 'factories');
 Route::permanentRedirect('home', '/');
 Route::permanentRedirect('account', 'settings/profile');
-Route::get('game_save/{factory:legacy_id}/{page?}', fn (Factory $factory) => to_route('factories.show', $factory, 301))->whereIn('page', ['dedicated_server']);
-Route::get('game_save/{factory:legacy_id}/production_line/{line:legacy_id}', fn (Factory $factory, ProductionLine $line) => to_route('factories.lines.show', [$factory, $line], 301))->scopeBindings();
+Route::get('game_save', fn () => redirect(request()->integer('id') ? 'game_save/'.request()->integer('id') : 'factories', 301));
+Route::get('game_save/{factory:legacy_id}/{page?}', fn (Factory $factory) => to_route('factories.show', $factory, 301))
+    ->whereIn('page', ['dedicated_server'])
+    ->missing(fn () => redirect('factories'));
+Route::get('game_save/{factory:legacy_id}/production_line/{line:legacy_id}', fn (Factory $factory, ProductionLine $line) => to_route('factories.lines.show', [$factory, $line], 301))
+    ->scopeBindings()
+    ->missing(fn () => redirect('factories'));
 
 Route::middleware(['auth'])->group(function () {
     Route::resource('factories', FactoryController::class)->except(['create', 'edit']);

@@ -85,9 +85,11 @@ class LegacyImporter
         $lineIds = [];
         $present = DB::table('factory_members')->join('factories', 'factories.id', '=', 'factory_id')->get(['user_id', 'name'])->map(fn ($row) => $row->user_id.'|'.$row->name);
 
+        $imported = Factory::whereNotNull('legacy_id')->pluck('legacy_id');
+
         foreach ($by('game_saves') as $save) {
             $owner = $users[$save['owner_id']] ?? null;
-            if (! $owner || $present->contains($owner.'|'.$save['title'])) {
+            if (! $owner || $imported->contains($save['id']) || $present->contains($owner.'|'.$save['title'])) {
                 $count['skipped'][] = "factory {$save['title']}";
 
                 continue;

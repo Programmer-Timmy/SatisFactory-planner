@@ -285,4 +285,16 @@ class FactoryTest extends TestCase
 
         $this->get('/privacy')->assertOk()->assertInertia(fn ($page) => $page->component('privacy', false)->where('contact', 'privacy@example.test'));
     }
+
+    public function test_only_members_who_can_invite_see_pending_invites(): void
+    {
+        $owner = User::factory()->create();
+        $worker = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+        $factory->members()->attach($worker, ['role' => Role::FactoryWorker->value, 'accepted_at' => now()]);
+        $factory->members()->attach(User::factory()->create(), ['role' => Role::Supervisor->value]);
+
+        $this->actingAs($owner)->get("/factories/{$factory->id}")->assertInertia(fn ($page) => $page->component('factories/show', false)->has('members', 3));
+        $this->actingAs($worker)->get("/factories/{$factory->id}")->assertInertia(fn ($page) => $page->component('factories/show', false)->has('members', 2));
+    }
 }
