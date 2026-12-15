@@ -70,6 +70,36 @@ describe('fillChain', () => {
         expect(fillChain(withConverter, [], [{ item_id: INGOT, rate: 10 }], new Map()).map((row) => row.recipe_id)).toEqual([1]);
     });
 
+    it('does not add a converter for a goal that mined surplus already covers', () => {
+        const withConverter = {
+            ...data,
+            buildings: [...data.buildings, { id: 6, class_name: 'Build_Converter_C', name: 'Converter', power_used: 0, power_generation: 0 }],
+            recipes: [
+                ...data.recipes,
+                {
+                    id: 9,
+                    class_name: 'Recipe_OreFromPlate_C',
+                    name: 'Ore (Plate)',
+                    is_alternate: false,
+                    building_id: 6,
+                    ingredients: [{ item_id: PLATE, rate: 10 }],
+                    products: [{ item_id: ORE, rate: 10 }],
+                },
+            ],
+        };
+        const mined = [{ item_id: ORE, building_id: 5, purity: 'normal' as const, count: 2, clock_speed: 100 }];
+        const miner = {
+            ...withConverter,
+            buildings: [
+                ...withConverter.buildings,
+                { id: 5, class_name: 'Build_MinerMk1_C', name: 'Miner', power_used: 5, power_generation: 0, extraction_rate: 60 },
+            ],
+        };
+
+        expect(fillChain(miner, [], [{ item_id: ORE, rate: 100 }], new Map([[ORE, 120]]), [], mined)).toEqual([]);
+        expect(balanceChain(miner, [], [{ item_id: ORE, rate: 100 }], new Map([[ORE, 120]]), mined)).toEqual([]);
+    });
+
     it('leaves no tiny shortfall behind when rates do not divide evenly', () => {
         const rows = fillChain(data, [], [{ item_id: PLATE, rate: 10 }], new Map());
 

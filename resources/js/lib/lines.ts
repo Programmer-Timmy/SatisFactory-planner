@@ -68,7 +68,14 @@ export const stepForItem = (recipe: GameRecipe, itemId: number, rate: number): S
     return newStep(recipe.id, wanted ? (rate * recipe.products[0].rate) / wanted.rate : rate);
 };
 
-export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], supplied: Map<number, number>, weights: number[] = []): StepRow[] {
+export function fillChain(
+    data: GameData,
+    steps: StepRow[],
+    goals: GoalRow[],
+    supplied: Map<number, number>,
+    weights: number[] = [],
+    extractors: ExtractorRow[] = [],
+): StepRow[] {
     const rows = steps.map((step) => ({ ...step }));
     const weight = new Map(rows.map((row, i) => [row, weights[i] ?? 0]));
     const trimFrom = weights.length ? 0 : steps.length;
@@ -96,7 +103,7 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], su
 
     const wanted = new Map<number, number>();
     goals.forEach((goal) => wanted.set(goal.item_id, (wanted.get(goal.item_id) ?? 0) + Number(goal.rate)));
-    const calc = () => calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data);
+    const calc = () => calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [], extractors }), data);
     const exported = (result: LineResult, itemId: number) => result.exports.find((row) => row.itemId === itemId)?.rate ?? 0;
 
     const addMissing = () => {
@@ -138,11 +145,12 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], su
     return rows;
 }
 
-export const balanceChain = (data: GameData, steps: StepRow[], goals: GoalRow[], supplied: Map<number, number>) =>
+export const balanceChain = (data: GameData, steps: StepRow[], goals: GoalRow[], supplied: Map<number, number>, extractors: ExtractorRow[] = []) =>
     fillChain(
         data,
         steps.map((step) => ({ ...step, rate: 0 })),
         goals,
         supplied,
         steps.map((step) => Number(step.rate)),
+        extractors,
     ).filter((row) => Number(row.rate) > 0);

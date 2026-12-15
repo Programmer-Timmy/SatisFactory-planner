@@ -4,6 +4,7 @@ export const POWER_EXPONENT = 1.321928;
 export const SOMERSLOOP_POWER_MULTIPLIER = 4;
 export const MIN_CLOCK_SPEED = 1;
 const EPSILON = 1e-6;
+const BUILD_TOLERANCE = 1e-4;
 
 const clean = (value: number) => (Math.abs(value) < EPSILON ? 0 : value);
 
@@ -42,15 +43,16 @@ export function machineCount(step: Step, recipe: GameRecipe): number {
 }
 
 export function buildPlan(machines: number, clockSpeed: number): BuildPlan {
-    const full = Math.floor(machines + EPSILON);
-    const remainder = clean(machines - full);
-
+    const full = Math.floor(machines + BUILD_TOLERANCE);
+    const remainder = machines - full;
     const partialClock = clockSpeed * remainder;
 
-    if (remainder === 0) return { full, clock: clockSpeed, partialClock: null };
+    if (remainder < BUILD_TOLERANCE) return { full, clock: clockSpeed, partialClock: null };
     if (partialClock >= MIN_CLOCK_SPEED || full === 0) return { full, clock: clockSpeed, partialClock: Math.max(partialClock, MIN_CLOCK_SPEED) };
 
-    return { full, clock: clockSpeed - (MIN_CLOCK_SPEED - partialClock) / full, partialClock: MIN_CLOCK_SPEED };
+    const slowed = clockSpeed - (MIN_CLOCK_SPEED - partialClock) / full;
+
+    return { full, clock: slowed >= MIN_CLOCK_SPEED ? slowed : clockSpeed, partialClock: MIN_CLOCK_SPEED };
 }
 
 export function stepPower(plan: BuildPlan, basePower: number, useSomersloop: boolean): number {

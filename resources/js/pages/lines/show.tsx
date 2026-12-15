@@ -523,17 +523,17 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const supplied = () => {
         const map = new Map<number, number>();
         const add = (itemId: number, rate: number) => map.set(itemId, (map.get(itemId) ?? 0) + rate);
-        imports.forEach((row) => add(row.item_id, Number(row.rate)));
+        imports.forEach((row) => add(row.item_id, Math.min(Number(row.rate), available.get(`${row.exporting_line_id}:${row.item_id}`) ?? 0)));
         if (game) extractorOutputs(toExtractors(extractors), game.building).forEach(({ rate }, index) => add(extractors[index].item_id, rate));
 
         return map;
     };
 
-    const balance = () => game && setSteps(keyed(balanceChain(game.data, steps, goals, supplied())));
+    const balance = () => game && setSteps(keyed(balanceChain(game.data, steps, goals, supplied(), extractors)));
 
     const fillFullChain = () => {
         if (!game) return;
-        setSteps(keyed(fillChain(game.data, [], goals, supplied())));
+        setSteps(keyed(fillChain(game.data, [], goals, supplied(), [], extractors)));
         setConfirmFill(false);
     };
 
@@ -925,7 +925,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                             </Button>
                                                                         </ImportDialog>
                                                                     )}
-                                                                    {producers.length > 0 && (
+                                                                    {producers.length > 0 && need.rate > 0 && (
                                                                         <RecipeSelect
                                                                             game={game}
                                                                             recipes={producers}

@@ -33,6 +33,15 @@ describe('calculateLine', () => {
         expect(plan.partialClock).toBeCloseTo(50);
     });
 
+    it('does not add a building for a rounding sliver or a tiny negative remainder', () => {
+        expect(buildPlan(2.00001, 100)).toEqual({ full: 2, clock: 100, partialClock: null });
+        expect(buildPlan(0.999999, 100)).toEqual({ full: 1, clock: 100, partialClock: null });
+    });
+
+    it('keeps the full machines at the chosen clock when slowing them would go under 1%', () => {
+        expect(buildPlan(2.5, 1)).toEqual({ full: 2, clock: 1, partialClock: 1 });
+    });
+
     it('never clocks the partial machine below the game minimum of 1%', () => {
         const plan = buildPlan(2.004, 100);
 
