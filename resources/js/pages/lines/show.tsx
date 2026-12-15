@@ -18,7 +18,6 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import { useHistory } from '@/hooks/use-history';
 import { useShortcuts } from '@/hooks/use-shortcuts';
@@ -181,7 +180,7 @@ function StepCard({
             </div>
 
             {open && (
-                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_280px]">
+                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_240px]">
                     <div className="grid content-start gap-3">
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
                             <Field label="Output" className="col-span-2 sm:col-span-1">
@@ -268,8 +267,8 @@ function StepCard({
                                 <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
                             </span>
                         </div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="min-w-24 flex-1">
+                        <div className={cn('grid gap-2', slots > 0 && 'grid-cols-2')}>
+                            <div className="min-w-0">
                                 <NumberField
                                     value={Number(step.clock_speed)}
                                     onChange={(clock_speed) => onChange({ clock_speed })}
@@ -280,26 +279,15 @@ function StepCard({
                                 />
                             </div>
                             {slots > 0 && (
-                                <div className="flex items-center justify-between gap-2 text-sm">
-                                    Sloops
-                                    <ToggleGroup
-                                        type="single"
-                                        variant="outline"
-                                        size="sm"
-                                        value={String(Math.min(step.somersloops, slots))}
-                                        onValueChange={(next) => next && onChange({ somersloops: Number(next) })}
-                                        aria-label={`Somersloops of ${recipe?.name ?? 'step'}`}
-                                    >
-                                        {Array.from({ length: slots + 1 }, (_, count) => (
-                                            <ToggleGroupItem
-                                                key={count}
-                                                value={String(count)}
-                                                className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground min-w-8 font-mono"
-                                            >
-                                                {count}
-                                            </ToggleGroupItem>
-                                        ))}
-                                    </ToggleGroup>
+                                <div className="min-w-0">
+                                    <NumberField
+                                        value={Math.min(step.somersloops, slots)}
+                                        onChange={(somersloops) => onChange({ somersloops: Math.floor(somersloops) })}
+                                        min={0}
+                                        max={slots}
+                                        suffix={`/${slots} sloops`}
+                                        label={`Somersloops of ${recipe?.name ?? 'step'}`}
+                                    />
                                 </div>
                             )}
                         </div>
