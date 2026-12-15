@@ -55,15 +55,21 @@ function FactoryCard({ factory, game }: { factory: FactorySummary; game: GameLoo
                     </div>
                     <div className="flex min-h-[34px] gap-1.5">
                         {game &&
-                            outputs.map((itemId) => (
-                                <img
-                                    loading="lazy"
-                                    key={itemId}
-                                    src={iconUrl(game.item.get(itemId)!.class_name)}
-                                    alt={game.item.get(itemId)!.name}
-                                    className="bg-muted size-[34px] border p-[3px]"
-                                />
-                            ))}
+                            outputs.flatMap((itemId) => {
+                                const item = game.item.get(itemId);
+
+                                return item ? (
+                                    <img
+                                        loading="lazy"
+                                        key={itemId}
+                                        src={iconUrl(item.class_name)}
+                                        alt={item.name}
+                                        className="bg-muted size-[34px] border p-[3px]"
+                                    />
+                                ) : (
+                                    []
+                                );
+                            })}
                     </div>
                     <div className="grid gap-1">
                         <div className="flex items-center justify-between text-sm">

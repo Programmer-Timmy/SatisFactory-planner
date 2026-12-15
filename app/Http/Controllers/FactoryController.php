@@ -59,7 +59,11 @@ class FactoryController extends Controller
         $factory->members()->updateExistingPivot($request->user(), ['last_visited_at' => now()]);
 
         return Inertia::render('factories/show', [
-            'factory' => ['id' => $factory->id, 'name' => $factory->name],
+            'factory' => [
+                'id' => $factory->id,
+                'name' => $factory->name,
+                'hidden' => $factory->members->firstWhere('id', $request->user()->id)->pivot->hidden_at !== null,
+            ],
             'role' => $factory->roleOf($request->user())->value,
             'members' => $factory->members->map(fn ($member) => [
                 'id' => $member->id,

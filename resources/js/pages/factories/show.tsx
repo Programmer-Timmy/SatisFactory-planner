@@ -19,11 +19,11 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { EyeOff, LayoutGrid, List, Plus, Trash2, TriangleAlert } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, List, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface Props {
-    factory: { id: number; name: string };
+    factory: { id: number; name: string; hidden: boolean };
     role: string;
     members: { id: number; name: string; role: string; accepted: boolean }[];
     powerPlants: PlantRow[];
@@ -449,9 +449,9 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                     </div>
                     <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
                         <MembersDialog factoryId={factory.id} role={role} members={members} />
-                        <Button variant="outline" onClick={() => router.patch(`/factories/${factory.id}/visibility`, { hidden: true })}>
-                            <EyeOff />
-                            Hide
+                        <Button variant="outline" onClick={() => router.patch(`/factories/${factory.id}/visibility`, { hidden: !factory.hidden })}>
+                            {factory.hidden ? <Eye /> : <EyeOff />}
+                            {factory.hidden ? 'Unhide' : 'Hide'}
                         </Button>
                         {role === 'owner' && (
                             <Button

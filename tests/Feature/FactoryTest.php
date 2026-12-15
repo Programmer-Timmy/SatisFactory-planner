@@ -120,6 +120,7 @@ class FactoryTest extends TestCase
         $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => true])->assertRedirect('/factories');
         $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 0)->has('hidden', 1));
         $this->actingAs($other)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1)->has('hidden', 0));
+        $this->actingAs($owner)->get("/factories/{$factory->id}")->assertInertia(fn ($page) => $page->where('factory.hidden', true));
 
         $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => false]);
         $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1));
