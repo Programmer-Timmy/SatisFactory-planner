@@ -285,6 +285,7 @@ function StepCard({
                                         onChange={(somersloops) => onChange({ somersloops: Math.floor(somersloops) })}
                                         min={0}
                                         max={slots}
+                                        step={1}
                                         suffix={`/${slots} sloops`}
                                         label={`Somersloops of ${recipe?.name ?? 'step'}`}
                                     />
