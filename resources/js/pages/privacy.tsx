@@ -4,13 +4,13 @@ import type { ReactNode } from 'react';
 
 const data: [string, string, string, string][] = [
     [
-        'Account: name, email address and password',
+        'Account: username, email address and password',
         'To give you an account, let you log in and send the emails that belong to an account, like the email check and a password reset. The password is stored as a hash, never as plain text.',
         'Agreement: we need it to provide the planner to you',
         'Until you delete your account',
     ],
     [
-        'Google login: Google ID and the email address of your Google account',
+        'Google login: Google ID, the email address and a username made from the name of your Google account',
         'Only when you log in with Google, to recognise your Google account',
         'Agreement',
         'Until you delete your account',
@@ -21,7 +21,24 @@ const data: [string, string, string, string][] = [
         'Agreement',
         'Until you delete it or your account. A factory you own goes to another member when you delete your account, or is deleted when there is none.',
     ],
-    ['Your choice to receive update emails', 'To only send update emails when you said yes', 'Consent', 'Until you withdraw it'],
+    [
+        'Your choice to receive update emails',
+        'To only send update emails when you said yes',
+        'Consent',
+        'Until you turn it off in your settings or with the link in every update email',
+    ],
+    [
+        'Links you suggest for the links page',
+        'To show useful links to everyone after we checked them',
+        'Agreement',
+        'Until we remove the link. Your account is no longer linked to it when you delete your account.',
+    ],
+    [
+        'Data from the old Satisfactory Planner site: username, email address, password hash, Google ID, your choice about update emails, and your factories, members and production lines',
+        'So you can keep using your account and factories on the new site',
+        'Agreement',
+        'Until you delete your account',
+    ],
     [
         'Session: IP address, browser and time of your last visit',
         'To keep you logged in and to spot misuse of an account',
@@ -35,12 +52,23 @@ const data: [string, string, string, string][] = [
         'Up to 400 days, or until you log out',
     ],
     [
-        'Login attempts: email address and IP address',
-        'To slow down people who try to guess passwords or create many accounts',
+        'Login attempts: email address, IP address, time and whether it worked',
+        'To spot and stop people who try to guess passwords',
         'Legitimate interest: a safe service',
-        'A few minutes',
+        '90 days',
     ],
-    ['Error logs', 'To find and fix errors', 'Legitimate interest: a working service', '14 days'],
+    [
+        'Visits to pages that do not exist or are not allowed: the address, the page you came from, your IP address and your account when you are logged in',
+        'To find broken links and misuse',
+        'Legitimate interest: a working and safe service',
+        '90 days',
+    ],
+    [
+        'Server error logs, which can contain your account ID and IP address',
+        'To find and fix errors',
+        'Legitimate interest: a working service',
+        '14 days',
+    ],
 ];
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -68,7 +96,7 @@ export default function Privacy({ contact }: { contact: string | null }) {
             <main className="mx-auto grid w-full max-w-3xl gap-8 px-4 pt-10 pb-20 [&_li]:ml-5 [&_li]:list-disc [&_p]:leading-relaxed">
                 <div className="grid gap-2">
                     <h1 className="font-display text-4xl font-semibold">Privacy statement</h1>
-                    <p className="text-muted-foreground">Last changed on 14 December 2026</p>
+                    <p className="text-muted-foreground">Last changed on 15 December 2026</p>
                 </div>
 
                 <Section title="Who we are">
@@ -134,14 +162,14 @@ export default function Privacy({ contact }: { contact: string | null }) {
                 <Section title="Your rights">
                     <p>You may ask us to show, correct, delete or hand over your data, to limit its use or to stop using it. You can also:</p>
                     <ul className="grid gap-1">
-                        <li>change your name, email address and password in your settings,</li>
+                        <li>change your username, email address, password and update emails in your settings,</li>
                         <li>delete your account in your settings, which deletes your data,</li>
                         <li>delete a factory or production line you own,</li>
                         <li>export a production line to a file.</li>
                     </ul>
                     <p>
-                        Send other requests to {mail}, also when you no longer want update emails. We answer within one month. If you are not happy
-                        with how we handle your data, you may file a complaint with the Dutch Data Protection Authority (
+                        Send other requests to {mail}. We answer within one month. If you are not happy with how we handle your data, you may file a
+                        complaint with the Dutch Data Protection Authority (
                         <a href="https://autoriteitpersoonsgegevens.nl" className="underline">
                             Autoriteit Persoonsgegevens
                         </a>

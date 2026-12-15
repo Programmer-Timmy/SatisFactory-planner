@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class PowerPlantController extends Controller
 {
@@ -20,8 +21,10 @@ class PowerPlantController extends Controller
             'plants.*.fueled' => ['boolean'],
         ])['plants'] ?? [];
 
-        $factory->powerPlants()->delete();
-        $factory->powerPlants()->createMany($plants);
+        DB::transaction(function () use ($factory, $plants) {
+            $factory->powerPlants()->delete();
+            $factory->powerPlants()->createMany($plants);
+        });
 
         return back();
     }

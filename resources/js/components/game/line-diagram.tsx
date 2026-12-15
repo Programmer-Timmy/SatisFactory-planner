@@ -222,6 +222,9 @@ function Graph({
                     nodesDraggable={false}
                     onInit={(instance) => (flow.current = instance)}
                     onNodeClick={(_, node) => follow(focus === node.id ? null : node.id)}
+                    onNodesChange={(changes) =>
+                        changes.toArray().forEach((change) => change.type === 'select' && change.selected && follow(change.id))
+                    }
                     onPaneClick={() => focus && follow(null)}
                     fitView
                     fitViewOptions={{ padding: 0.04 }}

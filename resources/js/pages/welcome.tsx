@@ -34,7 +34,7 @@ const showcase = [
 const more: [string, string][] = [
     ['Mining', 'Mine the inputs of a line with groups of nodes, each with its own purity, miner and clock.'],
     ['Play together', 'Invite friends as engineer, supervisor or factory worker, from full edit rights down to read only.'],
-    ['Somersloops', 'Turn them on for a step to double its output, and see its power go up four times.'],
+    ['Somersloops', 'Put them in the machines of a step. The planner shows how many fewer machines you need and the extra power they use.'],
     ['Files', 'Save a line to a file and load it into a line in another factory.'],
 ];
 
@@ -57,7 +57,7 @@ function Shot({ image, alt, width, height, first }: { image: string; alt: string
 export default function Welcome() {
     const { auth } = usePage<SharedData>().props;
     const actions = (
-        <div className="flex flex-wrap gap-3">
+        <div className="[&_a]:focus-visible:outline-background flex flex-wrap gap-3 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2">
             <Button size="lg" asChild>
                 <Link href={route('demo')}>Try the demo</Link>
             </Button>
@@ -73,7 +73,13 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Plan your factories" />
+            <Head title="Plan your factories">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends."
+                />
+            </Head>
             <AppHeader />
 
             <main className="mx-auto grid w-full max-w-[1280px] gap-20 px-4 pt-12 pb-20">

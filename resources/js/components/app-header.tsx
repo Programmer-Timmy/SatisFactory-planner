@@ -4,6 +4,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/compon
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
+import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Moon, Sun } from 'lucide-react';
@@ -12,6 +13,13 @@ export function AppHeader() {
     const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
     const { appearance, updateAppearance } = useAppearance();
+    const url = usePage().url;
+    const nav = [
+        ['Factories', '/factories'],
+        ['Links', '/links'],
+        ['Changelog', '/changelog'],
+        ...(auth.user?.is_admin ? [['Admin', '/admin']] : []),
+    ];
     const dark = document.documentElement.classList.contains('dark');
 
     return (
@@ -24,15 +32,23 @@ export function AppHeader() {
                     <span className="bg-primary text-primary-foreground grid size-[26px] place-items-center text-[0.8rem] [clip-path:polygon(0_0,100%_0,100%_70%,70%_100%,0_100%)]">
                         SP
                     </span>
-                    <span className="hidden sm:inline">Satisfactory Planner</span>
+                    <span className="sr-only sm:not-sr-only">Satisfactory Planner</span>
                 </Link>
-                {auth.user && (
-                    <nav className="hidden flex-1 gap-1 md:flex" aria-label="Main">
-                        <Link href="/factories" className="rounded-sm px-2.5 py-1.5 font-medium shadow-[inset_0_-2px_0_var(--primary)]">
-                            Factories
+                <nav className="flex flex-1 gap-1 overflow-x-auto" aria-label="Main">
+                    {nav.map(([label, href]) => (
+                        <Link
+                            key={href}
+                            href={href}
+                            aria-current={url.startsWith(href) ? 'page' : undefined}
+                            className={cn(
+                                'focus-visible:ring-ring rounded-sm px-2.5 py-1.5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset',
+                                url.startsWith(href) && 'shadow-[inset_0_-2px_0_var(--primary)]',
+                            )}
+                        >
+                            {label}
                         </Link>
-                    </nav>
-                )}
+                    ))}
+                </nav>
                 <div className="ml-auto flex items-center gap-2">
                     <Button
                         variant="ghost"
@@ -48,7 +64,7 @@ export function AppHeader() {
                                 <button aria-label="Account menu" className="rounded-full">
                                     <Avatar className="size-[30px]">
                                         <AvatarFallback className="bg-secondary text-secondary-foreground font-semibold">
-                                            {getInitials(auth.user.name)}
+                                            {getInitials(auth.user.username)}
                                         </AvatarFallback>
                                     </Avatar>
                                 </button>

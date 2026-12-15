@@ -17,6 +17,6 @@ describe('inputStatus', () => {
     });
 
     it('is open when a line is asked for more than it has free', () => {
-        expect(inputStatus(10, [take(10)], 0, () => 4)).toMatchObject({ shortfall: 0, over: true, open: true });
+        expect(inputStatus(10, [take(10)], 0, () => 4)).toMatchObject({ shortfall: 6, over: true, open: true });
     });
 });

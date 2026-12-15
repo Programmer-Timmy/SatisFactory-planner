@@ -21,14 +21,17 @@ export function BuildingSelect({
     onChange,
     disabled,
     className,
+    label = 'Building',
 }: {
     buildings: Building[];
     value: number;
     onChange: (id: number) => void;
     disabled?: boolean;
     className?: string;
+    label?: string;
 }) {
     const [open, setOpen] = useState(false);
+    const selected = buildings.find((building) => building.id === value);
 
     return (
         <Popover open={open} onOpenChange={setOpen} modal={false}>
@@ -37,18 +40,18 @@ export function BuildingSelect({
                     type="button"
                     role="combobox"
                     aria-expanded={open}
-                    aria-label="Building"
+                    aria-label={`${label}: ${selected?.name ?? 'none'}`}
                     disabled={disabled}
                     className={cn(
                         'bg-background hover:border-muted-foreground flex h-9 min-w-0 items-center gap-2 rounded-sm border px-2 text-left text-sm disabled:opacity-50',
                         className,
                     )}
                 >
-                    <Label building={buildings.find((building) => building.id === value)} />
+                    <Label building={selected} />
                     <ChevronDown className="text-muted-foreground ml-auto size-4 shrink-0" />
                 </button>
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[min(320px,90vw)] rounded-sm p-0">
+            <PopoverContent aria-label={`Choose: ${label}`} align="start" className="w-[min(320px,90vw)] rounded-sm p-0">
                 <Command>
                     <CommandInput placeholder="Search buildings" />
                     <CommandList className="max-h-[320px]">

@@ -13,7 +13,7 @@ export type StepRow = {
     recipe_id: number;
     rate: number;
     clock_speed: number;
-    use_somersloop: boolean;
+    somersloops: number;
     is_built: boolean;
     is_tested: boolean;
 };

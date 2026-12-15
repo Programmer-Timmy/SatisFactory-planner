@@ -1,7 +1,7 @@
 import { LucideIcon } from 'lucide-react';
 
 export interface Auth {
-    user: User | null;
+    user: User;
 }
 
 export interface BreadcrumbItem {
@@ -30,9 +30,11 @@ export interface SharedData {
 
 export interface User {
     id: number;
-    name: string;
+    username: string;
     email: string;
     avatar?: string;
+    is_admin?: boolean;
+    wants_updates?: boolean;
     email_verified_at: string | null;
     created_at: string;
     updated_at: string;

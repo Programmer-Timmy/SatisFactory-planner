@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Middleware\CheckMaintenance;
+use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\LogErrors;
+use App\Http\Middleware\LowercaseEmail;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +17,11 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        $middleware->web(append: [
+        $middleware->alias(['admin' => EnsureAdmin::class]);
+        $middleware->validateCsrfTokens(except: ['unsubscribe/*']);
+        $middleware->web(prepend: [LowercaseEmail::class], append: [
+            CheckMaintenance::class,
+            LogErrors::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
         ]);

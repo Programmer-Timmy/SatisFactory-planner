@@ -8,18 +8,25 @@ use Illuminate\Support\Facades\DB;
 
 class SaveProductionLine
 {
-    public function handle(ProductionLine $line, array $data): void
+    public function handle(ProductionLine $line, array $data): bool
     {
-        DB::transaction(function () use ($line, $data) {
+        return DB::transaction(function () use ($line, $data) {
+            $current = ProductionLine::lockForUpdate()->findOrFail($line->id)->updated_at?->toJSON();
+            if (array_key_exists('updated_at', $data) && $data['updated_at'] !== $current) {
+                return false;
+            }
+
             $line->fill(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true])->touch();
 
             $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
-            $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'use_somersloop', 'is_built', 'is_tested']);
+            $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'somersloops', 'is_built', 'is_tested']);
             $this->sync($line->extractors(), $data['extractors'] ?? [], ['item_id', 'building_id', 'purity', 'count', 'clock_speed'], positioned: false);
             $this->sync($line->extraPower(), $data['extra_power'] ?? [], ['building_id', 'count', 'clock_speed'], positioned: false);
 
             $line->imports()->delete();
             $line->imports()->createMany(collect($data['imports'] ?? [])->unique(fn ($row) => $row['exporting_line_id'].'|'.$row['item_id'])->values()->all());
+
+            return true;
         });
     }
 

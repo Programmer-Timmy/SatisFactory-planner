@@ -12,6 +12,8 @@ export interface GameBuilding {
     power_used: number;
     power_generation: number;
     extraction_rate?: number;
+    extracts?: string[] | null;
+    somersloop_slots?: number;
 }
 
 export interface RecipeLine {
@@ -25,6 +27,7 @@ export interface GameRecipe {
     name: string;
     is_alternate: boolean;
     building_id: number;
+    power_used?: number | null;
     ingredients: RecipeLine[];
     products: RecipeLine[];
 }
@@ -40,7 +43,7 @@ export interface Step {
     recipeId: number;
     rate: number;
     clockSpeed: number;
-    useSomersloop: boolean;
+    somersloops: number;
 }
 
 export interface ExtraPower {
@@ -61,6 +64,7 @@ export interface Extractor {
 
 export interface Line {
     id: number;
+    active?: boolean;
     steps: Step[];
     extraPower: ExtraPower[];
     extractors?: Extractor[];
@@ -74,6 +78,7 @@ export interface ItemRate {
 
 export interface BuildPlan {
     full: number;
+    clock: number;
     partialClock: number | null;
 }
 

@@ -5,27 +5,28 @@ The visual direction is in [`mockup.html`](mockup.html). Open it in a browser fr
 
 ## Status
 
-Built on branch `feature/laravel-rewrite`. Phases 1 to 7 are done in a first version, 8 to 11 are not started.
+Phases 1 to 8 and 10 are done in a first version. Phase 9 is dropped. Phase 11 has the import and redirects, the cutover itself is not done.
 
 | Phase | State |
 |-------|-------|
 | 1 Starter kit, CI, theme | Done |
 | 2 Game data import, cache, `/game-data` | Done |
 | 3 Calculation engine with tests | Done |
-| 4 Accounts | Starter kit flows plus Google login. Account deletion and rate limit on registration not done. |
+| 4 Accounts | Done, with Google login, account deletion and rate limits |
 | 5 Factories, members, invites, policies | Done, with tests |
-| 6 Line editor | Works with live numbers. Save is a button with an unsaved changes warning, not autosave. No hand-added power rows and no Somersloop-aware recipe picker yet. |
+| 6 Line editor | Done, with autosave, conflict check, extra power and Somersloops |
 | 7 Factory overview | Lines, power, plants, members. Imports between lines are chosen in the line editor. |
-| 8 and 10 Diagram, admin | Not started |
+| 8 Diagram and checklist | Done, with build progress in the diagram |
 | 9 Dedicated server | Dropped, it does not fit a planner |
-| 11 Legacy import and cutover | Not started. Needs a dump of the old database. |
+| 10 Admin | Done: users, logins, errors, site settings, update mail |
+| 11 Legacy import and cutover | `legacy:import` and the old URL redirects are done. The trial run on a production dump and the switch of the domain are not. |
 
 ### Decisions that differ from the plan
 
 - No `owner_id` on `factories`. The owner is a member with role `owner`, so there is one place that says who may do what.
 - PHPUnit instead of Pest and no Larastan. The sandbox this was built in could not download those packages. Both can be added with `composer require --dev`.
 - Role permissions are an assumption, because the old mapping only lives in the production database. See `App\Enums\Role`. Owner can do everything, Engineer everything but delete, Supervisor read and edit, Factory Worker read only.
-- A Somersloop quadruples the power of a machine (game data exponent 2). The old site ignored this, so power with a Somersloop is higher than before.
+- A step stores how many Somersloops sit in each machine, up to the slots of the building. Output is multiplied by 1 + filled / slots and power by that factor squared (game data exponent 2). The slots come from the import (`mProductionShardSlotSize`), so a building with 0 slots there takes none. The old site ignored this, so power with a Somersloop is higher than before.
 - Machines are split into full machines at the chosen clock speed plus one machine at a lower clock, instead of the old "full machines at 100%" rows.
 - The old SFTP deploy workflow is removed from this branch. It uploads folders that no longer exist.
 
@@ -204,6 +205,7 @@ Each phase ends with something that runs on a staging subdomain.
 | `/game_save/{id}` | `/factories/{id}` |
 | `/game_save/{id}/production_line/{lineId}` | `/factories/{id}/lines/{lineId}` |
 | `/game_save/{id}/dedicated_server` | `/factories/{id}` |
+| `/account` | `/settings/profile` |
 | `/helpfulLinks` | `/links` |
 
 ## After parity

@@ -33,7 +33,7 @@ const game: GameLookup = {
 };
 
 const graph = (recipeIds: number[]) => {
-    const steps = recipeIds.map((recipe_id) => ({ recipe_id, rate: 10, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false }));
+    const steps = recipeIds.map((recipe_id) => ({ recipe_id, rate: 10, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false }));
     const result = calculateLine(toCalcLine({ id: 1, steps, extra_power: [] }), data);
 
     return buildGraph(game, steps, result);
@@ -59,7 +59,7 @@ describe('buildGraph', () => {
 });
 
 describe('input block', () => {
-    const steps = [{ recipe_id: 1, rate: 30, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false }];
+    const steps = [{ recipe_id: 1, rate: 30, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false }];
     const inputRows = (extra: Parameters<typeof toCalcLine>[0]['extractors'], imports: Parameters<typeof toCalcLine>[0]['imports']) => {
         const result = calculateLine(toCalcLine({ id: 1, steps, extra_power: [], extractors: extra, imports }), data);
         const node = buildGraph(game, steps, result, 0, extra, [{ id: 7, name: 'Iron line' }] as never).nodes.find((row) => row.id === 'import-1');

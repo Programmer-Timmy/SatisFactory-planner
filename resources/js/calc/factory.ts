@@ -32,8 +32,8 @@ export function calculateFactory(lines: Line[], imports: LineImport[], data: Gam
     const base = new Map(lines.map((line) => [line.id, calculateLine(line, data)]));
     const available = new Map<string, number>();
 
-    for (const [lineId, result] of base) {
-        for (const item of result.exports) available.set(`${lineId}:${item.itemId}`, item.rate);
+    for (const line of lines.filter((line) => line.active !== false)) {
+        for (const item of base.get(line.id)!.exports) available.set(`${line.id}:${item.itemId}`, item.rate);
     }
 
     const results = new Map<number, FactoryLineResult>();
@@ -42,9 +42,10 @@ export function calculateFactory(lines: Line[], imports: LineImport[], data: Gam
         const result = base.get(line.id)!;
         const allocated: Allocation[] = [];
         const missing = result.imports.map((item) => {
-            let remaining = item.rate;
+            let remaining = Math.max(item.rate - (result.extracted.find((row) => row.itemId === item.itemId)?.rate ?? 0), 0);
+            const choices = line.active === false ? [] : imports.filter((row) => row.importingLineId === line.id && row.itemId === item.itemId);
 
-            for (const choice of imports.filter((row) => row.importingLineId === line.id && row.itemId === item.itemId)) {
+            for (const choice of choices) {
                 const key = `${choice.exportingLineId}:${choice.itemId}`;
                 const take = Math.min(choice.rate, remaining, available.get(key) ?? 0);
                 if (take <= 0) continue;

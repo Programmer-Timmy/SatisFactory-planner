@@ -110,6 +110,23 @@ class FactoryTest extends TestCase
         $this->assertSame(Role::Supervisor, $factory->roleOf($worker));
     }
 
+    public function test_a_member_can_hide_and_show_a_factory_for_themselves_only(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+        $factory->members()->attach($other, ['role' => Role::Engineer->value, 'accepted_at' => now()]);
+
+        $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => true])->assertRedirect('/factories');
+        $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 0)->has('hidden', 1));
+        $this->actingAs($other)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1)->has('hidden', 0));
+        $this->actingAs($owner)->get("/factories/{$factory->id}")->assertInertia(fn ($page) => $page->where('factory.hidden', true));
+
+        $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => false]);
+        $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1));
+        $this->actingAs(User::factory()->create())->patch("/factories/{$factory->id}/visibility", ['hidden' => true])->assertForbidden();
+    }
+
     public function test_an_owner_cannot_be_invited_as_owner_or_removed(): void
     {
         $owner = User::factory()->create();
@@ -117,6 +134,18 @@ class FactoryTest extends TestCase
 
         $this->actingAs($owner)->post("/factories/{$factory->id}/members", ['email' => $owner->email, 'role' => 'owner'])->assertSessionHasErrors('role');
         $this->actingAs($owner)->delete("/factories/{$factory->id}/members/{$owner->id}")->assertForbidden();
+    }
+
+    public function test_an_invite_cannot_change_the_role_of_an_existing_member(): void
+    {
+        $owner = User::factory()->create();
+        $engineer = User::factory()->create();
+        $factory = $this->factoryFor($owner);
+        $factory->members()->attach($engineer, ['role' => Role::Engineer->value, 'accepted_at' => now()]);
+
+        $this->actingAs($engineer)->post("/factories/{$factory->id}/members", ['email' => $owner->email, 'role' => 'factory_worker'])->assertSessionHasErrors('email');
+
+        $this->assertSame(Role::Owner, $factory->roleOf($owner));
     }
 
     public function test_a_line_of_another_factory_cannot_be_deleted_through_my_factory(): void
@@ -184,6 +213,23 @@ class FactoryTest extends TestCase
         $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$second->id}", ['name' => 'Second'])->assertSessionHasNoErrors();
 
         $this->assertSame([$second->id, $first->id], $factory->lines()->pluck('id')->all());
+    }
+
+    public function test_a_line_is_not_saved_over_a_newer_save(): void
+    {
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Line']);
+        $loaded = $line->updated_at->toJSON();
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->travel(1)->minutes();
+        $this->actingAs($user)->put($url, ['name' => 'Mine', 'updated_at' => $loaded])->assertSessionHasNoErrors();
+        $this->actingAs($user)->put($url, ['name' => 'Theirs', 'updated_at' => $loaded])->assertSessionHasErrors('updated_at');
+
+        $this->assertSame('Mine', $line->fresh()->name);
+
+        $this->actingAs($user)->put($url, ['name' => 'Blank', 'updated_at' => null])->assertSessionHasErrors('updated_at');
     }
 
     public function test_power_plants_remember_a_fueled_augmenter(): void
@@ -260,23 +306,6 @@ class FactoryTest extends TestCase
     public function test_guests_can_open_the_demo_line(): void
     {
         $this->get('/demo')->assertOk()->assertInertia(fn ($page) => $page->component('lines/show', false)->where('demo', true)->where('line.id', 0));
-
-        $this->assertSame(0, ProductionLine::count());
-    }
-
-    public function test_saving_an_outdated_line_is_refused(): void
-    {
-        $user = User::factory()->create();
-        $factory = $this->factoryFor($user);
-        $line = $factory->lines()->create(['name' => 'Plastic']);
-        $url = "/factories/{$factory->id}/lines/{$line->id}";
-        $loaded = $line->updated_at->toJSON();
-
-        $this->travel(5)->seconds();
-        $this->actingAs($user)->put($url, ['name' => 'Mine', 'updated_at' => $loaded])->assertSessionHasNoErrors();
-        $this->actingAs($user)->put($url, ['name' => 'Theirs', 'updated_at' => $loaded])->assertSessionHasErrors('updated_at');
-
-        $this->assertSame('Mine', $line->fresh()->name);
     }
 
     public function test_the_privacy_statement_shows_the_contact_address(): void

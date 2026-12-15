@@ -6,8 +6,10 @@ use App\Enums\Role;
 use App\Models\Building;
 use App\Models\Factory;
 use App\Models\Item;
+use App\Models\ProductionLine;
 use App\Models\Recipe;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class LegacyImporter
 {
@@ -17,12 +19,25 @@ class LegacyImporter
     public function import(string $path, bool $dryRun = false): array
     {
         $dump = $this->reader->read($path);
-        $count = ['users' => 0, 'factories' => 0, 'lines' => 0, 'steps' => 0, 'imports' => 0, 'skipped' => []];
+        if (empty($dump['users']) || empty($dump['game_saves'])) {
+            throw new \RuntimeException('The dump has no users or game saves.');
+        }
+        $count = ['users' => 0, 'factories' => 0, 'lines' => 0, 'steps' => 0, 'imports' => 0, 'links' => 0, 'skipped' => []];
 
         DB::beginTransaction();
         try {
             $users = $this->users($dump['users'] ?? [], $count);
             $this->factories($dump, $users, $count);
+            foreach ($dump['helpful_links'] ?? [] as $link) {
+                $count['links'] += DB::table('helpful_links')->insertOrIgnore([
+                    'name' => $link['name'],
+                    'description' => trim($link['description']),
+                    'url' => $link['url'],
+                    'approved' => (bool) $link['approved'],
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
             $dryRun ? DB::rollBack() : DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -37,14 +52,28 @@ class LegacyImporter
     private function users(array $rows, array &$count): array
     {
         $ids = [];
+        $seen = [];
         foreach ($rows as $row) {
+            $row['email'] = Str::lower($row['email']);
+            if (isset($seen[$row['email']])) {
+                $count['skipped'][] = "user {$row['username']} was merged into {$seen[$row['email']]}, their emails only differ in case";
+            }
+            $seen[$row['email']] ??= $row['username'];
             $existing = DB::table('users')->where('email', $row['email'])->value('id');
             if (! $existing) {
+                $username = $row['username'];
+                for ($i = 2; DB::table('users')->where('username', $username)->exists(); $i++) {
+                    $username = $row['username'].$i;
+                }
+                if ($username !== $row['username']) {
+                    $count['skipped'][] = "username {$row['username']} was taken and is now {$username}";
+                }
+                $googleId = $row['google_id'] && ! DB::table('users')->where('google_id', $row['google_id'])->exists() ? $row['google_id'] : null;
                 $existing = DB::table('users')->insertGetId([
-                    'name' => $row['username'],
+                    'username' => $username,
                     'email' => $row['email'],
                     'password' => $row['password_hash'] ?: null,
-                    'google_id' => $row['google_id'],
+                    'google_id' => $googleId,
                     'is_admin' => (bool) $row['admin'],
                     'wants_updates' => (bool) $row['updates'],
                     'email_verified_at' => $row['verified'] === '1' ? now() : null,
@@ -83,32 +112,48 @@ class LegacyImporter
         $settings = $by('production_settings')->keyBy('id');
         $checklist = $by('checklist')->keyBy('production_id');
         $lineIds = [];
-        $present = DB::table('factory_members')->join('factories', 'factories.id', '=', 'factory_id')->get(['user_id', 'name'])->map(fn ($row) => $row->user_id.'|'.$row->name);
+        $roles = $by('roles')->mapWithKeys(fn ($role) => [$role['id'] => Role::tryFrom(str_replace(' ', '_', strtolower($role['name'])))]);
+        $roleOf = function ($id) use ($roles) {
+            $role = $roles[$id] ?? [2 => Role::Engineer, 3 => Role::Supervisor][$id] ?? Role::FactoryWorker;
 
-        $imported = Factory::whereNotNull('legacy_id')->pluck('legacy_id');
+            return $role === Role::Owner ? Role::Engineer : $role;
+        };
+        $settingsOf = fn ($member) => [
+            'hidden_at' => ($member['hidden'] ?? false) ? now() : null,
+            'layout' => ($member['card_view'] ?? true) ? 'cards' : 'table',
+        ];
 
         foreach ($by('game_saves') as $save) {
             $owner = $users[$save['owner_id']] ?? null;
-            if (! $owner || $imported->contains($save['id']) || $present->contains($owner.'|'.$save['title'])) {
+            if (! $owner) {
+                $count['skipped'][] = "factory {$save['title']}";
+
+                continue;
+            }
+            if ($taken = Factory::find($save['id'])) {
+                if ($taken->name !== $save['title'] || ! $taken->members()->wherePivot('role', Role::Owner->value)->whereKey($owner)->exists()) {
+                    throw new \RuntimeException("Factory id {$save['id']} is already used by {$taken->name}. Import into a database without those ids.");
+                }
                 $count['skipped'][] = "factory {$save['title']}";
 
                 continue;
             }
 
-            $factory = Factory::create(['legacy_id' => $save['id'], 'name' => $save['title'], 'created_at' => $save['created_at'], 'updated_at' => $save['created_at']]);
+            $factory = Factory::create(['id' => $save['id'], 'name' => $save['title'], 'created_at' => $save['created_at'], 'updated_at' => $save['created_at']]);
             $count['factories']++;
-            $factory->members()->attach($owner, ['role' => Role::Owner->value, 'accepted_at' => $save['created_at']]);
-            foreach ($by('users_has_game_saves')->where('game_saves_id', $save['id']) as $member) {
+            $members = $by('users_has_game_saves')->where('game_saves_id', $save['id']);
+            $factory->members()->attach($owner, ['role' => Role::Owner->value, 'accepted_at' => $save['created_at']] + $settingsOf($members->firstWhere('users_id', $save['owner_id']) ?? []));
+            $attached = [$owner => true];
+            foreach ($members as $member) {
                 $user = $users[$member['users_id']] ?? null;
-                if (! $user || $user === $owner) {
+                if (! $user || isset($attached[$user])) {
                     continue;
                 }
+                $attached[$user] = true;
                 $factory->members()->attach($user, [
-                    'role' => ([2 => Role::Engineer, 3 => Role::Supervisor][$member['role_id']] ?? Role::FactoryWorker)->value,
+                    'role' => $roleOf($member['role_id'])->value,
                     'accepted_at' => $member['accepted'] ? $save['created_at'] : null,
-                    'hidden_at' => $member['hidden'] ? now() : null,
-                    'layout' => $member['card_view'] ? 'cards' : 'table',
-                ]);
+                ] + $settingsOf($member));
             }
             foreach ($by('power_production')->where('game_saves_id', $save['id']) as $plant) {
                 if ($id = $find('building', $plant['building_id'], $building)) {
@@ -117,8 +162,11 @@ class LegacyImporter
             }
 
             foreach ($by('production_lines')->where('game_saves_id', $save['id'])->sortBy('id')->values() as $position => $old) {
+                if (ProductionLine::whereKey($old['id'])->exists()) {
+                    throw new \RuntimeException("Line id {$old['id']} is already used. Import into a database without those ids.");
+                }
                 $line = $factory->lines()->create([
-                    'legacy_id' => $old['id'],
+                    'id' => $old['id'],
                     'name' => $old['title'],
                     'is_active' => (bool) $old['active'],
                     'position' => $position,
@@ -142,7 +190,7 @@ class LegacyImporter
                             'recipe_id' => $id,
                             'rate' => $step['quantity'],
                             'clock_speed' => $setting['clock_speed'] ?? 100,
-                            'use_somersloop' => (bool) ($setting['use_somersloop'] ?? false),
+                            'somersloops' => ($setting['use_somersloop'] ?? false) ? 4 : 0,
                             'is_built' => (bool) ($done['been_build'] ?? false),
                             'is_tested' => (bool) ($done['been_tested'] ?? false),
                             'position' => $index,

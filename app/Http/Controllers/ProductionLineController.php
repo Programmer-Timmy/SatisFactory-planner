@@ -38,10 +38,9 @@ class ProductionLineController extends Controller
     public function update(SaveProductionLineRequest $request, SaveProductionLine $save, Factory $factory, ProductionLine $line): RedirectResponse
     {
         $this->authorize('update', $factory);
-        if ($request->filled('updated_at') && ! $line->updated_at->equalTo($request->date('updated_at'))) {
-            return back()->withErrors(['updated_at' => 'Someone else changed this line.']);
+        if (! $save->handle($line, $request->validated())) {
+            return back()->withErrors(['updated_at' => 'Someone else saved this line in the meantime. Reload the page to see their changes.']);
         }
-        $save->handle($line, $request->validated());
 
         return back();
     }

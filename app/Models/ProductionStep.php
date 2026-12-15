@@ -14,6 +14,6 @@ class ProductionStep extends Model
 
     protected function casts(): array
     {
-        return ['use_somersloop' => 'boolean', 'is_built' => 'boolean', 'is_tested' => 'boolean'];
+        return ['is_built' => 'boolean', 'is_tested' => 'boolean'];
     }
 }

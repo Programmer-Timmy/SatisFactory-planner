@@ -1,30 +1,45 @@
-import { calculateLine, type GameData, type GameRecipe, type Line, type LineResult } from '@/calc';
+import { calculateLine, type Extractor, type GameData, type GameRecipe, type Line, type LineImport, type LineResult } from '@/calc';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, PlantRow, StepRow } from '@/types/models';
+
+export const toExtractors = (rows: ExtractorRow[]): Extractor[] =>
+    rows.map((row) => ({
+        itemId: row.item_id,
+        buildingId: row.building_id,
+        purity: row.purity,
+        count: row.count,
+        clockSpeed: Number(row.clock_speed),
+    }));
 
 export const toCalcLine = (line: {
     id: number;
+    is_active?: boolean;
     steps: StepRow[];
     extra_power: ExtraPowerRow[];
     extractors?: ExtractorRow[];
     imports?: ImportRow[];
 }): Line => ({
     id: line.id,
+    active: line.is_active ?? true,
     steps: line.steps.map((step) => ({
         recipeId: step.recipe_id,
         rate: Number(step.rate),
         clockSpeed: Number(step.clock_speed),
-        useSomersloop: step.use_somersloop,
+        somersloops: step.somersloops,
     })),
     extraPower: line.extra_power.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
-    extractors: (line.extractors ?? []).map((row) => ({
-        itemId: row.item_id,
-        buildingId: row.building_id,
-        purity: row.purity,
-        count: row.count,
-        clockSpeed: Number(row.clock_speed),
-    })),
+    extractors: toExtractors(line.extractors ?? []),
     imports: (line.imports ?? []).map((row) => ({ lineId: row.exporting_line_id, itemId: row.item_id, rate: Number(row.rate) })),
 });
+
+export const toLineImports = (lines: { id: number; imports: ImportRow[] }[]): LineImport[] =>
+    lines.flatMap((line) =>
+        line.imports.map((row) => ({
+            importingLineId: line.id,
+            exportingLineId: row.exporting_line_id,
+            itemId: row.item_id,
+            rate: Number(row.rate),
+        })),
+    );
 
 export const toPowerPlants = (plants: PlantRow[]) =>
     plants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed), fueled: plant.fueled }));
@@ -42,7 +57,7 @@ export const newStep = (recipeId: number, rate = 0): StepRow => ({
     recipe_id: recipeId,
     rate: round(rate),
     clock_speed: 100,
-    use_somersloop: false,
+    somersloops: 0,
     is_built: false,
     is_tested: false,
 });
@@ -53,12 +68,25 @@ export const stepForItem = (recipe: GameRecipe, itemId: number, rate: number): S
     return newStep(recipe.id, wanted ? (rate * recipe.products[0].rate) / wanted.rate : rate);
 };
 
-export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], sourced: Set<number>): StepRow[] {
+export function fillChain(
+    data: GameData,
+    steps: StepRow[],
+    goals: GoalRow[],
+    supplied: Map<number, number>,
+    weights: number[] = [],
+    extractors: ExtractorRow[] = [],
+): StepRow[] {
     const rows = steps.map((step) => ({ ...step }));
+    const weight = new Map(rows.map((row, i) => [row, weights[i] ?? 0]));
+    const trimFrom = weights.length ? 0 : steps.length;
     const supply = (itemId: number, rate: number, convert: boolean) => {
-        const existing = rows.find((row) => data.recipes.find((recipe) => recipe.id === row.recipe_id)?.products[0]?.item_id === itemId);
-        if (existing) {
-            existing.rate = round(Number(existing.rate) + rate);
+        const existing = rows.filter((row) => data.recipes.find((recipe) => recipe.id === row.recipe_id)?.products[0]?.item_id === itemId);
+        if (existing.length) {
+            const total = existing.reduce((sum, row) => sum + (weight.get(row) ?? 0), 0);
+            existing.forEach((row, i) => {
+                const share = total > 0 ? (weight.get(row) ?? 0) / total : Number(i === 0);
+                if (share > 0) row.rate = round(Number(row.rate) + rate * share);
+            });
 
             return true;
         }
@@ -75,14 +103,16 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
 
     const wanted = new Map<number, number>();
     goals.forEach((goal) => wanted.set(goal.item_id, (wanted.get(goal.item_id) ?? 0) + Number(goal.rate)));
-    const calc = () => calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [] }), data);
+    const calc = () => calculateLine(toCalcLine({ id: 0, steps: rows, extra_power: [], extractors }), data);
     const exported = (result: LineResult, itemId: number) => result.exports.find((row) => row.itemId === itemId)?.rate ?? 0;
 
     const addMissing = () => {
         for (let pass = 0; pass < 50; pass++) {
             const result = calc();
             const shortages = [
-                ...result.imports.filter((need) => !sourced.has(need.itemId)).map((need) => ({ ...need, convert: false })),
+                ...result.imports
+                    .map((need) => ({ itemId: need.itemId, rate: need.rate - (supplied.get(need.itemId) ?? 0), convert: false }))
+                    .filter((need) => need.rate > 1e-6),
                 ...[...wanted]
                     .map(([itemId, rate]) => ({ itemId, rate: rate - exported(result, itemId), convert: true }))
                     .filter((goal) => goal.rate > 1e-6),
@@ -97,7 +127,7 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
     for (let pass = 0; trimmed && pass < 100; pass++) {
         const result = calc();
         trimmed = false;
-        for (let i = steps.length; i < rows.length && !trimmed; i++) {
+        for (let i = trimFrom; i < rows.length && !trimmed; i++) {
             const item = data.recipes.find((recipe) => recipe.id === rows[i].recipe_id)?.products[0]?.item_id ?? 0;
             const cut = Math.min(exported(result, item) - (wanted.get(item) ?? 0), Number(rows[i].rate));
             const rate = round(Math.max(Number(rows[i].rate) - cut, 0));
@@ -108,17 +138,19 @@ export function fillChain(data: GameData, steps: StepRow[], goals: GoalRow[], so
         }
     }
 
-    const kept = rows.filter((row, i) => i < steps.length || Number(row.rate) > 0);
+    const kept = rows.filter((row, i) => i < trimFrom || Number(row.rate) > 0);
     rows.splice(0, rows.length, ...kept);
     addMissing();
 
     return rows;
 }
 
-export const balanceChain = (data: GameData, steps: StepRow[], goals: GoalRow[], sourced: Set<number>) =>
+export const balanceChain = (data: GameData, steps: StepRow[], goals: GoalRow[], supplied: Map<number, number>, extractors: ExtractorRow[] = []) =>
     fillChain(
         data,
         steps.map((step) => ({ ...step, rate: 0 })),
         goals,
-        sourced,
+        supplied,
+        steps.map((step) => Number(step.rate)),
+        extractors,
     ).filter((row) => Number(row.rate) > 0);

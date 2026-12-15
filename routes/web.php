@@ -1,14 +1,19 @@
 <?php
 
 use App\Enums\Role;
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\SiteSettingController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\FactoryController;
 use App\Http\Controllers\GameDataController;
+use App\Http\Controllers\HelpfulLinkController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PowerPlantController;
 use App\Http\Controllers\ProductionLineController;
-use App\Models\Factory;
+use App\Http\Controllers\UnsubscribeController;
 use App\Models\Item;
-use App\Models\ProductionLine;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -17,6 +22,10 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');
+Route::get('links', [HelpfulLinkController::class, 'index'])->name('links.index');
+Route::get('changelog', ChangelogController::class)->name('changelog');
+Route::get('unsubscribe/{user}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe');
+Route::post('unsubscribe/{user}', [UnsubscribeController::class, 'store'])->middleware('signed');
 Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email')]))->name('privacy');
 
 Route::get('demo', fn () => Inertia::render('lines/show', [
@@ -36,19 +45,9 @@ Route::get('demo', fn () => Inertia::render('lines/show', [
     'demo' => true,
 ]))->name('demo');
 
-Route::permanentRedirect('game_saves', 'factories');
-Route::permanentRedirect('home', '/');
-Route::permanentRedirect('account', 'settings/profile');
-Route::get('game_save', fn () => redirect(request()->integer('id') ? 'game_save/'.request()->integer('id') : 'factories', 301));
-Route::get('game_save/{factory:legacy_id}/{page?}', fn (Factory $factory) => to_route('factories.show', $factory, 301))
-    ->whereIn('page', ['dedicated_server'])
-    ->missing(fn () => redirect('factories'));
-Route::get('game_save/{factory:legacy_id}/production_line/{line:legacy_id}', fn (Factory $factory, ProductionLine $line) => to_route('factories.lines.show', [$factory, $line], 301))
-    ->scopeBindings()
-    ->missing(fn () => redirect('factories'));
-
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('factories', FactoryController::class)->except(['create', 'edit']);
+    Route::patch('factories/{factory}/visibility', [FactoryController::class, 'visibility'])->name('factories.visibility');
     Route::put('factories/{factory}/power-plants', [PowerPlantController::class, 'update'])->name('factories.power-plants.update');
 
     Route::post('factories/{factory}/members', [MemberController::class, 'store'])->name('factories.members.store');
@@ -57,10 +56,42 @@ Route::middleware(['auth'])->group(function () {
     Route::post('invites/{factory}', [MemberController::class, 'accept'])->name('invites.accept');
     Route::delete('invites/{factory}', [MemberController::class, 'decline'])->name('invites.decline');
 
+    Route::post('links', [HelpfulLinkController::class, 'store'])->middleware('throttle:suggest-link')->name('links.store');
+
+    Route::middleware('admin')->group(function () {
+        Route::patch('links/{link}', [HelpfulLinkController::class, 'update'])->name('links.update');
+        Route::delete('links/{link}', [HelpfulLinkController::class, 'destroy'])->name('links.destroy');
+
+        Route::prefix('admin')->name('admin.')->group(function () {
+            Route::get('/', AdminController::class)->name('index');
+            Route::get('users', [UserController::class, 'index'])->name('users.index');
+            Route::patch('users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+            Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('throttle:admin-reset')->name('users.reset-password');
+            Route::get('logins', [LogController::class, 'logins'])->name('logins');
+            Route::get('errors', [LogController::class, 'errors'])->name('errors');
+            Route::get('settings', [SiteSettingController::class, 'edit'])->name('settings.edit');
+            Route::put('settings', [SiteSettingController::class, 'update'])->name('settings.update');
+            Route::post('update-mail', [SiteSettingController::class, 'sendUpdate'])->middleware('throttle:update-mail')->name('update-mail');
+        });
+    });
+
     Route::scopeBindings()->group(function () {
         Route::resource('factories.lines', ProductionLineController::class)->except(['index', 'create', 'edit']);
     });
 });
 
+Route::permanentRedirect('game_saves', '/factories');
+Route::get('game_save', fn () => redirect(request()->integer('id') ? '/factories/'.request()->integer('id') : '/factories', 301));
+Route::permanentRedirect('game_save/{factory}', '/factories/{factory}');
+Route::permanentRedirect('game_save/{factory}/production_line/{line}', '/factories/{factory}/lines/{line}');
+Route::permanentRedirect('game_save/{factory}/dedicated_server', '/factories/{factory}');
+Route::permanentRedirect('helpfulLinks', '/links');
+Route::permanentRedirect('account', '/settings/profile');
+Route::permanentRedirect('home', '/');
+Route::permanentRedirect('unsubscribe', '/settings/profile');
+
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';
+
+Route::fallback(fn () => abort(404));

@@ -6,28 +6,35 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - The database stores choices only. Every calculated number comes from the TypeScript engine in `resources/js/calc`. Do not store results.
 - Game data is served through `/game-data` and read with `useGameData`.
+- User data points to game data with `restrictOnDelete`. A game data import that would remove an item, building or recipe that is still in use fails instead of deleting user data.
 - No `owner_id` on `factories`. The owner is a member with role `owner`.
 - Role permissions live in `App\Enums\Role` and `FactoryPolicy`. The frontend only mirrors them (`canEdit`).
 - Pending invites are only listed for members who may invite. Other members only see accepted members.
-- `auth.user` is `null` for guests. Check it before use on pages a guest can open.
+- `auth.user` is `null` for guests although its type says `User`. Check it before use on pages a guest can open (home, demo, privacy).
 - Owners and engineers change a member's role in the Members dialog. The owner role cannot be given or taken.
 - Deleting an account hands each factory it owns to the best remaining accepted member (supervisor, then engineer, then factory worker). A factory without other members is deleted with its lines.
 
 ## Production lines
 
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
-- A save sends the `updated_at` of the line it started from. When the line changed since, the save is refused with an `updated_at` error and the editor offers to load the other version. Nothing is merged. The editor sends the version it last loaded or saved itself, not the `line` prop, because Inertia also refreshes props on a refused save. It does not save while a save runs or after a conflict, until the other version is loaded.
+- A save sends the `updated_at` it loaded. The client takes the new one only from a successful save. After a conflict the line refuses to save until the page is reloaded, so a stale tab can never overwrite a newer save.
+- The browser Back button does not ask for confirmation and an edit made less than 2.5 s earlier is lost. Inertia does not fire an event we can cancel for history navigation.
 - Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.
+- An inactive line neither supplies nor takes items from other lines. Its own numbers are still calculated.
+- Only ores, water and crude oil can be mined. Other items need a recipe or another line.
 - Fill in the full chain uses non-alternate, non-converter recipes. A converter recipe is only used for a goal item, never for inputs.
 - Undo and redo of the line editor use snapshots (`useHistory`). Edits within 0.8 s merge into one step. Ctrl+Z is ignored while typing in a field, so the field keeps its own text undo.
 - Balance keeps the chosen recipes and settings and recalculates the rates from zero. Steps that end at 0/min are removed, missing steps are added like in Fill in the full chain.
 - Step cards start collapsed when a line has more than 5 steps. A collapsed card shows its header and the machine count.
 - An input can be mined (`line_extractors`). A row is a group of nodes with the same purity, extractor and clock. Purity is chosen per row. Extracted surplus becomes left over, and extractor power counts in the line power. See `MINERS.md`.
+- A resource well is a Pressurizer row (count is wells, has the clock and the power) and Resource Well Extractor rows (count is nodes, has the purity, no clock of its own). The output of every extractor follows the clock of the Pressurizer of the same item, and is 0 without one. All wells of one item in a line share one clock. A Water Extractor is placed in the water, so its count is extractors and it has no purity. A Resource Well Extractor can only be chosen when the line has a Pressurizer row for that item, because it makes nothing without one. Which items a building can extract comes from the import (`mAllowedResources`, or for miners every resource with an allowed form), stored as `buildings.extracts`. A new extractor row starts at 100% clock.
+- No machine runs below 1% clock. A last machine below 1% runs at 1% and the full machines are slowed down to keep the rate.
 - The inputs panel has an Open and a Covered group, each sorted by rate, with the covered ones dimmed. An input is open when it is not fully supplied by lines and miners, or when a line is asked for more than it has free (`lib/inputs.ts`). A switch shows only the open ones. Covered inputs are one line and expand on click, open inputs always show their buttons and badges.
 - Resource nodes have no identity in the planner. Whether two lines use the same node is up to the user, because the planner cannot know which nodes a player has.
 - The engine splits an input over its suppliers in this order: one pool per extractor row (`Flow.supplier = 'mined:<row index>'`), then one pool per imported line (`Flow.supplier = <line id>`). What is left has no supplier and shows as "Not supplied". Unused extractor capacity becomes left over. The diagram only shows what is configured, not whether the other line can really deliver it.
+- Buildings with variable power (Particle Accelerator, Converter, Quantum Encoder) use the average power of the recipe, its constant plus half its factor (`recipes.power_used`). Other recipes use the power of their building.
 - Power consumers such as stations, lights, the elevator, jump pads, the radar tower and the drone port are imported as buildings, so they can be added to the line power.
 - Show the "+" on an input only when a recipe makes that item.
 - Without edit rights the line page is read only: edit actions are hidden and fields sit in a disabled `fieldset`.
@@ -36,13 +43,38 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - The diagram highlights and zooms to the chain of a clicked block instead of showing tooltips. Inputs and left over can be hidden, which lays the graph out again. Build progress adds Built and Tested boxes to the step blocks, a merged block sets all its steps. Green border is tested, dashed is not built.
 - Track building works in both views. A grouped table row shows counts, its boxes are on the rows inside.
 - The input recipe picker shows the machines needed per recipe at 100% clock without Somersloop. A collapsed step card shows its by-product.
+- A step stores the number of Somersloops per machine, not a switch. The legacy import and old line files turn "on" into 4, which is clamped to the slots of the building. The Docs.json slot size is leading. The only exception is the Smelter, which has 0 there but one slot in the game, so the import makes it 1 when it is 0.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
+
+## Site and admin
+
+- Helpful links and the changelog are public. A link suggested by a user waits for an admin to approve it, a link suggested by an admin is approved at once. The changelog comes from `database/data/changelog.json`, newest first.
+- Admin pages sit behind the `admin` middleware (`users.is_admin`). There is no separate site owner. An admin cannot change or delete their own account there.
+- Login attempts and 403 or 404 responses are logged in the database and pruned after 90 days (`model:prune`, scheduled daily). Unknown URLs reach the logger through a fallback route.
+- The admin overview shows daily charts (7, 30 or 90 days) of new users, logins and errors, built from plain HTML with the fixed series colors. Each chart has a hover tooltip and a hidden table for screen readers.
+- Every admin list page has a summary row, a daily chart, a period choice (7, 30 or 90 days) and filters kept in the address, so a view can be shared as a link.
+- Users can switch update mails on or off in their profile (`wants_updates`). An account without a password (Google sign-in) sets a password without a current one and confirms deleting by typing its email address.
+- `php artisan db:seed --class=DemoDataSeeder` fills users, login attempts and errors for the admin pages. Demo users end in `@demo.test`. It runs only once.
+- Email verification is required (`MustVerifyEmail`, `verified` middleware on the planner and admin routes). Unverified users can still open the public pages and their settings. Changing the email address asks for verification again, a Google sign-in counts as verified, and imported old users keep their old verified state.
+- Mails use the published Laravel mail views in `resources/views/vendor/mail` with the site colors (orange buttons, the SP mark, the same greys). New mails are markdown mails so they get the same look. Verification and password reset mails are queued (`QueuedVerifyEmail`, `QueuedResetPassword`).
+- Anything that sends mail or can be spammed has a named rate limiter in `AppServiceProvider` (register, password reset, profile, suggest link, update mail), plus the login and verification limits. Use named limiters, because a plain `throttle:5,1` shares one counter between all routes for a signed in user.
+- Email addresses are stored in lowercase. `LowercaseEmail` lowercases the `email` field of every web request, so typing capitals works everywhere.
+- Users have a unique `username` (max 45) instead of a name. It is shown in member lists, the admin pages and the account menu. A Google sign-in gets a username made from the Google name, with a number added if it is taken. An admin can send a user a password reset link from the user list, and users reset it themselves through Forgot password.
+- The members dialog shows a role guide table (`resources/js/lib/roles.ts`). Keep it in step with the factory policy when permissions change.
+- Maintenance mode is a flag in `site_settings`. Admins, the allowed IP addresses and the login page stay reachable. Everyone else gets a 503.
+- The update mail has a signed unsubscribe link per user and the `List-Unsubscribe` headers for one-click unsubscribe. The link opens a page with a button, the POST does the change, so mail scanners that open links do not unsubscribe anyone. The old `/unsubscribe?email=` link redirects to the settings.
+- The update mail is queued per user, only for verified users who want updates, so a queue worker must run.
+- A member can hide a factory for themselves (`factory_members.hidden_at`). Hidden factories are listed under the factories on the overview with a Show button.
 
 ## Data
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
-- `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory that an owner already has with the same name is skipped, so the command can be run again. `--dry-run` rolls everything back. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
-- The import keeps the old ids in `legacy_id` on factories and lines. Old URLs (`/game_save/{id}`, `/game_save/{id}/production_line/{lineId}`, `/game_saves`) redirect with a 301 through that id. `/game_save/{id}/dedicated_server` goes to the factory, because the dedicated server page is dropped. The import skips its data. `/game_save?id=` goes to `/game_save/{id}`. An unknown id, or a line of another factory, goes to `/factories`. The import skips a save whose `legacy_id` already exists, so renamed factories are not imported twice.
+- `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory with the same id, name and owner is skipped, so the command can be run again. The same id with another name or owner stops the import, and nothing is imported. A taken username gets a number, two old accounts whose emails only differ in case are merged, and both are listed as skipped. `--dry-run` rolls everything back. Helpful links are imported too. Factories and lines keep their old id, so the redirects from the old URLs in `routes/web.php` land on the same factory and line.
+- The dedicated server page is not rebuilt. Its old URL redirects to the factory. `/game_save?id=` goes to `/factories/{id}` and `/home` to `/`. Factory images of the old site are not imported, because the new site shows no factory images. Roles are matched by the name in the old `roles` table. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
+
+- Migrations were edited in place before launch (`restrictOnDelete`, `double` rates, `power_used`). A database that ran the old versions needs `php artisan migrate:fresh` and `php artisan game-data:import`. After a deploy that changes the game data code, run `game-data:import` or the site serves the old cached data.
+- A game data import stops with a list of the recipes, items and buildings that are gone but still used, and imports nothing.
+- Sessions must use `SESSION_DRIVER=database`. Ending the other sessions after a password change or a Google link deletes rows from the `sessions` table.
 
 ## Frontend components
 
@@ -59,11 +91,10 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
 
 - The home page shows the planner with real screenshots from `public/images/home` (WebP, 1280 px wide), taken from the Big Little Factory seed. No illustrations. Retake them when the screens change.
-- `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Create an account.
+- `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Create an account, or Open your factories when signed in.
 - The app header works for guests too, with Log in and Register instead of the account menu.
 
 - `/privacy` describes only what the site really does. Update it in the same commit when data, cookies, third parties or retention change. The contact address comes from `PRIVACY_EMAIL`.
-- Registration is limited to 5 attempts per 10 minutes per IP (`throttle:5,10`).
 
 ## Code style
 
@@ -72,6 +103,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - No semicolons or em-dashes in prose. Dutch replies must be natural Dutch.
 - Run prettier, `tsc`, eslint, Vitest and PHPUnit before committing. Run `npm run build` before a browser check.
 - Vitest runs in jsdom, so hooks can be tested with `@testing-library/react` (`renderHook`). Test files end in `.test.ts` or `.test.tsx`.
+- Target WCAG 2.2 AA. Every control has an accessible name, repeated rows name their row, every page has one `h1` and a `main`. Check new pages with axe in light and dark mode.
 
 ## Git
 
