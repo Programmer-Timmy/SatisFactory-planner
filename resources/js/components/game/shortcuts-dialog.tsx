@@ -18,7 +18,7 @@ const SHORTCUTS: [string, string, boolean][] = [
     ['?', 'This list', false],
 ];
 
-export function ShortcutsDialog({ canEdit }: { canEdit: boolean }) {
+export function ShortcutsDialog({ canEdit, demo = false }: { canEdit: boolean; demo?: boolean }) {
     return (
         <Dialog>
             <Hint label="Keyboard shortcuts (?)">
@@ -36,7 +36,7 @@ export function ShortcutsDialog({ canEdit }: { canEdit: boolean }) {
                 <dl className="grid gap-1.5 text-sm">
                     {SHORTCUTS.filter(([, , edits]) => canEdit || !edits).map(([keys, label]) => (
                         <div key={keys} className="flex items-center justify-between gap-3">
-                            <dt>{label}</dt>
+                            <dt>{demo && keys === 'F' ? 'Back to the home page' : label}</dt>
                             <dd>
                                 <kbd className="bg-muted rounded-sm border px-1.5 py-0.5 font-mono text-xs">{keys}</kbd>
                             </dd>

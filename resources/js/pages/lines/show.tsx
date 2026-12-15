@@ -28,8 +28,9 @@ import { exportLine } from '@/lib/line-file';
 import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine, toExtractors, toLineImports } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
+import type { SharedData } from '@/types';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowDownToLine,
     ArrowUpFromLine,
@@ -62,6 +63,7 @@ interface Props {
     role: string;
     line: LineData;
     otherLines: LineData[];
+    demo?: boolean;
 }
 
 type Keyed<T> = T & { uid: string };
@@ -298,8 +300,9 @@ function StepCard({
     );
 }
 
-export default function Show({ factory, role, line, otherLines }: Props) {
+export default function Show({ factory, role, line, otherLines, demo = false }: Props) {
     const canEdit = role !== 'factory_worker';
+    const { user } = usePage<SharedData>().props.auth;
     const { game, error } = useGameData();
     const [name, setName] = useState(line.name);
     const [isActive, setIsActive] = useState(line.is_active);
@@ -402,7 +405,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     const save = useCallback(
         (after?: () => void) => {
-            if (contentKey === savedKey.current) return after?.();
+            if (demo || contentKey === savedKey.current) return after?.();
             if (inFlight.current) return;
             if (conflict.current) return setState('error');
             inFlight.current = true;
@@ -432,7 +435,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                 },
             );
         },
-        [contentKey, factory.id, line.id],
+        [contentKey, demo, factory.id, line.id],
     );
 
     useEffect(() => {
@@ -460,24 +463,24 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     }, [save]);
 
     useEffect(() => {
-        if (state === 'saved') return;
+        if (demo || state === 'saved') return;
         const warn = (event: BeforeUnloadEvent) => event.preventDefault();
         window.addEventListener('beforeunload', warn);
 
         return () => window.removeEventListener('beforeunload', warn);
-    }, [state]);
+    }, [demo, state]);
 
     useEffect(
         () =>
             router.on('before', (event) => {
                 const { method, prefetch } = event.detail.visit;
-                const leaving = method === 'get' && !prefetch && currentKey.current !== savedKey.current;
+                const leaving = !demo && method === 'get' && !prefetch && currentKey.current !== savedKey.current;
                 if (leaving && !confirm('You have unsaved changes. Leave without saving?')) event.preventDefault();
             }),
-        [],
+        [demo],
     );
 
-    useShortcuts({ f: () => save(() => router.visit(`/factories/${factory.id}`)) });
+    useShortcuts({ f: () => save(() => router.visit(demo ? '/' : `/factories/${factory.id}`)) });
 
     const download = () => {
         if (!game) return;
@@ -574,7 +577,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         <AppLayout>
             <Head title={`${name} · ${factory.name}`} />
             <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
-                <Crumbs items={[['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]} />
+                <Crumbs
+                    items={demo ? [['Home', '/'], ['Demo']] : [['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]}
+                />
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
                         <h1>
@@ -586,7 +591,8 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                 className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
                             />
                         </h1>
-                        {canEdit && (
+                        {demo && <span className="text-muted-foreground text-sm">Demo, nothing is saved</span>}
+                        {canEdit && !demo && (
                             <>
                                 <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
                                     {state === 'saved' && (
@@ -620,9 +626,19 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                         <Redo2 />
                                     </Button>
                                 </Hint>
-                                <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
-                                    Save
-                                </Button>
+                                {demo ? (
+                                    <Button asChild className="flex-1 sm:flex-none">
+                                        {user ? (
+                                            <Link href={route('factories.index')}>Open your factories</Link>
+                                        ) : (
+                                            <Link href={route('register')}>Create an account</Link>
+                                        )}
+                                    </Button>
+                                ) : (
+                                    <Button onClick={() => save()} disabled={state === 'saved' || state === 'saving'} className="flex-1 sm:flex-none">
+                                        Save
+                                    </Button>
+                                )}
                             </>
                         )}
                         <Button
@@ -698,7 +714,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                 </LinePowerDialog>
                             </>
                         )}
-                        <ShortcutsDialog canEdit={canEdit} />
+                        <ShortcutsDialog canEdit={canEdit} demo={demo} />
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="icon" aria-label="More actions">
@@ -717,15 +733,20 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                         <DropdownMenuItem onSelect={() => setIsActive(!isActive)}>
                                             <Zap /> {isActive ? 'Mark as inactive' : 'Mark as active'}
                                         </DropdownMenuItem>
-                                        <DropdownMenuSeparator />
-                                        <DropdownMenuItem
-                                            className="text-destructive"
-                                            onSelect={() =>
-                                                confirm('Delete this production line?') && router.delete(`/factories/${factory.id}/lines/${line.id}`)
-                                            }
-                                        >
-                                            <Trash2 /> Delete production line
-                                        </DropdownMenuItem>
+                                        {!demo && (
+                                            <>
+                                                <DropdownMenuSeparator />
+                                                <DropdownMenuItem
+                                                    className="text-destructive"
+                                                    onSelect={() =>
+                                                        confirm('Delete this production line?') &&
+                                                        router.delete(`/factories/${factory.id}/lines/${line.id}`)
+                                                    }
+                                                >
+                                                    <Trash2 /> Delete production line
+                                                </DropdownMenuItem>
+                                            </>
+                                        )}
                                     </>
                                 )}
                             </DropdownMenuContent>
@@ -807,7 +828,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                             {goalsOpen && (
                                 <fieldset
                                     disabled={!canEdit}
-                                    className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5"
+                                    className="grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-2.5 p-3.5"
                                 >
                                     {goals.length === 0 && <p className="text-muted-foreground">Add what this line should produce.</p>}
                                     {goals.map((goal) => (

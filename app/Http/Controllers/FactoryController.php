@@ -57,6 +57,7 @@ class FactoryController extends Controller
         $this->authorize('view', $factory);
 
         $factory->members()->updateExistingPivot($request->user(), ['last_visited_at' => now()]);
+        $canInvite = $request->user()->can('invite', $factory);
 
         return Inertia::render('factories/show', [
             'factory' => [
@@ -65,7 +66,7 @@ class FactoryController extends Controller
                 'hidden' => $factory->members->firstWhere('id', $request->user()->id)->pivot->hidden_at !== null,
             ],
             'role' => $factory->roleOf($request->user())->value,
-            'members' => $factory->members->map(fn ($member) => [
+            'members' => $factory->members->filter(fn ($member) => $canInvite || $member->pivot->accepted_at)->values()->map(fn ($member) => [
                 'id' => $member->id,
                 'name' => $member->username,
                 'role' => $member->pivot->role,

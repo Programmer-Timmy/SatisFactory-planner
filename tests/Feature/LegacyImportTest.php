@@ -135,4 +135,20 @@ SQL);
 
         $this->assertSame(0, User::count());
     }
+
+    public function test_old_urls_redirect_to_the_imported_factory_and_line(): void
+    {
+        $this->artisan('game-data:import');
+        $this->artisan('legacy:import', ['dump' => $this->dump()])->assertSuccessful();
+        $line = Factory::sole()->lines()->sole();
+
+        $this->get('/game_saves')->assertRedirect('/factories')->assertStatus(301);
+        $this->get('/game_save/1')->assertRedirect('/factories/1')->assertStatus(301);
+        $this->get('/game_save/1/dedicated_server')->assertRedirect('/factories/1')->assertStatus(301);
+        $this->get('/game_save/1/production_line/1')->assertRedirect("/factories/1/lines/{$line->id}")->assertStatus(301);
+        $this->get('/game_save?id=1')->assertRedirect('/factories/1')->assertStatus(301);
+        $this->get('/game_save')->assertRedirect('/factories');
+        $this->get('/home')->assertRedirect('/')->assertStatus(301);
+        $this->get('/account')->assertRedirect('/settings/profile')->assertStatus(301);
+    }
 }

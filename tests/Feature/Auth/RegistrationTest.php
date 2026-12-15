@@ -44,4 +44,13 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticatedAs(User::firstWhere('email', 'test@example.com'));
     }
+
+    public function test_registration_is_rate_limited()
+    {
+        foreach (range(1, 6) as $attempt) {
+            $this->post('/register', ['username' => 'Bot', 'email' => 'not-an-email'])->assertSessionHasErrors('email');
+        }
+
+        $this->post('/register', ['username' => 'Bot', 'email' => 'not-an-email'])->assertTooManyRequests();
+    }
 }

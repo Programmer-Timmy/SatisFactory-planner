@@ -25,7 +25,10 @@ export function AppHeader() {
     return (
         <header className="bg-card sticky top-0 z-20 border-b">
             <div className="mx-auto flex max-w-[1280px] items-center gap-6 px-4 py-2.5">
-                <Link href="/factories" className="font-display flex items-center gap-2.5 text-lg font-bold tracking-wide whitespace-nowrap">
+                <Link
+                    href={auth.user ? '/factories' : '/'}
+                    className="font-display flex items-center gap-2.5 text-lg font-bold tracking-wide whitespace-nowrap"
+                >
                     <span className="bg-primary text-primary-foreground grid size-[26px] place-items-center text-[0.8rem] [clip-path:polygon(0_0,100%_0,100%_70%,70%_100%,0_100%)]">
                         SP
                     </span>
@@ -71,9 +74,14 @@ export function AppHeader() {
                             </DropdownMenuContent>
                         </DropdownMenu>
                     ) : (
-                        <Button asChild size="sm">
-                            <Link href="/login">Log in</Link>
-                        </Button>
+                        <>
+                            <Button variant="ghost" asChild>
+                                <Link href={route('login')}>Log in</Link>
+                            </Button>
+                            <Button asChild>
+                                <Link href={route('register')}>Register</Link>
+                            </Button>
+                        </>
                     )}
                 </div>
             </div>

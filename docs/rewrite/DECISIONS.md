@@ -9,6 +9,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - User data points to game data with `restrictOnDelete`. A game data import that would remove an item, building or recipe that is still in use fails instead of deleting user data.
 - No `owner_id` on `factories`. The owner is a member with role `owner`.
 - Role permissions live in `App\Enums\Role` and `FactoryPolicy`. The frontend only mirrors them (`canEdit`).
+- Pending invites are only listed for members who may invite. Other members only see accepted members.
+- `auth.user` is `null` for guests although its type says `User`. Check it before use on pages a guest can open (home, demo, privacy).
 - Owners and engineers change a member's role in the Members dialog. The owner role cannot be given or taken.
 - Deleting an account hands each factory it owns to the best remaining accepted member (supervisor, then engineer, then factory worker). A factory without other members is deleted with its lines.
 
@@ -69,7 +71,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.
 - `php artisan legacy:import <dump.sql>` copies users, factories, members, lines, steps, power plants and line imports from a SQL dump of the old site. Users are matched by email and password hashes are copied as they are. A factory with the same id, name and owner is skipped, so the command can be run again. The same id with another name or owner stops the import, and nothing is imported. A taken username gets a number, two old accounts whose emails only differ in case are merged, and both are listed as skipped. `--dry-run` rolls everything back. Helpful links are imported too. Factories and lines keep their old id, so the redirects from the old URLs in `routes/web.php` land on the same factory and line.
-- The dedicated server page is not rebuilt. Its old URL redirects to the factory. Factory images of the old site are not imported, because the new site shows no factory images. Roles are matched by the name in the old `roles` table. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
+- The dedicated server page is not rebuilt. Its old URL redirects to the factory. `/game_save?id=` goes to `/factories/{id}` and `/home` to `/`. Factory images of the old site are not imported, because the new site shows no factory images. Roles are matched by the name in the old `roles` table. The old `production.quantity` is the step rate, goals are the old outputs per item summed, and the old limited export and input tables are not imported.
 
 - Migrations were edited in place before launch (`restrictOnDelete`, `double` rates, `power_used`). A database that ran the old versions needs `php artisan migrate:fresh` and `php artisan game-data:import`. After a deploy that changes the game data code, run `game-data:import` or the site serves the old cached data.
 - A game data import stops with a list of the recipes, items and buildings that are gone but still used, and imports nothing.
@@ -88,6 +90,12 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - Hover hints use `Hint` (shadcn Tooltip), never the `title` attribute. The `TooltipProvider` sits once in `app.tsx`.
 - Clickable elements get a pointer cursor from one global rule in `resources/css/app.css`. Do not add `cursor-pointer` per button.
+
+- The home page shows the planner with real screenshots from `public/images/home` (WebP, 1280 px wide), taken from the Big Little Factory seed. No illustrations. Retake them when the screens change.
+- `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Create an account, or Open your factories when signed in.
+- The app header works for guests too, with Log in and Register instead of the account menu.
+
+- `/privacy` describes only what the site really does. Update it in the same commit when data, cookies, third parties or retention change. The contact address comes from `PRIVACY_EMAIL`.
 
 ## Code style
 
