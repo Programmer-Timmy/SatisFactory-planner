@@ -181,7 +181,7 @@ function StepCard({
             </div>
 
             {open && (
-                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
+                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_280px]">
                     <div className="grid content-start gap-3">
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
                             <Field label="Output" className="col-span-2 sm:col-span-1">
@@ -268,15 +268,17 @@ function StepCard({
                                 <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
                             </span>
                         </div>
-                        <div className="grid items-center gap-2">
-                            <NumberField
-                                value={Number(step.clock_speed)}
-                                onChange={(clock_speed) => onChange({ clock_speed })}
-                                min={1}
-                                max={250}
-                                suffix="% clock"
-                                label={`Clock speed of ${recipe?.name ?? 'step'}`}
-                            />
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="min-w-24 flex-1">
+                                <NumberField
+                                    value={Number(step.clock_speed)}
+                                    onChange={(clock_speed) => onChange({ clock_speed })}
+                                    min={1}
+                                    max={250}
+                                    suffix="% clock"
+                                    label={`Clock speed of ${recipe?.name ?? 'step'}`}
+                                />
+                            </div>
                             {slots > 0 && (
                                 <div className="flex items-center justify-between gap-2 text-sm">
                                     Sloops
