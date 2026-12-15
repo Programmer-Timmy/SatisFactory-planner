@@ -1,7 +1,7 @@
 import type { BuildPlan, Extractor, Flow, GameBuilding, GameData, GameRecipe, ItemRate, Line, LineResult, Purity, Step, StepResult } from './types';
 
 export const POWER_EXPONENT = 1.321928;
-export const SOMERSLOOP_POWER_MULTIPLIER = 4;
+export const SOMERSLOOP_POWER_EXPONENT = 2;
 export const MIN_CLOCK_SPEED = 1;
 const EPSILON = 1e-6;
 const BUILD_TOLERANCE = 1e-4;
@@ -36,8 +36,14 @@ export function extractorOutputs(rows: Extractor[], buildings: Map<number, GameB
     });
 }
 
-export function machineCount(step: Step, recipe: GameRecipe): number {
-    const perMachine = recipe.products[0].rate * (step.clockSpeed / 100) * (step.useSomersloop ? 2 : 1);
+export function amplification(building: GameBuilding | undefined, somersloops: number): number {
+    const slots = building?.somersloop_slots ?? 0;
+
+    return slots > 0 ? 1 + Math.min(somersloops, slots) / slots : 1;
+}
+
+export function machineCount(step: Step, recipe: GameRecipe, boost = 1): number {
+    const perMachine = recipe.products[0].rate * (step.clockSpeed / 100) * boost;
 
     return perMachine > 0 ? step.rate / perMachine : 0;
 }
@@ -55,8 +61,8 @@ export function buildPlan(machines: number, clockSpeed: number): BuildPlan {
     return { full, clock: slowed >= MIN_CLOCK_SPEED ? slowed : clockSpeed, partialClock: MIN_CLOCK_SPEED };
 }
 
-export function stepPower(plan: BuildPlan, basePower: number, useSomersloop: boolean): number {
-    const multiplier = useSomersloop ? SOMERSLOOP_POWER_MULTIPLIER : 1;
+export function stepPower(plan: BuildPlan, basePower: number, boost = 1): number {
+    const multiplier = Math.pow(boost, SOMERSLOOP_POWER_EXPONENT);
     const partial = plan.partialClock === null ? 0 : machinePower(basePower, plan.partialClock);
 
     return multiplier * (plan.full * machinePower(basePower, plan.clock) + partial);
@@ -76,11 +82,13 @@ export function calculateLine(line: Line, data: GameData): LineResult {
     const missing = new Map<number, number>();
     const flows: Flow[] = [];
 
-    const needs = steps.map(({ step, recipe }) => {
+    const boosts = steps.map(({ step, recipe }) => amplification(recipe && buildings.get(recipe.building_id), step.somersloops));
+
+    const needs = steps.map(({ step, recipe }, index) => {
         if (!recipe || !recipe.products[0] || recipe.products[0].rate <= 0) {
             return [];
         }
-        const scale = step.rate / recipe.products[0].rate / (step.useSomersloop ? 2 : 1);
+        const scale = step.rate / recipe.products[0].rate / boosts[index];
 
         return recipe.ingredients.map((ingredient) => ({ itemId: ingredient.item_id, rate: ingredient.rate * scale }));
     });
@@ -114,14 +122,14 @@ export function calculateLine(line: Line, data: GameData): LineResult {
 
     const results: StepResult[] = steps.map(({ step, recipe }, index) => {
         const building = recipe ? buildings.get(recipe.building_id) : undefined;
-        const machines = recipe ? machineCount(step, recipe) : 0;
+        const machines = recipe ? machineCount(step, recipe, boosts[index]) : 0;
         const build = buildPlan(machines, step.clockSpeed);
         const second = recipe?.products[1];
 
         return {
             machines,
             build,
-            power: building ? stepPower(build, recipe?.power_used ?? building.power_used, step.useSomersloop) : 0,
+            power: building ? stepPower(build, recipe?.power_used ?? building.power_used, boosts[index]) : 0,
             needs: needs[index],
             used: mainUsed[index],
             left: clean(mainLeft[index]),

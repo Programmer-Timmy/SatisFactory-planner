@@ -117,6 +117,7 @@ function StepCard({
 }) {
     const recipe = game.recipe.get(step.recipe_id);
     const building = recipe ? game.building.get(recipe.building_id) : undefined;
+    const slots = building?.somersloop_slots ?? 0;
     const product = recipe?.products[0];
     const productItem = product ? game.item.get(product.item_id) : undefined;
     const fluid = product ? isFluid(game, product.item_id) : false;
@@ -275,14 +276,16 @@ function StepCard({
                                 suffix="% clock"
                                 label={`Clock speed of ${recipe?.name ?? 'step'}`}
                             />
-                            <label className="flex items-center gap-1.5 text-sm">
-                                <Switch
-                                    checked={step.use_somersloop}
-                                    onCheckedChange={(use_somersloop) => onChange({ use_somersloop })}
-                                    className="data-[state=checked]:bg-secondary"
+                            {slots > 0 && (
+                                <NumberField
+                                    value={Math.min(step.somersloops, slots)}
+                                    onChange={(somersloops) => onChange({ somersloops: Math.floor(somersloops) })}
+                                    min={0}
+                                    max={slots}
+                                    suffix={slots === 1 ? 'sloop' : `of ${slots} sloops`}
+                                    label={`Somersloops of ${recipe?.name ?? 'step'}`}
                                 />
-                                Sloop
-                            </label>
+                            )}
                         </div>
                     </fieldset>
                 </div>

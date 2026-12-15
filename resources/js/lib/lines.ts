@@ -24,7 +24,7 @@ export const toCalcLine = (line: {
         recipeId: step.recipe_id,
         rate: Number(step.rate),
         clockSpeed: Number(step.clock_speed),
-        useSomersloop: step.use_somersloop,
+        somersloops: step.somersloops,
     })),
     extraPower: line.extra_power.map((row) => ({ buildingId: row.building_id, count: row.count, clockSpeed: Number(row.clock_speed) })),
     extractors: toExtractors(line.extractors ?? []),
@@ -57,7 +57,7 @@ export const newStep = (recipeId: number, rate = 0): StepRow => ({
     recipe_id: recipeId,
     rate: round(rate),
     clock_speed: 100,
-    use_somersloop: false,
+    somersloops: 0,
     is_built: false,
     is_tested: false,
 });

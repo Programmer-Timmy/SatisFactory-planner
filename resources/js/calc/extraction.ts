@@ -36,7 +36,7 @@ export function extractionOptions(data: GameData, itemId: number, purity: Purity
                     machines,
                     build,
                     buildings: build.full + (build.partialClock === null ? 0 : 1),
-                    power: stepPower(build, building.power_used, false),
+                    power: stepPower(build, building.power_used),
                 };
             }),
         )

@@ -13,8 +13,8 @@ export const data: GameData = {
     items: [],
     buildings: [
         { id: 1, class_name: 'Build_SmelterMk1_C', name: 'Smelter', power_used: 4, power_generation: 0 },
-        { id: 2, class_name: 'Build_ConstructorMk1_C', name: 'Constructor', power_used: 4, power_generation: 0 },
-        { id: 3, class_name: 'Build_OilRefinery_C', name: 'Refinery', power_used: 30, power_generation: 0 },
+        { id: 2, class_name: 'Build_ConstructorMk1_C', name: 'Constructor', power_used: 4, power_generation: 0, somersloop_slots: 1 },
+        { id: 3, class_name: 'Build_OilRefinery_C', name: 'Refinery', power_used: 30, power_generation: 0, somersloop_slots: 2 },
         { id: 4, class_name: 'Build_GeneratorCoal_C', name: 'Coal Generator', power_used: 0, power_generation: 75 },
         { id: 5, class_name: 'Build_AlienPowerBuilding_C', name: 'Augmenter', power_used: 0, power_generation: 0 },
     ],
@@ -61,4 +61,4 @@ export const data: GameData = {
     ],
 };
 
-export const step = (recipeId: number, rate: number, clockSpeed = 100, useSomersloop = false) => ({ recipeId, rate, clockSpeed, useSomersloop });
+export const step = (recipeId: number, rate: number, clockSpeed = 100, somersloops = 0) => ({ recipeId, rate, clockSpeed, somersloops });

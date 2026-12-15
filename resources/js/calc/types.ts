@@ -13,6 +13,7 @@ export interface GameBuilding {
     power_generation: number;
     extraction_rate?: number;
     extracts?: string[] | null;
+    somersloop_slots?: number;
 }
 
 export interface RecipeLine {
@@ -42,7 +43,7 @@ export interface Step {
     recipeId: number;
     rate: number;
     clockSpeed: number;
-    useSomersloop: boolean;
+    somersloops: number;
 }
 
 export interface ExtraPower {

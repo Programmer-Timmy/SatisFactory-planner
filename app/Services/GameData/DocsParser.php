@@ -73,6 +73,7 @@ class DocsParser
                     'power_generation' => (float) ($class['mBasePowerProduction'] ?? $class['mPowerProduction'] ?? 0),
                     'extraction_rate' => $this->extractionRate($class),
                     'extracts' => $this->extracts($class, $items, $resources),
+                    'somersloop_slots' => (int) ($class['mProductionShardSlotSize'] ?? 0),
                 ];
             }
         }

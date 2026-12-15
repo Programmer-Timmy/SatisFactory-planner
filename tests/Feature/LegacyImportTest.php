@@ -78,7 +78,7 @@ SQL);
         $this->assertSame('2024-02-03 04:05:06', $line->updated_at->toDateTimeString());
         $this->assertEquals(40, $step->rate);
         $this->assertEquals(150, $step->clock_speed);
-        $this->assertTrue($step->use_somersloop);
+        $this->assertSame(4, $step->somersloops);
         $this->assertTrue($step->is_built);
         $this->assertFalse($step->is_tested);
         $this->assertEquals(40, $line->goals()->sole()->rate);

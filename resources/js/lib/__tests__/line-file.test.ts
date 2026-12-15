@@ -12,7 +12,7 @@ const data = (offset: number): GameData => ({
 });
 const content = {
     goals: [{ id: 7, item_id: 1, rate: 20 }],
-    steps: [{ id: 8, recipe_id: 3, rate: 20, clock_speed: 150, use_somersloop: true, is_built: true, is_tested: false }],
+    steps: [{ id: 8, recipe_id: 3, rate: 20, clock_speed: 150, somersloops: 2, is_built: true, is_tested: false }],
     extraPower: [{ id: 9, building_id: 2, count: 4, clock_speed: 100 }],
     extractors: [{ id: 5, item_id: 1, building_id: 2, purity: 'pure' as const, count: 3, clock_speed: 200 }],
 };
@@ -25,7 +25,7 @@ describe('line files', () => {
             name: 'Plates',
             skipped: 0,
             goals: [{ item_id: 101, rate: 20 }],
-            steps: [{ recipe_id: 103, rate: 20, clock_speed: 150, use_somersloop: true, is_built: true, is_tested: false }],
+            steps: [{ recipe_id: 103, rate: 20, clock_speed: 150, somersloops: 2, is_built: true, is_tested: false }],
             extraPower: [{ building_id: 102, count: 4, clock_speed: 100 }],
             extractors: [{ item_id: 101, building_id: 102, purity: 'pure', count: 3, clock_speed: 200 }],
         });

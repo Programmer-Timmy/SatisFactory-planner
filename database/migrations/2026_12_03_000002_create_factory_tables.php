@@ -58,7 +58,7 @@ return new class extends Migration
             $table->foreignId('recipe_id')->constrained()->restrictOnDelete();
             $table->decimal('rate', 12, 4);
             $table->decimal('clock_speed', 7, 4)->default(100);
-            $table->boolean('use_somersloop')->default(false);
+            $table->unsignedTinyInteger('somersloops')->default(0);
             $table->boolean('is_built')->default(false);
             $table->boolean('is_tested')->default(false);
             $table->unsignedInteger('position')->default(0);

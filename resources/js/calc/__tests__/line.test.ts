@@ -81,11 +81,27 @@ describe('calculateLine', () => {
 
     it('halves ingredient need and the machine count with a Somersloop and quadruples power per machine', () => {
         const normal = calculateLine(line([step(2, 40)]), data);
-        const sloop = calculateLine(line([step(2, 40, 100, true)]), data);
+        const sloop = calculateLine(line([step(2, 40, 100, 1)]), data);
 
         expect(sloop.imports[0].rate).toBeCloseTo(normal.imports[0].rate / 2);
         expect(sloop.steps[0].machines).toBeCloseTo(normal.steps[0].machines / 2);
         expect(sloop.power).toBeCloseTo(normal.power * 2);
+    });
+
+    it('amplifies by the filled share of the slots of the building', () => {
+        const rate = (40 * 3) / calculateLine(line([step(3, 40)]), data).steps[0].machines;
+        const normal = calculateLine(line([step(3, rate)]), data);
+        const half = calculateLine(line([step(3, rate, 100, 1)]), data);
+        const over = calculateLine(line([step(3, rate, 100, 9)]), data);
+        const full = calculateLine(line([step(3, rate, 100, 2)]), data);
+
+        expect(half.steps[0].machines).toBeCloseTo(normal.steps[0].machines / 1.5);
+        expect(half.steps[0].power).toBeCloseTo(normal.steps[0].power * 1.5);
+        expect(over.steps[0]).toEqual(full.steps[0]);
+    });
+
+    it('ignores Somersloops on a building without slots', () => {
+        expect(calculateLine(line([step(1, 40, 100, 1)]), data).steps[0]).toEqual(calculateLine(line([step(1, 40)]), data).steps[0]);
     });
 
     it('removes floating point noise from left over amounts', () => {

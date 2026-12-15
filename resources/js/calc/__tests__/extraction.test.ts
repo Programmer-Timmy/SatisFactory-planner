@@ -156,7 +156,7 @@ describe('calculateLine with extractors', () => {
     });
 
     it('keeps only what the line does not need as left over', () => {
-        const step = { recipeId: 1, rate: 30, clockSpeed: 100, useSomersloop: false };
+        const step = { recipeId: 1, rate: 30, clockSpeed: 100, somersloops: 0 };
         const result = calculateLine(
             { id: 1, steps: [step], extraPower: [], extractors: [{ itemId: ORE, buildingId: 12, purity: 'normal', count: 1, clockSpeed: 100 }] },
             data,
@@ -170,7 +170,7 @@ describe('calculateLine with extractors', () => {
     });
 
     it('feeds the line from its own miners before it calls anything an input', () => {
-        const step = { recipeId: 1, rate: 30, clockSpeed: 100, useSomersloop: false };
+        const step = { recipeId: 1, rate: 30, clockSpeed: 100, somersloops: 0 };
         const group = { itemId: ORE, buildingId: 12, purity: 'normal' as const, count: 1, clockSpeed: 100 };
         const flows = (count: number) =>
             calculateLine({ id: 1, steps: [step], extraPower: [], extractors: [{ ...group, count }] }, data).flows.map(
@@ -183,7 +183,7 @@ describe('calculateLine with extractors', () => {
     });
 
     it('names the other lines that cover what the miners do not', () => {
-        const step = { recipeId: 1, rate: 30, clockSpeed: 100, useSomersloop: false };
+        const step = { recipeId: 1, rate: 30, clockSpeed: 100, somersloops: 0 };
         const result = calculateLine(
             {
                 id: 1,

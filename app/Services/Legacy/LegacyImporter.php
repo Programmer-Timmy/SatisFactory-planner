@@ -190,7 +190,7 @@ class LegacyImporter
                             'recipe_id' => $id,
                             'rate' => $step['quantity'],
                             'clock_speed' => $setting['clock_speed'] ?? 100,
-                            'use_somersloop' => (bool) ($setting['use_somersloop'] ?? false),
+                            'somersloops' => ($setting['use_somersloop'] ?? false) ? 4 : 0,
                             'is_built' => (bool) ($done['been_build'] ?? false),
                             'is_tested' => (bool) ($done['been_tested'] ?? false),
                             'position' => $index,

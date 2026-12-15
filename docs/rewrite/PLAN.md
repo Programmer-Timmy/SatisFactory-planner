@@ -24,7 +24,7 @@ Built on branch `feature/laravel-rewrite`. Phases 1 to 7 are done in a first ver
 - No `owner_id` on `factories`. The owner is a member with role `owner`, so there is one place that says who may do what.
 - PHPUnit instead of Pest and no Larastan. The sandbox this was built in could not download those packages. Both can be added with `composer require --dev`.
 - Role permissions are an assumption, because the old mapping only lives in the production database. See `App\Enums\Role`. Owner can do everything, Engineer everything but delete, Supervisor read and edit, Factory Worker read only.
-- A Somersloop quadruples the power of a machine (game data exponent 2). The old site ignored this, so power with a Somersloop is higher than before.
+- A step stores how many Somersloops sit in each machine, up to the slots of the building. Output is multiplied by 1 + filled / slots and power by that factor squared (game data exponent 2). The slots come from the import (`mProductionShardSlotSize`), so a building with 0 slots there takes none. The old site ignored this, so power with a Somersloop is higher than before.
 - Machines are split into full machines at the chosen clock speed plus one machine at a lower clock, instead of the old "full machines at 100%" rows.
 - The old SFTP deploy workflow is removed from this branch. It uploads folders that no longer exist.
 

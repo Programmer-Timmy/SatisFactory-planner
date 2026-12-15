@@ -41,6 +41,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - The diagram highlights and zooms to the chain of a clicked block instead of showing tooltips. Inputs and left over can be hidden, which lays the graph out again. Build progress adds Built and Tested boxes to the step blocks, a merged block sets all its steps. Green border is tested, dashed is not built.
 - Track building works in both views. A grouped table row shows counts, its boxes are on the rows inside.
 - The input recipe picker shows the machines needed per recipe at 100% clock without Somersloop. A collapsed step card shows its by-product.
+- A step stores the number of Somersloops per machine, not a switch. The legacy import and old line files turn "on" into 4, which is clamped to the slots of the building. The Docs.json slot size is leading, so the Smelter (0 there) takes none.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 
 ## Site and admin

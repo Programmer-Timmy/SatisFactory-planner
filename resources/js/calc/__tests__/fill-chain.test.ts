@@ -26,7 +26,7 @@ describe('fillChain', () => {
     });
 
     it('spreads demand over the chosen steps that make an item', () => {
-        const step = (rate: number) => ({ recipe_id: 1, rate, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false });
+        const step = (rate: number) => ({ recipe_id: 1, rate, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false });
         const rows = balanceChain(data, [step(10), step(30), { ...step(500), recipe_id: 2 }], [{ item_id: PLATE, rate: 40 }], new Map());
 
         expect(rows.map((row) => [row.recipe_id, row.rate])).toEqual([
@@ -37,7 +37,7 @@ describe('fillChain', () => {
     });
 
     it('raises an existing step instead of adding a duplicate', () => {
-        const existing = { recipe_id: 1, rate: 30, clock_speed: 100, use_somersloop: false, is_built: false, is_tested: false };
+        const existing = { recipe_id: 1, rate: 30, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false };
         const rows = fillChain(data, [existing], [{ item_id: PLATE, rate: 40 }], new Map([[ORE, 60]]));
 
         expect(rows.find((row) => row.recipe_id === 1)?.rate).toBe(60);
@@ -157,7 +157,7 @@ describe('fillChain', () => {
             recipe_id,
             rate,
             clock_speed: 150,
-            use_somersloop: false,
+            somersloops: 0,
             is_built: true,
             is_tested: false,
         });
