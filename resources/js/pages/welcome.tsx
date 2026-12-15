@@ -57,7 +57,7 @@ function Shot({ image, alt, width, height, first }: { image: string; alt: string
 export default function Welcome() {
     const { auth } = usePage<SharedData>().props;
     const actions = (
-        <div className="[&_a]:focus-visible:outline-background flex flex-wrap gap-3 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2">
+        <div className="[&_a]:focus-visible:outline-background flex flex-wrap gap-3 [&_a]:focus-visible:outline-2 [&_a]:focus-visible:outline-offset-2 [&_a]:focus-visible:outline-solid">
             <Button size="lg" asChild>
                 <Link href={route('demo')}>Try the demo</Link>
             </Button>
