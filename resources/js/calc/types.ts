@@ -14,6 +14,7 @@ export interface GameBuilding {
     extraction_rate?: number;
     extracts?: string[] | null;
     somersloop_slots?: number;
+    can_overclock?: boolean;
 }
 
 export interface RecipeLine {

@@ -74,6 +74,7 @@ class DocsParser
                     'extraction_rate' => $this->extractionRate($class),
                     'extracts' => $this->extracts($class, $items, $resources),
                     'somersloop_slots' => $this->somersloopSlots($class),
+                    'can_overclock' => ($class['mCanChangePotential'] ?? 'True') !== 'False',
                 ];
             }
         }

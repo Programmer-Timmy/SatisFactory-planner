@@ -41,6 +41,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - The diagram highlights and zooms to the chain of a clicked block instead of showing tooltips. Inputs and left over can be hidden, which lays the graph out again. Build progress adds Built and Tested boxes to the step blocks, a merged block sets all its steps. Green border is tested, dashed is not built.
 - Track building works in both views. A grouped table row shows counts, its boxes are on the rows inside.
 - The input recipe picker shows the machines needed per recipe at 100% clock without Somersloop. A collapsed step card shows its by-product.
+- A building that cannot be overclocked (`mCanChangePotential` is False, for example stations and the Geothermal Generator) has `buildings.can_overclock` false. Its clock field is hidden and the row is reset to 100% when it is chosen.
 - A step stores the number of Somersloops per machine, not a switch. The legacy import and old line files turn "on" into 4, which is clamped to the slots of the building. The Docs.json slot size is leading. The only exception is the Smelter, which has 0 there but one slot in the game, so the import makes it 1 when it is 0.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
 

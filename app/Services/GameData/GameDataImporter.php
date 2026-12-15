@@ -16,7 +16,7 @@ class GameDataImporter
         DB::transaction(function () use ($data) {
             Item::upsert($data['items'], ['class_name'], ['name', 'form']);
             $buildings = array_map(fn (array $building) => [...$building, 'extracts' => json_encode($building['extracts'])], $data['buildings']);
-            Building::upsert($buildings, ['class_name'], ['name', 'power_used', 'power_generation', 'extraction_rate', 'extracts', 'somersloop_slots']);
+            Building::upsert($buildings, ['class_name'], ['name', 'power_used', 'power_generation', 'extraction_rate', 'extracts', 'somersloop_slots', 'can_overclock']);
 
             $itemIds = Item::pluck('id', 'class_name');
             $buildingIds = Building::pluck('id', 'class_name');

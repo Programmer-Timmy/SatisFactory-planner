@@ -43,13 +43,16 @@ export function PowerPlantsEditor({
                             buildings={generators}
                             label={`Power plant, row ${index + 1}`}
                             value={row.building_id}
-                            onChange={(building_id) => update(index, { building_id })}
+                            onChange={(building_id) =>
+                                update(index, { building_id, ...(game.building.get(building_id)?.can_overclock === false && { clock_speed: 100 }) })
+                            }
                         />
                         <div className="w-24">
                             <NumberField
                                 value={row.count}
                                 onChange={(count) => update(index, { count: Math.max(1, Math.floor(count)) })}
                                 min={1}
+                                step={1}
                                 suffix="×"
                                 label={`Count, row ${index + 1}`}
                                 disabled={!canEdit}
@@ -68,15 +71,17 @@ export function PowerPlantsEditor({
                             </Hint>
                         ) : (
                             <div className="w-32">
-                                <NumberField
-                                    value={Number(row.clock_speed)}
-                                    onChange={(clock_speed) => update(index, { clock_speed })}
-                                    min={1}
-                                    max={250}
-                                    suffix="%"
-                                    label={`Clock speed, row ${index + 1}`}
-                                    disabled={!canEdit}
-                                />
+                                {game.building.get(row.building_id)?.can_overclock !== false && (
+                                    <NumberField
+                                        value={Number(row.clock_speed)}
+                                        onChange={(clock_speed) => update(index, { clock_speed })}
+                                        min={1}
+                                        max={250}
+                                        suffix="%"
+                                        label={`Clock speed, row ${index + 1}`}
+                                        disabled={!canEdit}
+                                    />
+                                )}
                             </div>
                         )}
                         <span className="w-24 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>

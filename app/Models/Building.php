@@ -12,6 +12,6 @@ class Building extends Model
 
     protected function casts(): array
     {
-        return ['extracts' => 'array'];
+        return ['extracts' => 'array', 'can_overclock' => 'boolean'];
     }
 }

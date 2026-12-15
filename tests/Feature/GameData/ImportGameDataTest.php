@@ -75,6 +75,16 @@ class ImportGameDataTest extends TestCase
         );
     }
 
+    public function test_import_stores_which_buildings_can_be_overclocked(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->assertEquals(
+            ['Build_ConstructorMk1_C' => true, 'Build_TrainStation_C' => false, 'Build_TruckStation_C' => false],
+            Building::whereIn('class_name', ['Build_ConstructorMk1_C', 'Build_TrainStation_C', 'Build_TruckStation_C'])->pluck('can_overclock', 'class_name')->all(),
+        );
+    }
+
     public function test_import_stores_the_average_power_of_recipes_with_variable_power(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();
