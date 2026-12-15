@@ -307,6 +307,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [steps, setSteps] = useState(() =>
         keyed<StepRow>(line.steps.map((step) => ({ ...step, rate: Number(step.rate), clock_speed: Number(step.clock_speed) }))),
     );
+    const [addedSteps, setAddedSteps] = useState<string[]>([]);
     const [extraPower, setExtraPower] = useState(() =>
         keyed<ExtraPowerRow>(line.extra_power.map((row) => ({ ...row, clock_speed: Number(row.clock_speed) }))),
     );
@@ -524,11 +525,17 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const updateStep = (uidValue: string, patch: Partial<StepRow>) =>
         setSteps((rows) => rows.map((row) => (row.uid === uidValue ? { ...row, ...patch } : row)));
 
-    const addStep = (recipeId: number) => setSteps((rows) => [...rows, ...keyed([newStep(recipeId)])]);
+    const append = (row: StepRow) => {
+        const [added] = keyed([row]);
+        setAddedSteps((uids) => [...uids, added.uid]);
+        setSteps((rows) => [...rows, added]);
+    };
+
+    const addStep = (recipeId: number) => append(newStep(recipeId));
 
     const addProducer = (recipeId: number, itemId: number, rate: number) => {
         const recipe = game?.recipe.get(recipeId);
-        if (recipe) setSteps((rows) => [...rows, ...keyed([stepForItem(recipe, itemId, rate)])]);
+        if (recipe) append(stepForItem(recipe, itemId, rate));
     };
 
     const supplied = () => {
@@ -1149,7 +1156,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             result={result.steps[index]}
                                             tracking={tracking}
                                             canEdit={canEdit}
-                                            defaultOpen={allOpen.open}
+                                            defaultOpen={allOpen.open || addedSteps.includes(step.uid)}
                                             isGoal={
                                                 result.steps[index].left > 0 &&
                                                 goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)
