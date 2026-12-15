@@ -1,4 +1,4 @@
-import { calculateFactory, calculateLine, extractionRate, extractorsFor, hasPurity, machinePower, type GameData, type LineResult } from '@/calc';
+import { calculateFactory, calculateLine, extractorOutputs, extractorsFor, hasPurity, machinePower, type GameData, type LineResult } from '@/calc';
 import { ExtractorDialog } from '@/components/game/extractor-dialog';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
@@ -25,7 +25,7 @@ import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import { inputStatus } from '@/lib/inputs';
 import { exportLine } from '@/lib/line-file';
-import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine, toLineImports } from '@/lib/lines';
+import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine, toExtractors, toLineImports } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
@@ -524,10 +524,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         const map = new Map<number, number>();
         const add = (itemId: number, rate: number) => map.set(itemId, (map.get(itemId) ?? 0) + rate);
         imports.forEach((row) => add(row.item_id, Number(row.rate)));
-        extractors.forEach((row) => {
-            const building = game?.building.get(row.building_id);
-            if (building) add(row.item_id, extractionRate(building, row.purity, Number(row.clock_speed)) * row.count);
-        });
+        if (game) extractorOutputs(toExtractors(extractors), game.building).forEach(({ rate }, index) => add(extractors[index].item_id, rate));
 
         return map;
     };

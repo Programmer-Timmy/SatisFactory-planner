@@ -62,6 +62,27 @@ describe('extractionOptions', () => {
     });
 });
 
+describe('resource wells', () => {
+    const well = (pressurizerClock: number | null, extractorClock: number) => [
+        ...(pressurizerClock === null ? [] : [{ itemId: WATER, buildingId: 15, purity: 'normal' as const, count: 1, clockSpeed: pressurizerClock }]),
+        { itemId: WATER, buildingId: 16, purity: 'pure' as const, count: 2, clockSpeed: extractorClock },
+        { itemId: WATER, buildingId: 16, purity: 'impure' as const, count: 1, clockSpeed: extractorClock },
+    ];
+
+    it('lets the clock of the Pressurizer set the output of every extractor, whatever purity', () => {
+        const result = calculateLine({ id: 1, steps: [], extraPower: [], extractors: well(200, 100) }, data);
+
+        expect(result.extracted).toEqual([{ itemId: WATER, rate: 2 * 60 * 2 * 2 + 60 * 0.5 * 2 }]);
+    });
+
+    it('gives nothing without a Pressurizer', () => {
+        const result = calculateLine({ id: 1, steps: [], extraPower: [], extractors: well(null, 250) }, data);
+
+        expect(result.extracted).toEqual([{ itemId: WATER, rate: 0 }]);
+        expect(result.exports).toEqual([]);
+    });
+});
+
 describe('calculateLine with extractors', () => {
     it('takes the power of a well from its pressurizer and the water from its extractors', () => {
         const extractors = [

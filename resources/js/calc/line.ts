@@ -1,4 +1,4 @@
-import type { BuildPlan, Flow, GameBuilding, GameData, GameRecipe, ItemRate, Line, LineResult, Purity, Step, StepResult } from './types';
+import type { BuildPlan, Extractor, Flow, GameBuilding, GameData, GameRecipe, ItemRate, Line, LineResult, Purity, Step, StepResult } from './types';
 
 export const POWER_EXPONENT = 1.321928;
 export const SOMERSLOOP_POWER_MULTIPLIER = 4;
@@ -15,6 +15,25 @@ export const hasPurity = (building: GameBuilding) => (building.extraction_rate ?
 
 export const extractionRate = (building: GameBuilding, purity: Purity, clockSpeed: number) =>
     (building.extraction_rate ?? 0) * (hasPurity(building) ? PURITY_MULTIPLIER[purity] : 1) * (clockSpeed / 100);
+
+export const PRESSURIZER = 'Build_FrackingSmasher_C';
+export const WELL_EXTRACTOR = 'Build_FrackingExtractor_C';
+
+export function extractorOutputs(rows: Extractor[], buildings: Map<number, GameBuilding>) {
+    const pressurizerClock = (itemId: number) =>
+        rows.find((row) => row.itemId === itemId && buildings.get(row.buildingId)?.class_name === PRESSURIZER)?.clockSpeed ?? 0;
+
+    return rows.map((row) => {
+        const building = buildings.get(row.buildingId);
+        if (!building) return { rate: 0, power: 0 };
+        const clock = building.class_name === WELL_EXTRACTOR ? pressurizerClock(row.itemId) : row.clockSpeed;
+
+        return {
+            rate: row.count * extractionRate(building, row.purity, clock),
+            power: row.count * machinePower(building.power_used, row.clockSpeed),
+        };
+    });
+}
 
 export function machineCount(step: Step, recipe: GameRecipe): number {
     const perMachine = recipe.products[0].rate * (step.clockSpeed / 100) * (step.useSomersloop ? 2 : 1);
@@ -135,32 +154,16 @@ export function calculateLine(line: Line, data: GameData): LineResult {
     }, 0);
 
     const extracted = new Map<number, number>();
-    let extractorPower = 0;
-    (line.extractors ?? []).forEach((row) => {
-        const building = buildings.get(row.buildingId);
-        if (!building) return;
-        extracted.set(row.itemId, (extracted.get(row.itemId) ?? 0) + row.count * extractionRate(building, row.purity, row.clockSpeed));
-        extractorPower += row.count * machinePower(building.power_used, row.clockSpeed);
-    });
+    const mined = extractorOutputs(line.extractors ?? [], buildings);
+    const extractorPower = mined.reduce((sum, row) => sum + row.power, 0);
+    (line.extractors ?? []).forEach((row, index) => extracted.set(row.itemId, (extracted.get(row.itemId) ?? 0) + mined[index].rate));
     extracted.forEach((rate, itemId) => {
         const surplus = rate - (missing.get(itemId) ?? 0);
         if (surplus > EPSILON) exports.set(itemId, (exports.get(itemId) ?? 0) + surplus);
     });
 
     const pools = [
-        ...(line.extractors ?? []).flatMap((row, index) => {
-            const building = buildings.get(row.buildingId);
-
-            return building
-                ? [
-                      {
-                          supplier: `mined:${index}` as const,
-                          itemId: row.itemId,
-                          rate: row.count * extractionRate(building, row.purity, row.clockSpeed),
-                      },
-                  ]
-                : [];
-        }),
+        ...(line.extractors ?? []).map((row, index) => ({ supplier: `mined:${index}` as const, itemId: row.itemId, rate: mined[index].rate })),
         ...(line.imports ?? []).map((row) => ({ supplier: row.lineId, itemId: row.itemId, rate: row.rate })),
     ];
     const sourced = flows.flatMap((flow): Flow[] => {
