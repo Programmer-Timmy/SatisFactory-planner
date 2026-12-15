@@ -148,7 +148,7 @@ export function ExtractorDialog({
                                 building_id: fallback!.id,
                                 purity: 'normal',
                                 count: 1,
-                                clock_speed: 250,
+                                clock_speed: 100,
                             },
                         ])
                     }
