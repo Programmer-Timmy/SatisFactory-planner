@@ -267,7 +267,7 @@ function StepCard({
                                 <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
                             </span>
                         </div>
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+                        <div className="grid items-center gap-2">
                             <NumberField
                                 value={Number(step.clock_speed)}
                                 onChange={(clock_speed) => onChange({ clock_speed })}
