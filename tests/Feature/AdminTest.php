@@ -147,6 +147,15 @@ class AdminTest extends TestCase
         $this->assertSame([403, 404], ErrorLog::orderBy('id')->pluck('status')->all());
     }
 
+    public function test_missing_pages_are_logged_at_most_60_times_an_hour_per_address(): void
+    {
+        for ($i = 0; $i < 61; $i++) {
+            $this->get('/nowhere/'.$i);
+        }
+
+        $this->assertSame(60, ErrorLog::count());
+    }
+
     public function test_maintenance_mode_only_lets_admins_and_allowed_addresses_in(): void
     {
         $this->actingAs($this->admin())->put('/admin/settings', ['maintenance' => true, 'allowed_ips' => '10.0.0.1, 10.0.0.2'])->assertRedirect();
