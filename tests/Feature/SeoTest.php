@@ -25,9 +25,15 @@ class SeoTest extends TestCase
 
     public function test_umami_is_shared_only_when_configured(): void
     {
+        config(['services.umami.id' => null]);
+
         $this->get('/')->assertInertia(fn ($page) => $page->where('umami', null));
 
+        $this->get('/privacy')->assertInertia(fn ($page) => $page->where('analytics', false));
+
         config(['services.umami.id' => 'abc']);
+
+        $this->get('/privacy')->assertInertia(fn ($page) => $page->where('analytics', true));
 
         $this->get('/')->assertInertia(fn ($page) => $page->where('umami.id', 'abc'));
     }

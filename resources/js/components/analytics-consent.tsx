@@ -5,22 +5,14 @@ import { useEffect, useState } from 'react';
 export type Umami = { src: string; id: string };
 
 const KEY = 'analytics-consent';
-const EVENT = 'analytics-consent-reset';
 
 export const resetAnalyticsConsent = () => {
     localStorage.removeItem(KEY);
-    window.dispatchEvent(new Event(EVENT));
+    location.reload();
 };
 
 export function AnalyticsConsent({ umami }: { umami: Umami }) {
     const [choice, setChoice] = useState(() => localStorage.getItem(KEY));
-
-    useEffect(() => {
-        const reset = () => setChoice(null);
-        window.addEventListener(EVENT, reset);
-
-        return () => window.removeEventListener(EVENT, reset);
-    }, []);
 
     useEffect(() => {
         if (choice !== 'granted') {
@@ -32,8 +24,6 @@ export function AnalyticsConsent({ umami }: { umami: Umami }) {
         script.src = umami.src;
         script.dataset.websiteId = umami.id;
         document.head.appendChild(script);
-
-        return () => script.remove();
     }, [choice, umami]);
 
     const decide = (value: 'granted' | 'denied') => {
@@ -47,12 +37,13 @@ export function AnalyticsConsent({ umami }: { umami: Umami }) {
 
     return (
         <div
-            role="dialog"
-            aria-label="Analytics"
+            role="region"
+            aria-label="Analytics consent"
             className="bg-background fixed inset-x-4 bottom-4 z-50 mx-auto max-w-xl rounded-lg border p-4 shadow-lg"
         >
             <p className="text-sm">
-                May we measure which pages are visited with Umami? It helps us improve the planner. The data is anonymous and never used for ads.{' '}
+                May we measure which pages are visited with Umami? It helps us improve the planner. The data is not linked to your account and never
+                used for ads.{' '}
                 <Link href={route('privacy')} className="underline">
                     Privacy statement
                 </Link>

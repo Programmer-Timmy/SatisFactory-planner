@@ -35,7 +35,7 @@ return [
     ],
 
     'umami' => [
-        'src' => env('UMAMI_SCRIPT_URL', 'https://cloud.umami.is/script.js'),
+        'src' => env('UMAMI_SCRIPT_URL') ?: 'https://cloud.umami.is/script.js',
         'id' => env('UMAMI_WEBSITE_ID'),
     ],
 
