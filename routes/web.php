@@ -26,7 +26,10 @@ Route::get('links', [HelpfulLinkController::class, 'index'])->name('links.index'
 Route::get('changelog', ChangelogController::class)->name('changelog');
 Route::get('unsubscribe/{user}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe');
 Route::post('unsubscribe/{user}', [UnsubscribeController::class, 'store'])->middleware('signed');
-Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email')]))->name('privacy');
+Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email'), 'analytics' => (bool) config('services.umami.id')]))->name('privacy');
+
+Route::get('robots.txt', fn () => response("User-agent: *\nDisallow:\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain']));
+Route::get('sitemap.xml', fn () => response()->view('sitemap', ['urls' => array_map('route', ['home', 'demo', 'links.index', 'changelog', 'privacy'])], 200, ['Content-Type' => 'application/xml']))->name('sitemap');
 
 Route::get('demo', fn () => Inertia::render('lines/show', [
     'factory' => ['id' => 0, 'name' => 'Demo'],

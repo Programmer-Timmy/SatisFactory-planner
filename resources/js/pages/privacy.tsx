@@ -1,4 +1,6 @@
+import { resetAnalyticsConsent } from '@/components/analytics-consent';
 import { AppHeader } from '@/components/app-header';
+import { Button } from '@/components/ui/button';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
@@ -71,6 +73,13 @@ const data: [string, string, string, string][] = [
     ],
 ];
 
+const umamiRow: [string, string, string, string] = [
+    'Visit statistics (Umami): the pages you open, your browser, device type, screen size and country. Your IP address is not stored.',
+    'To see which pages are used so we can improve the planner',
+    'Consent, only after you accept the cookie banner',
+    'Until you withdraw your consent or we stop using Umami',
+];
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
         <section className="grid gap-2">
@@ -80,7 +89,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function Privacy({ contact }: { contact: string | null }) {
+export default function Privacy({ contact, analytics }: { contact: string | null; analytics: boolean }) {
     const mail = contact ? (
         <a href={`mailto:${contact}`} className="underline">
             {contact}
@@ -119,7 +128,7 @@ export default function Privacy({ contact }: { contact: string | null }) {
                                 </tr>
                             </thead>
                             <tbody>
-                                {data.map((row) => (
+                                {(analytics ? [...data, umamiRow] : data).map((row) => (
                                     <tr key={row[0]} className="border-b align-top">
                                         {row.map((cell, i) => (
                                             <td key={i} className="py-2 pr-4">
@@ -139,6 +148,7 @@ export default function Privacy({ contact }: { contact: string | null }) {
                         <li>Our hosting provider, which stores the site and its database for us.</li>
                         <li>Our email provider, which sends the emails of your account for us.</li>
                         <li>Google, when you log in with Google.</li>
+                        {analytics && <li>Umami, which measures visits after you accept the banner.</li>}
                         <li>Google, which delivers the fonts of this site. Your browser sends your IP address to Google to load them.</li>
                         <li>Anyone we are required to give data to by law.</li>
                     </ul>
@@ -148,8 +158,18 @@ export default function Privacy({ contact }: { contact: string | null }) {
                     <p>
                         We only use cookies that the site needs to work: a session cookie, a login cookie when you tick Remember me or log in with
                         Google, and a security cookie against forged requests (XSRF-TOKEN). Your browser also stores a few preferences, like light or
-                        dark mode and the table or card view. They stay on your device. We use no analytics or tracking cookies.
+                        dark mode and the table or card view. They stay on your device.
+                        {analytics
+                            ? ' Only when you accept the banner, we load Umami to measure visits. Umami does not place tracking cookies, but it does read information from your device, so we ask first. We use no other analytics or tracking.'
+                            : ' We use no analytics or tracking cookies.'}
                     </p>
+                    {analytics && (
+                        <div>
+                            <Button variant="outline" size="sm" onClick={resetAnalyticsConsent}>
+                                Change my choice
+                            </Button>
+                        </div>
+                    )}
                 </Section>
 
                 <Section title="How we protect your data">

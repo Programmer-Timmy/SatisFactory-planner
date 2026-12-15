@@ -1,0 +1,34 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class SeoTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_sitemap_lists_public_pages(): void
+    {
+        $this->get('/sitemap.xml')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/xml')
+            ->assertSee(route('home'), false)
+            ->assertSee(route('links.index'), false);
+    }
+
+    public function test_robots_points_to_sitemap(): void
+    {
+        $this->get('/robots.txt')->assertOk()->assertSee('Sitemap: '.route('sitemap'));
+    }
+
+    public function test_umami_is_shared_only_when_configured(): void
+    {
+        $this->get('/')->assertInertia(fn ($page) => $page->where('umami', null));
+
+        config(['services.umami.id' => 'abc']);
+
+        $this->get('/')->assertInertia(fn ($page) => $page->where('umami.id', 'abc'));
+    }
+}

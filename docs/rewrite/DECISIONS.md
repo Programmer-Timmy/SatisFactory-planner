@@ -67,6 +67,9 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - The update mail is queued per user, only for verified users who want updates, so a queue worker must run. The worker runs continuously as a service and is not in the schedule. Run `php artisan queue:restart` after a deploy, so it loads the new code.
 - A member can hide a factory for themselves (`factory_members.hidden_at`). Hidden factories are listed under the factories on the overview with a Show button.
 
+- Umami is off unless `UMAMI_WEBSITE_ID` is set. Its script is only injected after the visitor accepts the cookie banner (`AnalyticsConsent`, choice kept in `localStorage`). The privacy page changes with the setting and has a button to change the choice.
+- `/sitemap.xml` lists the public pages by hand and `/robots.txt` is a route that points to it. Add new public pages to the list in `routes/web.php`.
+
 ## Data
 
 - `BigLittleFactorySeeder` loads the main factory from `database/seeders/data/big-little-factory.json`, which was taken from the old database dump. Game objects are stored by class name, so the seeder works with any game data import. Goals are the old exports per item, summed, without zero rows. Buildings that are not in the game data are skipped with a warning.

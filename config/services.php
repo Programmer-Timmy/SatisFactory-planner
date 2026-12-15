@@ -34,6 +34,11 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', '/auth/google/callback'),
     ],
 
+    'umami' => [
+        'src' => env('UMAMI_SCRIPT_URL', 'https://cloud.umami.is/script.js'),
+        'id' => env('UMAMI_WEBSITE_ID'),
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
