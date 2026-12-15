@@ -10,7 +10,7 @@ Status: built, resource wells included. A line stores extractors in `line_extrac
 - Clock speed multiplies the output. The maximum is 250%, so a Mk.3 on a pure node makes 1200 per minute.
 - Power is `base power * (clock / 100) ^ 1.321928`, the same formula as the other machines. The base power comes from `Docs.json`: 5, 15 and 45 MW.
 - Water Extractor and Oil Extractor work the same way. Both make 120 m3 per minute at 100%. The Water Extractor has no node, so purity does not apply. The Oil Extractor needs an oil node.
-- A resource well gives crude oil or nitrogen gas. Water only comes from the Water Extractor. It has one Resource Well Pressurizer (150 MW) and a Resource Well Extractor on each of its nodes. An extractor makes 60 m3 per minute on a normal node, so 30/60/120 by purity, and uses no power. The clock of the Pressurizer sets the output of all its extractors.
+- A resource well gives water, crude oil or nitrogen gas. It has one Resource Well Pressurizer (150 MW) and a Resource Well Extractor on each of its nodes. An extractor makes 60 m3 per minute on a normal node, so 30/60/120 by purity, and uses no power. The clock of the Pressurizer sets the output of all its extractors.
 - The game does not allow a clock below 1% (`mMinPotential` 0.01). When the last machine would end up below 1%, it runs at 1% and the other machines run a little slower.
 - A belt can limit the real output. The game files give belt Mk.6 as 1200 per minute, so only a pure Mk.3 at 250% reaches the top.
 
