@@ -141,6 +141,7 @@ export default function Users({ users, status, search, filter, days, totals, cha
                                     <Button
                                         size="sm"
                                         variant="ghost"
+                                        aria-label={`Reset password of ${user.username}`}
                                         onClick={() => router.post(`/admin/users/${user.id}/reset-password`, {}, { preserveScroll: true })}
                                     >
                                         Reset password
@@ -149,6 +150,7 @@ export default function Users({ users, status, search, filter, days, totals, cha
                                         <Button
                                             size="sm"
                                             variant="ghost"
+                                            aria-label={`Delete ${user.username}`}
                                             onClick={() =>
                                                 confirm(`Delete ${user.username}? Their factories go to another member or are deleted.`) &&
                                                 router.delete(`/admin/users/${user.id}`, { preserveScroll: true })

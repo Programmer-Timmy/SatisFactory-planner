@@ -169,10 +169,21 @@ export default function Index({ factories, hidden, invites }: Props) {
                             <RolePill>{roleLabel(invite.role)}</RolePill>
                         </p>
                         <div className="flex gap-2">
-                            <Button size="sm" disabled={busy} onClick={() => router.post(`/invites/${invite.id}`, {}, once)}>
+                            <Button
+                                size="sm"
+                                disabled={busy}
+                                aria-label={`Accept invite to ${invite.name}`}
+                                onClick={() => router.post(`/invites/${invite.id}`, {}, once)}
+                            >
                                 Accept
                             </Button>
-                            <Button size="sm" variant="outline" disabled={busy} onClick={() => router.delete(`/invites/${invite.id}`, once)}>
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={busy}
+                                aria-label={`Decline invite to ${invite.name}`}
+                                onClick={() => router.delete(`/invites/${invite.id}`, once)}
+                            >
                                 Decline
                             </Button>
                         </div>
@@ -203,6 +214,7 @@ export default function Index({ factories, hidden, invites }: Props) {
                                     <Button
                                         size="sm"
                                         variant="outline"
+                                        aria-label={`Show ${factory.name}`}
                                         onClick={() =>
                                             router.patch(`/factories/${factory.id}/visibility`, { hidden: false }, { preserveScroll: true })
                                         }

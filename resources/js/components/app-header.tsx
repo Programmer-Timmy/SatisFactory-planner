@@ -29,14 +29,18 @@ export function AppHeader() {
                     <span className="bg-primary text-primary-foreground grid size-[26px] place-items-center text-[0.8rem] [clip-path:polygon(0_0,100%_0,100%_70%,70%_100%,0_100%)]">
                         SP
                     </span>
-                    <span className="hidden sm:inline">Satisfactory Planner</span>
+                    <span className="sr-only sm:not-sr-only">Satisfactory Planner</span>
                 </Link>
                 <nav className="flex flex-1 gap-1 overflow-x-auto" aria-label="Main">
                     {nav.map(([label, href]) => (
                         <Link
                             key={href}
                             href={href}
-                            className={cn('rounded-sm px-2.5 py-1.5 font-medium', url.startsWith(href) && 'shadow-[inset_0_-2px_0_var(--primary)]')}
+                            aria-current={url.startsWith(href) ? 'page' : undefined}
+                            className={cn(
+                                'focus-visible:ring-ring rounded-sm px-2.5 py-1.5 font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset',
+                                url.startsWith(href) && 'shadow-[inset_0_-2px_0_var(--primary)]',
+                            )}
                         >
                             {label}
                         </Link>

@@ -296,6 +296,7 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                                 <Button
                                     size="sm"
                                     variant="ghost"
+                                    aria-label={member.id === me ? 'Leave this factory' : `Remove ${member.name}`}
                                     onClick={() =>
                                         confirm(member.id === me ? 'Leave this factory?' : `Remove ${member.name} from this factory?`) &&
                                         router.delete(`/factories/${factoryId}/members/${member.id}`, { preserveScroll: true })
@@ -439,7 +440,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                         if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
                                         else event.target.value = factory.name;
                                     }}
-                                    className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                                    className="font-display hover:bg-muted focus:bg-muted focus-visible:ring-ring/50 field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none focus-visible:ring-[3px]"
                                 />
                             </h1>
                         ) : (

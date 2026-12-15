@@ -47,6 +47,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                 />
             </Head>
 
+            <InputError message={googleError} role="alert" className="mb-4 text-center" />
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
@@ -103,10 +104,9 @@ export default function Login({ status, canResetPassword }: LoginProps) {
 
             <div className="mt-4">
                 <GoogleButton />
-                <InputError message={googleError} className="mt-2 text-center" />
             </div>
 
-            {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}
+            {status && <div className="text-good mb-4 text-center text-sm font-medium">{status}</div>}
         </AuthLayout>
     );
 }
