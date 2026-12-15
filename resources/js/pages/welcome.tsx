@@ -22,8 +22,8 @@ const showcase = [
         wide: true,
     },
     {
-        title: 'Every line in the factory, and the power they use',
-        text: 'Lines take what other lines have left over, so you see what every line makes and uses. Add your generators and the power panel shows which lines use the most and how much is still free.',
+        title: 'Connect your lines',
+        text: 'Feed one line with what another makes, like steel from your steel line into your frames. The factory page shows what every line makes and uses. Add your generators and the power panel shows which lines use the most and how much is still free.',
         image: '/images/home/factory.webp',
         alt: 'The factory overview with production lines and the power panel',
         width: 1280,
@@ -90,7 +90,7 @@ export default function Welcome() {
                         </h1>
                         <p className="text-background/75 text-lg">
                             A Satisfactory planner that works it out for you. Pick what a line should make and it fills in the recipes, machines,
-                            belts and power. Then see all your lines and generators together on the factory page.
+                            belts and power. Then connect your lines, so one feeds the next.
                         </p>
                         {actions}
                     </div>
