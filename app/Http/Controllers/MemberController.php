@@ -6,6 +6,7 @@ use App\Enums\Role;
 use App\Http\Requests\InviteMemberRequest;
 use App\Models\Factory;
 use App\Models\User;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -17,10 +18,15 @@ class MemberController extends Controller
         $this->authorize('invite', $factory);
 
         $invitee = User::where('email', $request->email)->firstOrFail();
+        $already = fn () => back()->withErrors(['email' => 'This user is already a member or invited.']);
         if ($factory->members()->whereKey($invitee->id)->exists()) {
-            return back()->withErrors(['email' => 'This user is already a member or invited.']);
+            return $already();
         }
-        $factory->members()->attach($invitee->id, ['role' => $request->role, 'invited_by' => $request->user()->id]);
+        try {
+            $factory->members()->attach($invitee->id, ['role' => $request->role, 'invited_by' => $request->user()->id]);
+        } catch (UniqueConstraintViolationException) {
+            return $already();
+        }
 
         return back();
     }

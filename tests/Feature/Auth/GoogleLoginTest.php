@@ -14,9 +14,9 @@ class GoogleLoginTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function fakeGoogle(string $email): void
+    private function fakeGoogle(string $email, bool $verified = true): void
     {
-        $google = (new SocialiteUser)->map(['id' => 'g-1', 'name' => 'Pioneer', 'email' => $email]);
+        $google = (new SocialiteUser)->map(['id' => 'g-1', 'name' => 'Pioneer', 'email' => $email])->setRaw(['email_verified' => $verified]);
         $driver = Mockery::mock();
         $driver->shouldReceive('user')->andReturn($google);
         $this->instance(Factory::class, Mockery::mock(Factory::class, fn ($mock) => $mock->shouldReceive('driver')->with('google')->andReturn($driver)));
@@ -30,6 +30,17 @@ class GoogleLoginTest extends TestCase
 
         $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('google');
         $this->assertGuest();
+    }
+
+    public function test_an_email_address_google_has_not_verified_is_refused(): void
+    {
+        User::factory()->unverified()->create(['email' => 'victim@example.com']);
+        $this->fakeGoogle('victim@example.com', verified: false);
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('google');
+
+        $this->assertGuest();
+        $this->assertNull(User::firstWhere('email', 'victim@example.com')->google_id);
     }
 
     public function test_a_new_google_user_is_created_verified_and_logged_in(): void

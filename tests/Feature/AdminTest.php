@@ -165,6 +165,7 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/links')->assertStatus(503);
         auth()->logout();
         $this->get('/login')->assertOk();
+        $this->get(URL::signedRoute('unsubscribe', User::factory()->create()))->assertOk();
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->get('/links')->assertOk();
     }
 

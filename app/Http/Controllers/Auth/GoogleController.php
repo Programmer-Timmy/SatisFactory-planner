@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
 use Throwable;
 
@@ -23,8 +24,15 @@ class GoogleController extends Controller
     {
         try {
             $google = Socialite::driver('google')->user();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            if (! $e instanceof InvalidStateException) {
+                report($e);
+            }
+
             return to_route('login')->withErrors(['google' => 'Google sign-in failed. Please try again.']);
+        }
+        if (! ($google->user['email_verified'] ?? false)) {
+            return to_route('login')->withErrors(['google' => 'Google has not verified this email address.']);
         }
         $email = Str::lower($google->getEmail());
 
