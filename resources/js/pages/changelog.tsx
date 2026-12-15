@@ -12,7 +12,9 @@ interface Release {
 export default function Changelog({ releases }: { releases: Release[] }) {
     return (
         <AppLayout>
-            <Head title="Changelog" />
+            <Head title="Changelog">
+                <meta head-key="description" name="description" content="What changed in Satisfactory Planner, release by release." />
+            </Head>
             <section className="mx-auto w-full max-w-[860px] px-4 pt-6 pb-12">
                 <h1 className="font-display mb-5 text-3xl font-semibold">Changelog</h1>
                 <div className="grid gap-4">

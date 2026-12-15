@@ -7,7 +7,13 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Plan your factories" />
+            <Head title="Plan your factories">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends."
+                />
+            </Head>
             <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-6 text-center">
                 <h1 className="font-display text-5xl font-semibold">Satisfactory Planner</h1>
                 <p className="text-muted-foreground max-w-md">

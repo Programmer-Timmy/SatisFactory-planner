@@ -34,7 +34,13 @@ export default function Register() {
 
     return (
         <AuthLayout title="Create an account" description="Enter your details below to create your account">
-            <Head title="Register" />
+            <Head title="Register">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Create a free Satisfactory Planner account to plan factories and share them with your friends."
+                />
+            </Head>
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">
