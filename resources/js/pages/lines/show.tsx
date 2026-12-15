@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Switch } from '@/components/ui/switch';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import { useHistory } from '@/hooks/use-history';
 import { useShortcuts } from '@/hooks/use-shortcuts';
@@ -277,14 +278,27 @@ function StepCard({
                                 label={`Clock speed of ${recipe?.name ?? 'step'}`}
                             />
                             {slots > 0 && (
-                                <NumberField
-                                    value={Math.min(step.somersloops, slots)}
-                                    onChange={(somersloops) => onChange({ somersloops: Math.floor(somersloops) })}
-                                    min={0}
-                                    max={slots}
-                                    suffix={slots === 1 ? 'sloop' : `of ${slots} sloops`}
-                                    label={`Somersloops of ${recipe?.name ?? 'step'}`}
-                                />
+                                <div className="flex items-center justify-between gap-2 text-sm">
+                                    Sloops
+                                    <ToggleGroup
+                                        type="single"
+                                        variant="outline"
+                                        size="sm"
+                                        value={String(Math.min(step.somersloops, slots))}
+                                        onValueChange={(next) => next && onChange({ somersloops: Number(next) })}
+                                        aria-label={`Somersloops of ${recipe?.name ?? 'step'}`}
+                                    >
+                                        {Array.from({ length: slots + 1 }, (_, count) => (
+                                            <ToggleGroupItem
+                                                key={count}
+                                                value={String(count)}
+                                                className="data-[state=on]:bg-primary data-[state=on]:text-primary-foreground min-w-8 font-mono"
+                                            >
+                                                {count}
+                                            </ToggleGroupItem>
+                                        ))}
+                                    </ToggleGroup>
+                                </div>
                             )}
                         </div>
                     </fieldset>
