@@ -70,7 +70,12 @@ export function LinePowerDialog({
                                 className="min-w-44 flex-1"
                                 buildings={consumers}
                                 value={row.building_id}
-                                onChange={(building_id) => update(row.uid, { building_id })}
+                                onChange={(building_id) =>
+                                    update(row.uid, {
+                                        building_id,
+                                        ...(game.building.get(building_id)?.can_overclock === false && { clock_speed: 100 }),
+                                    })
+                                }
                                 label={`Machine, row ${index + 1}`}
                             />
                             <div className="w-24">
@@ -83,14 +88,16 @@ export function LinePowerDialog({
                                 />
                             </div>
                             <div className="w-32">
-                                <NumberField
-                                    value={row.clock_speed}
-                                    onChange={(clock_speed) => update(row.uid, { clock_speed })}
-                                    min={1}
-                                    max={250}
-                                    suffix="%"
-                                    label={`Clock speed, row ${index + 1}`}
-                                />
+                                {game.building.get(row.building_id)?.can_overclock !== false && (
+                                    <NumberField
+                                        value={row.clock_speed}
+                                        onChange={(clock_speed) => update(row.uid, { clock_speed })}
+                                        min={1}
+                                        max={250}
+                                        suffix="%"
+                                        label={`Clock speed, row ${index + 1}`}
+                                    />
+                                )}
                             </div>
                             <span className="w-20 text-right font-mono text-sm">{fmt(rowPower(row))} MW</span>
                             {canEdit && (
