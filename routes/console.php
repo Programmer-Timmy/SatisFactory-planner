@@ -10,4 +10,3 @@ Artisan::command('inspire', function () {
 
 Schedule::command('model:prune')->daily();
 Schedule::command('queue:prune-failed --hours=720')->daily();
-Schedule::command('queue:work --stop-when-empty --max-time=55 --tries=3 --backoff=60')->everyMinute()->withoutOverlapping(5);

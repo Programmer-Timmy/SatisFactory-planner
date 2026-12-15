@@ -111,7 +111,7 @@ php artisan view:cache
 
 ## 9. Cron
 
-One entry, every minute. It runs the queue worker for mails and the daily pruning of logs:
+One entry, every minute. It runs the scheduler, which prunes the logs and failed jobs daily:
 
 ```
 * * * * * cd ~/app && php artisan schedule:run >> /dev/null 2>&1
@@ -119,11 +119,13 @@ One entry, every minute. It runs the queue worker for mails and the daily prunin
 
 Add it under Scheduled Cron Jobs in Virtualmin, as the domain user.
 
+The queue worker for mails is not part of the schedule. Run `php artisan queue:work --tries=3 --backoff=60` continuously as a service.
+
 ## 10. Check
 
 - Open the site over https and sign in.
 - Sign in with Google.
-- Register a test account and check that the verification mail arrives (the queue needs the cron above).
+- Register a test account and check that the verification mail arrives (the queue needs the worker service).
 - Open an imported factory and line and compare the numbers with the old site.
 - Look at `storage/logs/laravel.log` for errors.
 
@@ -134,6 +136,7 @@ git pull
 composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 php artisan game-data:import
+php artisan queue:restart
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
 
