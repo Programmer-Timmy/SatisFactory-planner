@@ -1,0 +1,1840 @@
+{
+    "name": "Big Little Factory",
+    "power_plants": [
+        {
+            "building": "Build_GeneratorCoal_C",
+            "count": 4,
+            "clock_speed": 80
+        },
+        {
+            "building": "Build_GeneratorCoal_C",
+            "count": 76,
+            "clock_speed": 100
+        },
+        {
+            "building": "Build_GeneratorFuel_C",
+            "count": 860,
+            "clock_speed": 100
+        },
+        {
+            "building": "Build_GeneratorFuel_C",
+            "count": 24,
+            "clock_speed": 33.333
+        },
+        {
+            "building": "Build_GeneratorFuel_C",
+            "count": 4,
+            "clock_speed": 80
+        },
+        {
+            "building": "Build_AlienPowerBuilding_C",
+            "count": 3,
+            "clock_speed": 100
+        }
+    ],
+    "lines": [
+        {
+            "old_id": 12,
+            "name": "Coal Power Station",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_CompactedCoal_C",
+                    "rate": 570
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Alternate_EnrichedCoal_C",
+                    "rate": 570,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 75
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 225
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 240
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_WaterPump_C",
+                    "count": 24,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_WaterPump_C",
+                    "count": 1,
+                    "clock_speed": 30
+                },
+                {
+                    "building": "Build_WaterPump_C",
+                    "count": 5,
+                    "clock_speed": 80
+                },
+                {
+                    "building": "Build_WaterPump_C",
+                    "count": 4,
+                    "clock_speed": 60
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 2,
+                    "clock_speed": 250
+                },
+                {
+                    "building": "Build_PipelinePump_C",
+                    "count": 106,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_ResourceSink_C",
+                    "count": 1,
+                    "clock_speed": 100
+                }
+            ],
+            "imports": []
+        },
+        {
+            "old_id": 14,
+            "name": "Main Base",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_Wire_C",
+                    "rate": 120
+                },
+                {
+                    "item": "Desc_Cable_C",
+                    "rate": 120
+                },
+                {
+                    "item": "Desc_CopperSheet_C",
+                    "rate": 80
+                },
+                {
+                    "item": "Desc_IronIngot_C",
+                    "rate": 375
+                },
+                {
+                    "item": "Desc_ModularFrame_C",
+                    "rate": 30
+                },
+                {
+                    "item": "Desc_IronPlateReinforced_C",
+                    "rate": 30
+                },
+                {
+                    "item": "Desc_Rotor_C",
+                    "rate": 20
+                },
+                {
+                    "item": "Desc_IronPlate_C",
+                    "rate": 150
+                },
+                {
+                    "item": "Desc_IronRod_C",
+                    "rate": 110
+                },
+                {
+                    "item": "Desc_IronScrew_C",
+                    "rate": 110
+                },
+                {
+                    "item": "Desc_Cement_C",
+                    "rate": 270
+                },
+                {
+                    "item": "Desc_HighSpeedWire_C",
+                    "rate": 400
+                },
+                {
+                    "item": "Desc_CircuitBoardHighSpeed_C",
+                    "rate": 20
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_IngotCopper_C",
+                    "rate": 540,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Wire_C",
+                    "rate": 360,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Cable_C",
+                    "rate": 120,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_CopperSheet_C",
+                    "rate": 180,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IngotIron_C",
+                    "rate": 2160,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_BoltedFrame_C",
+                    "rate": 30,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_ReinforcedIronPlate_1_C",
+                    "rate": 75,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Rotor_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IronPlate_C",
+                    "rate": 600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IronRod_C",
+                    "rate": 210,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Screw_C",
+                    "rate": 2700,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Concrete_C",
+                    "rate": 270,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IngotCaterium_C",
+                    "rate": 160,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Quickwire_C",
+                    "rate": 800,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_AILimiter_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 7,
+                    "clock_speed": 225
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 200
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 5,
+                    "clock_speed": 112.5
+                },
+                {
+                    "building": "Build_ResourceSink_C",
+                    "count": 7,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_PipeHyperStart_C",
+                    "count": 24,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_PipeHyperStart_C",
+                    "count": 14,
+                    "clock_speed": 100
+                }
+            ],
+            "imports": []
+        },
+        {
+            "old_id": 15,
+            "name": "Motor & Stator",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_Stator_C",
+                    "rate": 10
+                },
+                {
+                    "item": "Desc_Motor_C",
+                    "rate": 15
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Stator_C",
+                    "rate": 40,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Motor_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Wire_C",
+                    "rate": 320,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Rotor_C",
+                    "rate": 30,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IronRod_C",
+                    "rate": 150,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Screw_C",
+                    "rate": 750,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IngotCopper_C",
+                    "rate": 160,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IngotIron_C",
+                    "rate": 337.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 78.125
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 62.5
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 66.6667
+                },
+                {
+                    "building": "Build_ResourceSink_C",
+                    "count": 1,
+                    "clock_speed": 100
+                }
+            ],
+            "imports": [
+                {
+                    "from": 19,
+                    "item": "Desc_SteelPipe_C",
+                    "rate": 120
+                }
+            ]
+        },
+        {
+            "old_id": 19,
+            "name": "Steel",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_SteelPlateReinforced_C",
+                    "rate": 84
+                },
+                {
+                    "item": "Desc_SteelPipe_C",
+                    "rate": 393.67
+                },
+                {
+                    "item": "Desc_SteelPlate_C",
+                    "rate": 260
+                },
+                {
+                    "item": "Desc_NobeliskExplosive_C",
+                    "rate": 60
+                },
+                {
+                    "item": "Desc_SAMFluctuator_C",
+                    "rate": 12.5
+                },
+                {
+                    "item": "Desc_Gunpowder_C",
+                    "rate": 480
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Alternate_IngotSteel_1_C",
+                    "rate": 2160,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_EncasedIndustrialBeam_C",
+                    "rate": 84,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Concrete_C",
+                    "rate": 420,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_SteelPipe_C",
+                    "rate": 746.67,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_SteelBeam_C",
+                    "rate": 260,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureIronIngot_C",
+                    "rate": 2674,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_SteelPipe_Iron_C",
+                    "rate": 308.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Nobelisk_C",
+                    "rate": 60,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_SAMFluctuator_C",
+                    "rate": 12.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IngotSAM_C",
+                    "rate": 75,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Gunpowder_C",
+                    "rate": 600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Wire_C",
+                    "rate": 62.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IngotCopper_C",
+                    "rate": 31.255,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [
+                {
+                    "building": "Build_WaterPump_C",
+                    "count": 8,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_ResourceSink_C",
+                    "count": 5,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 8,
+                    "clock_speed": 200
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 5,
+                    "clock_speed": 250
+                },
+                {
+                    "building": "Build_MinerMk2_C",
+                    "count": 1,
+                    "clock_speed": 13.0208
+                },
+                {
+                    "building": "Build_PipelinePumpMk2_C",
+                    "count": 3,
+                    "clock_speed": 100
+                },
+                {
+                    "building": "Build_PipeHyperStart_C",
+                    "count": 11,
+                    "clock_speed": 100
+                }
+            ],
+            "imports": []
+        },
+        {
+            "old_id": 24,
+            "name": "Heavy Modular Frame",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_ModularFrameHeavy_C",
+                    "rate": 15
+                },
+                {
+                    "item": "Desc_Cement_C",
+                    "rate": 25
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_ModularFrameHeavy_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_BoltedFrame_C",
+                    "rate": 75,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IronPlateReinforced_C",
+                    "rate": 112.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IronPlate_C",
+                    "rate": 675,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Screw_2_C",
+                    "rate": 5250,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureIronIngot_C",
+                    "rate": 2012.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_SteelPipe_Iron_C",
+                    "rate": 250,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_EncasedIndustrialBeam_C",
+                    "rate": 25,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_WetConcrete_C",
+                    "rate": 150,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [],
+            "imports": []
+        },
+        {
+            "old_id": 52,
+            "name": "Rocket Fuel",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_CompactedCoal_C",
+                    "rate": 0.6
+                },
+                {
+                    "item": "Desc_RocketFuel_C",
+                    "rate": 3630
+                },
+                {
+                    "item": "Desc_Plastic_C",
+                    "rate": 2713.6
+                },
+                {
+                    "item": "Desc_Rubber_C",
+                    "rate": 1122.8
+                },
+                {
+                    "item": "Desc_NitricAcid_C",
+                    "rate": 12
+                },
+                {
+                    "item": "Desc_IronIngot_C",
+                    "rate": 1261.0699
+                },
+                {
+                    "item": "Desc_CircuitBoard_C",
+                    "rate": 112.5
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Alternate_HeavyOilResidue_C",
+                    "rate": 3400,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_DilutedFuel_C",
+                    "rate": 6200,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_EnrichedCoal_C",
+                    "rate": 1380,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Turbofuel_C",
+                    "rate": 2178,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_RocketFuel_C",
+                    "rate": 3630,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_ResidualPlastic_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_ResidualRubber_C",
+                    "rate": 400,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Plastic_1_C",
+                    "rate": 800,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_RecycledRubber_C",
+                    "rate": 600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Plastic_1_C",
+                    "rate": 1200,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_RecycledRubber_C",
+                    "rate": 1600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Plastic_1_C",
+                    "rate": 2000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_RecycledRubber_C",
+                    "rate": 972.8,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_NitricAcid_C",
+                    "rate": 375,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_IronPlate_C",
+                    "rate": 125,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureIronIngot_C",
+                    "rate": 1448.5714,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_PetroleumCoke_C",
+                    "rate": 900,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_ElectrodeCircuitBoard_C",
+                    "rate": 112.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [],
+            "imports": []
+        },
+        {
+            "old_id": 56,
+            "name": "Tata Steel",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_SteelPlate_C",
+                    "rate": 1125
+                },
+                {
+                    "item": "Desc_SteelPipe_C",
+                    "rate": 2440
+                },
+                {
+                    "item": "Desc_SteelPlateReinforced_C",
+                    "rate": 400
+                },
+                {
+                    "item": "Desc_IronIngot_C",
+                    "rate": 11.4286
+                },
+                {
+                    "item": "Desc_Wire_C",
+                    "rate": 62.5
+                },
+                {
+                    "item": "Desc_CopperIngot_C",
+                    "rate": 5218.75
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Alternate_IngotSteel_1_C",
+                    "rate": 9000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_SteelBeam_C",
+                    "rate": 1125,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_SteelPipe_C",
+                    "rate": 3000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_SteelPipe_Iron_C",
+                    "rate": 1840,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_EncasedIndustrialBeam_C",
+                    "rate": 400,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_WetConcrete_C",
+                    "rate": 2000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureIronIngot_C",
+                    "rate": 13371.4286,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Wire_C",
+                    "rate": 62.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureCopperIngot_C",
+                    "rate": 5250,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [],
+            "imports": []
+        },
+        {
+            "old_id": 57,
+            "name": "Plastic / Rubber TEMP",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_Plastic_C",
+                    "rate": 300
+                },
+                {
+                    "item": "Desc_Rubber_C",
+                    "rate": 300
+                },
+                {
+                    "item": "Desc_PetroleumCoke_C",
+                    "rate": 1350
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Plastic_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Rubber_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_PetroleumCoke_C",
+                    "rate": 1350,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [
+                {
+                    "building": "Build_OilPump_C",
+                    "count": 4,
+                    "clock_speed": 250
+                },
+                {
+                    "building": "Build_ResourceSink_C",
+                    "count": 2,
+                    "clock_speed": 100
+                }
+            ],
+            "imports": []
+        },
+        {
+            "old_id": 64,
+            "name": "Computer",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_Computer_C",
+                    "rate": 70
+                },
+                {
+                    "item": "Desc_HighSpeedConnector_C",
+                    "rate": 52.5
+                },
+                {
+                    "item": "Desc_HighSpeedWire_C",
+                    "rate": 251.4286
+                },
+                {
+                    "item": "Desc_CopperSheet_C",
+                    "rate": 153.75
+                },
+                {
+                    "item": "Desc_ComputerSuper_C",
+                    "rate": 10
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Computer_C",
+                    "rate": 110,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_CircuitBoard_2_C",
+                    "rate": 450,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_HighSpeedConnector_C",
+                    "rate": 82.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Quickwire_C",
+                    "rate": 7200,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureCateriumIngot_C",
+                    "rate": 600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Cable_C",
+                    "rate": 1705,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Wire_C",
+                    "rate": 3410,
+                    "clock_speed": 250,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_CopperSheet_C",
+                    "rate": 253.75,
+                    "clock_speed": 250,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_ComputerSuper_C",
+                    "rate": 10,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_AILimiter_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [],
+            "imports": [
+                {
+                    "from": 52,
+                    "item": "Desc_Plastic_C",
+                    "rate": 2682.8571
+                },
+                {
+                    "from": 52,
+                    "item": "Desc_CircuitBoard_C",
+                    "rate": 72.5
+                },
+                {
+                    "from": 56,
+                    "item": "Desc_CopperIngot_C",
+                    "rate": 5212.5
+                }
+            ]
+        },
+        {
+            "old_id": 67,
+            "name": "Pollutek",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_PetroleumCoke_C",
+                    "rate": 5760
+                },
+                {
+                    "item": "Desc_Fabric_C",
+                    "rate": 30
+                },
+                {
+                    "item": "Desc_Rubber_C",
+                    "rate": 5750
+                },
+                {
+                    "item": "Desc_Gunpowder_C",
+                    "rate": 300
+                },
+                {
+                    "item": "Desc_GunpowderMK2_C",
+                    "rate": 300
+                },
+                {
+                    "item": "Desc_Plastic_C",
+                    "rate": 3857.5
+                },
+                {
+                    "item": "Desc_TurboFuel_C",
+                    "rate": 375
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Alternate_HeavyOilResidue_C",
+                    "rate": 6400,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_PetroleumCoke_C",
+                    "rate": 5760,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_DilutedFuel_C",
+                    "rate": 8660,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Turbofuel_C",
+                    "rate": 375,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_PolyesterFabric_C",
+                    "rate": 30,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_ResidualRubber_C",
+                    "rate": 1585,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Gunpowder_C",
+                    "rate": 600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_GunpowderMK2_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Plastic_1_C",
+                    "rate": 3170,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_RecycledRubber_C",
+                    "rate": 6250,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_Plastic_1_C",
+                    "rate": 5000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_RecycledRubber_C",
+                    "rate": 2000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Alternate_EnrichedCoal_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_PackagedTurboFuel_C",
+                    "rate": 375,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_FluidCanister_C",
+                    "rate": 375,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                }
+            ],
+            "extra_power": [],
+            "imports": []
+        },
+        {
+            "old_id": 170,
+            "name": "Biem and Pew",
+            "is_active": false,
+            "goals": [
+                {
+                    "item": "Desc_Rebar_Explosive_C",
+                    "rate": 50
+                },
+                {
+                    "item": "Desc_Rebar_Spreadshot_C",
+                    "rate": 40
+                },
+                {
+                    "item": "Desc_Rebar_Stunshot_C",
+                    "rate": 40
+                },
+                {
+                    "item": "Desc_CartridgeSmartProjectile_C",
+                    "rate": 50
+                },
+                {
+                    "item": "Desc_CartridgeChaos_C",
+                    "rate": 250
+                },
+                {
+                    "item": "Desc_NobeliskCluster_C",
+                    "rate": 25
+                },
+                {
+                    "item": "Desc_NobeliskGas_C",
+                    "rate": 15
+                },
+                {
+                    "item": "Desc_NobeliskNuke_C",
+                    "rate": 2.5
+                },
+                {
+                    "item": "Desc_NobeliskShockwave_C",
+                    "rate": 15
+                },
+                {
+                    "item": "Desc_NobeliskExplosive_C",
+                    "rate": 12.5
+                },
+                {
+                    "item": "Desc_CartridgeStandard_C",
+                    "rate": 150
+                },
+                {
+                    "item": "Desc_SpikedRebar_C",
+                    "rate": 80
+                },
+                {
+                    "item": "Desc_HazmatFilter_C",
+                    "rate": 7.5
+                },
+                {
+                    "item": "Desc_Filter_C",
+                    "rate": 7.5
+                },
+                {
+                    "item": "Desc_GenericBiomass_C",
+                    "rate": 3390
+                },
+                {
+                    "item": "Desc_AlienDNACapsule_C",
+                    "rate": 50
+                },
+                {
+                    "item": "Desc_CrystalShard_C",
+                    "rate": 60
+                },
+                {
+                    "item": "Desc_Biofuel_C",
+                    "rate": 240
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_Rebar_Explosive_C",
+                    "rate": 50,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Rebar_Spreadshot_C",
+                    "rate": 40,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Rebar_Stunshot_C",
+                    "rate": 40,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_CartridgeSmart_C",
+                    "rate": 50,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": false,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_CartridgeChaos_Packaged_C",
+                    "rate": 250,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_NobeliskCluster_C",
+                    "rate": 25,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_NobeliskGas_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_NobeliskNuke_C",
+                    "rate": 2.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_NobeliskShockwave_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Nobelisk_C",
+                    "rate": 130,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Cartridge_C",
+                    "rate": 375,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": false,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_SpikedRebar_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Alternate_SteamedCopperSheet_C",
+                    "rate": 150,
+                    "clock_speed": 200,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_IronRod_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureIronIngot_C",
+                    "rate": 345,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureCopperIngot_C",
+                    "rate": 150,
+                    "clock_speed": 200,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Quickwire_C",
+                    "rate": 560,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureCateriumIngot_C",
+                    "rate": 112,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_FilterHazmat_C",
+                    "rate": 7.5,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_FilterGasMask_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_IronPlate_C",
+                    "rate": 30,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_AILimiter_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Biomass_AlienProtein_C",
+                    "rate": 3000,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Biomass_Leaves_C",
+                    "rate": 120,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Biomass_Mycelia_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Biomass_Wood_C",
+                    "rate": 600,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_AlienDNACapsule_C",
+                    "rate": 50,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Protein_Crab_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Protein_Hog_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Protein_Spitter_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Protein_Stinger_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_PowerCrystalShard_1_C",
+                    "rate": 15,
+                    "clock_speed": 100,
+                    "use_somersloop": true,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_PowerCrystalShard_2_C",
+                    "rate": 20,
+                    "clock_speed": 100,
+                    "use_somersloop": true,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_PowerCrystalShard_3_C",
+                    "rate": 25,
+                    "clock_speed": 100,
+                    "use_somersloop": true,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Biofuel_C",
+                    "rate": 240,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                }
+            ],
+            "extra_power": [],
+            "imports": [
+                {
+                    "from": 67,
+                    "item": "Desc_Gunpowder_C",
+                    "rate": 260
+                },
+                {
+                    "from": 67,
+                    "item": "Desc_Fabric_C",
+                    "rate": 30
+                },
+                {
+                    "from": 64,
+                    "item": "Desc_HighSpeedConnector_C",
+                    "rate": 5
+                },
+                {
+                    "from": 67,
+                    "item": "Desc_TurboFuel_C",
+                    "rate": 15
+                },
+                {
+                    "from": 14,
+                    "item": "Desc_QuartzCrystal_C",
+                    "rate": 120
+                },
+                {
+                    "from": 67,
+                    "item": "Desc_GunpowderMK2_C",
+                    "rate": 275
+                },
+                {
+                    "from": 56,
+                    "item": "Desc_SteelPipe_C",
+                    "rate": 360
+                }
+            ]
+        },
+        {
+            "old_id": 191,
+            "name": "Quartz",
+            "is_active": true,
+            "goals": [
+                {
+                    "item": "Desc_QuartzCrystal_C",
+                    "rate": 360
+                },
+                {
+                    "item": "Desc_Silica_C",
+                    "rate": 500
+                },
+                {
+                    "item": "Desc_CrystalOscillator_C",
+                    "rate": 10
+                }
+            ],
+            "steps": [
+                {
+                    "recipe": "Recipe_QuartzCrystal_C",
+                    "rate": 540,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_Silica_C",
+                    "rate": 500,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": true
+                },
+                {
+                    "recipe": "Recipe_CrystalOscillator_C",
+                    "rate": 10,
+                    "clock_speed": 200,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_IronPlateReinforced_C",
+                    "rate": 25,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_IronPlate_C",
+                    "rate": 150,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Alternate_Screw_C",
+                    "rate": 300,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Cable_C",
+                    "rate": 140,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Wire_C",
+                    "rate": 280,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                },
+                {
+                    "recipe": "Recipe_Alternate_PureCopperIngot_C",
+                    "rate": 140,
+                    "clock_speed": 100,
+                    "use_somersloop": false,
+                    "is_built": true,
+                    "is_tested": false
+                }
+            ],
+            "extra_power": [],
+            "imports": [
+                {
+                    "from": 14,
+                    "item": "Desc_IronIngot_C",
+                    "rate": 300
+                }
+            ]
+        }
+    ]
+}

@@ -1,0 +1,64 @@
+<?php
+
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\Admin\LogController;
+use App\Http\Controllers\Admin\SiteSettingController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\ChangelogController;
+use App\Http\Controllers\FactoryController;
+use App\Http\Controllers\GameDataController;
+use App\Http\Controllers\HelpfulLinkController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PowerPlantController;
+use App\Http\Controllers\ProductionLineController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', function () {
+    return Inertia::render('welcome');
+})->name('home');
+
+Route::get('game-data', GameDataController::class)->name('game-data');
+Route::get('links', [HelpfulLinkController::class, 'index'])->name('links.index');
+Route::get('changelog', ChangelogController::class)->name('changelog');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::resource('factories', FactoryController::class)->except(['create', 'edit']);
+    Route::patch('factories/{factory}/visibility', [FactoryController::class, 'visibility'])->name('factories.visibility');
+    Route::put('factories/{factory}/power-plants', [PowerPlantController::class, 'update'])->name('factories.power-plants.update');
+
+    Route::post('factories/{factory}/members', [MemberController::class, 'store'])->name('factories.members.store');
+    Route::patch('factories/{factory}/members/{user}', [MemberController::class, 'update'])->name('factories.members.update');
+    Route::delete('factories/{factory}/members/{user}', [MemberController::class, 'destroy'])->name('factories.members.destroy');
+    Route::post('invites/{factory}', [MemberController::class, 'accept'])->name('invites.accept');
+    Route::delete('invites/{factory}', [MemberController::class, 'decline'])->name('invites.decline');
+
+    Route::post('links', [HelpfulLinkController::class, 'store'])->middleware('throttle:suggest-link')->name('links.store');
+
+    Route::middleware('admin')->group(function () {
+        Route::patch('links/{link}', [HelpfulLinkController::class, 'update'])->name('links.update');
+        Route::delete('links/{link}', [HelpfulLinkController::class, 'destroy'])->name('links.destroy');
+
+        Route::prefix('admin')->name('admin.')->group(function () {
+            Route::get('/', AdminController::class)->name('index');
+            Route::get('users', [UserController::class, 'index'])->name('users.index');
+            Route::patch('users/{user}', [UserController::class, 'update'])->name('users.update');
+            Route::delete('users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+            Route::post('users/{user}/reset-password', [UserController::class, 'resetPassword'])->middleware('throttle:admin-reset')->name('users.reset-password');
+            Route::get('logins', [LogController::class, 'logins'])->name('logins');
+            Route::get('errors', [LogController::class, 'errors'])->name('errors');
+            Route::get('settings', [SiteSettingController::class, 'edit'])->name('settings.edit');
+            Route::put('settings', [SiteSettingController::class, 'update'])->name('settings.update');
+            Route::post('update-mail', [SiteSettingController::class, 'sendUpdate'])->middleware('throttle:update-mail')->name('update-mail');
+        });
+    });
+
+    Route::scopeBindings()->group(function () {
+        Route::resource('factories.lines', ProductionLineController::class)->except(['index', 'create', 'edit']);
+    });
+});
+
+require __DIR__.'/settings.php';
+require __DIR__.'/auth.php';
+
+Route::fallback(fn () => abort(404));
