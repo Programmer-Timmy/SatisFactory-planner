@@ -2,6 +2,7 @@ import { Hint } from '@/components/hint';
 import { Label } from '@/components/panel';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 export function NumberField({
@@ -12,6 +13,7 @@ export function NumberField({
     disabled,
     min = 0,
     max = 99999999,
+    step,
 }: {
     value: number;
     onChange: (value: number) => void;
@@ -20,8 +22,10 @@ export function NumberField({
     disabled?: boolean;
     min?: number;
     max?: number;
+    step?: number;
 }) {
     const [text, setText] = useState(String(value));
+    const nudge = (direction: number) => onChange(Math.min(Math.max(value + direction * (step ?? 0), min), max));
 
     useEffect(() => {
         setText((current) => (Number(current.replace(',', '.')) === value ? current : String(value)));
@@ -43,8 +47,30 @@ export function NumberField({
                     if (typed.trim() !== '' && Number.isFinite(parsed)) onChange(Math.min(Math.max(parsed, min), max));
                 }}
                 onBlur={() => setText(String(value))}
+                onKeyDown={(event) => {
+                    if (!step || (event.key !== 'ArrowUp' && event.key !== 'ArrowDown')) return;
+                    event.preventDefault();
+                    nudge(event.key === 'ArrowUp' ? 1 : -1);
+                }}
             />
             <span className="text-muted-foreground pr-2 text-[0.82rem] whitespace-nowrap">{suffix}</span>
+            {step && !disabled && (
+                <span className="flex h-full flex-col border-l">
+                    {[1, -1].map((direction) => (
+                        <button
+                            key={direction}
+                            type="button"
+                            tabIndex={-1}
+                            aria-label={`${direction > 0 ? 'Increase' : 'Decrease'} ${label}`}
+                            disabled={direction > 0 ? value >= max : value <= min}
+                            className="text-muted-foreground hover:bg-muted flex flex-1 items-center justify-center px-1 disabled:opacity-40"
+                            onClick={() => nudge(direction)}
+                        >
+                            {direction > 0 ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                        </button>
+                    ))}
+                </span>
+            )}
         </div>
     );
 }

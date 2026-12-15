@@ -52,6 +52,7 @@ export function PowerPlantsEditor({
                                 value={row.count}
                                 onChange={(count) => update(index, { count: Math.max(1, Math.floor(count)) })}
                                 min={1}
+                                step={1}
                                 suffix="×"
                                 label={`Count, row ${index + 1}`}
                                 disabled={!canEdit}

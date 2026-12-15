@@ -100,6 +100,7 @@ export function ExtractorDialog({
                                 onChange={(count) => update(row.uid, { count: Math.floor(count) })}
                                 min={1}
                                 max={100000}
+                                step={1}
                                 suffix={row.count === 1 ? unit.slice(0, -1) : unit}
                                 label={`${unit[0].toUpperCase()}${unit.slice(1)}, group ${index + 1}`}
                             />

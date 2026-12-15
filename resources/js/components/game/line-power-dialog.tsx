@@ -83,6 +83,7 @@ export function LinePowerDialog({
                                     value={row.count}
                                     onChange={(count) => update(row.uid, { count: Math.floor(count) })}
                                     min={1}
+                                    step={1}
                                     suffix="×"
                                     label={`Count, row ${index + 1}`}
                                 />
