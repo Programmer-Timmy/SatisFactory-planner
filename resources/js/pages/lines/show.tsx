@@ -180,7 +180,7 @@ function StepCard({
             </div>
 
             {open && (
-                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_240px]">
+                <div className="grid gap-4 border-t p-3.5 md:grid-cols-[minmax(0,1fr)_220px]">
                     <div className="grid content-start gap-3">
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,1.4fr)_1fr_1fr]">
                             <Field label="Output" className="col-span-2 sm:col-span-1">
