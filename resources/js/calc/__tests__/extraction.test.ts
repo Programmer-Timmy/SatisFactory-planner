@@ -46,7 +46,7 @@ describe('extractionRate', () => {
 describe('extractorsFor', () => {
     it('gives miners for ores, the water extractor for water and nothing for made items', () => {
         expect(extractorsFor(data, IRON_ORE).map((building) => building.id)).toEqual([11, 12, 13]);
-        expect(extractorsFor(data, WATER).map((building) => building.id)).toEqual([14, 15, 16]);
+        expect(extractorsFor(data, WATER).map((building) => building.id)).toEqual([14]);
         expect(extractorsFor({ ...data, items: [{ id: 30, class_name: 'Desc_IronPlate_C', name: 'Iron Plate', form: 'RF_SOLID' }] }, 30)).toEqual([]);
     });
 });

@@ -8,7 +8,7 @@ export const WELL = /^Build_Fracking(Smasher|Extractor)_C$/;
 
 const EXTRACTORS_FOR: Record<string, RegExp> = {
     Desc_LiquidOil_C: /^Build_(OilPump|FrackingSmasher|FrackingExtractor)_C$/,
-    Desc_Water_C: /^Build_(WaterPump|FrackingSmasher|FrackingExtractor)_C$/,
+    Desc_Water_C: /^Build_WaterPump_C$/,
     Desc_NitrogenGas_C: WELL,
     ...Object.fromEntries(
         ['OreIron', 'OreCopper', 'Stone', 'Coal', 'OreGold', 'RawQuartz', 'Sulfur', 'OreBauxite', 'OreUranium', 'SAM'].map((ore) => [
