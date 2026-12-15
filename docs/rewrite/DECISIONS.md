@@ -15,6 +15,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 ## Production lines
 
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
+- A save sends the `updated_at` it loaded. The client takes the new one only from a successful save. After a conflict the line refuses to save until the page is reloaded, so a stale tab can never overwrite a newer save.
+- The browser Back button does not ask for confirmation and an edit made less than 2.5 s earlier is lost. Inertia does not fire an event we can cancel for history navigation.
 - Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.

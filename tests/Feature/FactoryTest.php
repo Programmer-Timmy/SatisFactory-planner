@@ -228,6 +228,8 @@ class FactoryTest extends TestCase
         $this->actingAs($user)->put($url, ['name' => 'Theirs', 'updated_at' => $loaded])->assertSessionHasErrors('updated_at');
 
         $this->assertSame('Mine', $line->fresh()->name);
+
+        $this->actingAs($user)->put($url, ['name' => 'Blank', 'updated_at' => null])->assertSessionHasErrors('updated_at');
     }
 
     public function test_power_plants_remember_a_fueled_augmenter(): void

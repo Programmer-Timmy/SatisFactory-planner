@@ -390,12 +390,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     currentKey.current = contentKey;
     const inFlight = useRef(false);
     const version = useRef(line.updated_at);
-    version.current = line.updated_at;
+    const conflict = useRef(false);
 
     const save = useCallback(
         (after?: () => void) => {
             if (contentKey === savedKey.current) return after?.();
             if (inFlight.current) return;
+            if (conflict.current) return setState('error');
             inFlight.current = true;
             setState('saving');
             setSaveError(undefined);
@@ -405,12 +406,14 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                 {
                     preserveScroll: true,
                     preserveState: true,
-                    onSuccess: () => {
+                    onSuccess: (page) => {
+                        version.current = (page.props as unknown as { line: { updated_at: string } }).line.updated_at;
                         savedKey.current = contentKey;
                         setState(currentKey.current === contentKey ? 'saved' : 'dirty');
                         after?.();
                     },
                     onError: (errors) => {
+                        conflict.current = 'updated_at' in errors;
                         setSaveError(Object.values(errors)[0]);
                         setState('error');
                     },
@@ -426,7 +429,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     useEffect(() => {
         if (contentKey !== savedKey.current) setState((current) => (current === 'saving' ? current : 'dirty'));
-        else setState((current) => (current === 'dirty' ? 'saved' : current));
+        else setState((current) => (current === 'dirty' || (current === 'error' && !conflict.current) ? 'saved' : current));
     }, [contentKey]);
 
     useEffect(() => {
@@ -459,7 +462,8 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     useEffect(
         () =>
             router.on('before', (event) => {
-                const leaving = event.detail.visit.method === 'get' && currentKey.current !== savedKey.current;
+                const { method, prefetch } = event.detail.visit;
+                const leaving = method === 'get' && !prefetch && currentKey.current !== savedKey.current;
                 if (leaving && !confirm('You have unsaved changes. Leave without saving?')) event.preventDefault();
             }),
         [],
@@ -547,7 +551,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         .map((need) => ({ need, open: inputOf(need.itemId, need.rate).open }))
         .sort((a, b) => Number(b.open) - Number(a.open) || b.need.rate - a.need.rate);
     const openInputs = inputs.filter((input) => input.open);
-    const shownInputs = onlyOpen ? openInputs : inputs;
+    const shownInputs = onlyOpen ? inputs.filter((input) => input.open || expanded.includes(input.need.itemId)) : inputs;
     const groupedInputs = !onlyOpen && openInputs.length > 0 && openInputs.length < inputs.length;
     const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
     const builtCount = steps.filter((step) => step.is_built).length;

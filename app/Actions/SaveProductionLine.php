@@ -11,8 +11,8 @@ class SaveProductionLine
     public function handle(ProductionLine $line, array $data): bool
     {
         return DB::transaction(function () use ($line, $data) {
-            $current = ProductionLine::lockForUpdate()->find($line->id)->updated_at?->toJSON();
-            if (isset($data['updated_at']) && $data['updated_at'] !== $current) {
+            $current = ProductionLine::lockForUpdate()->findOrFail($line->id)->updated_at?->toJSON();
+            if (array_key_exists('updated_at', $data) && $data['updated_at'] !== $current) {
                 return false;
             }
 
