@@ -70,8 +70,8 @@ class ImportGameDataTest extends TestCase
         $this->artisan('game-data:import')->assertSuccessful();
 
         $this->assertEquals(
-            ['Build_ConstructorMk1_C' => 1, 'Build_AssemblerMk1_C' => 2, 'Build_ManufacturerMk1_C' => 4, 'Build_MinerMk1_C' => 0],
-            Building::whereIn('class_name', ['Build_ConstructorMk1_C', 'Build_AssemblerMk1_C', 'Build_ManufacturerMk1_C', 'Build_MinerMk1_C'])->pluck('somersloop_slots', 'class_name')->all(),
+            ['Build_ConstructorMk1_C' => 1, 'Build_AssemblerMk1_C' => 2, 'Build_ManufacturerMk1_C' => 4, 'Build_MinerMk1_C' => 0, 'Build_SmelterMk1_C' => 1],
+            Building::whereIn('class_name', ['Build_ConstructorMk1_C', 'Build_AssemblerMk1_C', 'Build_ManufacturerMk1_C', 'Build_MinerMk1_C', 'Build_SmelterMk1_C'])->pluck('somersloop_slots', 'class_name')->all(),
         );
     }
 

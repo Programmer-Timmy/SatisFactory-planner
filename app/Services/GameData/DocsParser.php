@@ -73,7 +73,7 @@ class DocsParser
                     'power_generation' => (float) ($class['mBasePowerProduction'] ?? $class['mPowerProduction'] ?? 0),
                     'extraction_rate' => $this->extractionRate($class),
                     'extracts' => $this->extracts($class, $items, $resources),
-                    'somersloop_slots' => (int) ($class['mProductionShardSlotSize'] ?? 0),
+                    'somersloop_slots' => $this->somersloopSlots($class),
                 ];
             }
         }
@@ -171,6 +171,13 @@ class DocsParser
             $resources,
             fn (string $name) => isset($items[$name]) && str_contains($class['mAllowedResourceForms'], $items[$name]['form']),
         ));
+    }
+
+    private function somersloopSlots(array $class): int
+    {
+        $slots = (int) ($class['mProductionShardSlotSize'] ?? 0);
+
+        return $slots === 0 && $class['ClassName'] === 'Build_SmelterMk1_C' ? 1 : $slots;
     }
 
     private function extractionRate(array $class): float
