@@ -76,6 +76,7 @@ export interface ItemRate {
 
 export interface BuildPlan {
     full: number;
+    clock: number;
     partialClock: number | null;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateLine } from '../line';
+import { buildPlan, calculateLine } from '../line';
 import { data, FUEL, INGOT, OIL, ORE, PLASTIC, PLATE, RESIDUE, step } from './fixtures';
 
 const line = (steps: ReturnType<typeof step>[]) => ({ id: 1, steps, extraPower: [] });
@@ -31,6 +31,14 @@ describe('calculateLine', () => {
 
         expect(plan.full).toBe(2);
         expect(plan.partialClock).toBeCloseTo(50);
+    });
+
+    it('never clocks the partial machine below the game minimum of 1%', () => {
+        const plan = buildPlan(2.004, 100);
+
+        expect(plan.partialClock).toBe(1);
+        expect(plan.clock).toBeCloseTo(99.7);
+        expect(buildPlan(0.001, 100)).toEqual({ full: 0, clock: 100, partialClock: 1 });
     });
 
     it('feeds one step from another and only imports what is missing', () => {

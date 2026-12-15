@@ -1,4 +1,4 @@
-import { calculateFactory, calculateLine, extractionRate, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
+import { calculateFactory, calculateLine, extractionRate, extractorsFor, hasPurity, machinePower, type GameData, type LineResult } from '@/calc';
 import { ExtractorDialog } from '@/components/game/extractor-dialog';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
@@ -122,7 +122,7 @@ function StepCard({
     const fluid = product ? isFluid(game, product.item_id) : false;
     const belt = transport(Number(step.rate), fluid);
     const count = result.build.full + (result.build.partialClock !== null ? 1 : 0);
-    const clock = fmt(Number(step.clock_speed));
+    const clock = fmt(result.build.clock);
     const partial = result.build.partialClock !== null ? `1 at ${fmt(result.build.partialClock)}%` : null;
     const hint = partial ? (result.build.full > 0 ? `${result.build.full} at ${clock}% + ${partial}` : partial) : `at ${clock}% clock`;
     const byproductItem = result.byproduct ? game.item.get(result.byproduct.itemId) : undefined;
@@ -663,7 +663,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
                                             return {
                                                 key: row.uid,
-                                                name: `${game.item.get(row.item_id)?.name} (${row.purity})`,
+                                                name: `${game.item.get(row.item_id)?.name}${building && hasPurity(building) ? ` (${row.purity})` : ''}`,
                                                 building: building?.name ?? '',
                                                 buildingClass: building?.class_name ?? '',
                                                 count: row.count,
@@ -990,9 +990,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                                 className="size-4"
                                                                             />
                                                                             {building?.name} × {row.count}
-                                                                            {building?.class_name === 'Build_WaterPump_C'
-                                                                                ? ''
-                                                                                : ` ${row.purity}`}{' '}
+                                                                            {building && hasPurity(building) ? ` ${row.purity}` : ''}{' '}
                                                                             {row.clock_speed}%
                                                                         </Badge>
                                                                     );

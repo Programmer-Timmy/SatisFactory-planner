@@ -2,6 +2,7 @@ import type { BuildPlan, Flow, GameBuilding, GameData, GameRecipe, ItemRate, Lin
 
 export const POWER_EXPONENT = 1.321928;
 export const SOMERSLOOP_POWER_MULTIPLIER = 4;
+export const MIN_CLOCK_SPEED = 1;
 const EPSILON = 1e-6;
 
 const clean = (value: number) => (Math.abs(value) < EPSILON ? 0 : value);
@@ -10,8 +11,10 @@ export const machinePower = (basePower: number, clockSpeed: number) => basePower
 
 export const PURITY_MULTIPLIER: Record<Purity, number> = { impure: 0.5, normal: 1, pure: 2 };
 
+export const hasPurity = (building: GameBuilding) => (building.extraction_rate ?? 0) > 0 && building.class_name !== 'Build_WaterPump_C';
+
 export const extractionRate = (building: GameBuilding, purity: Purity, clockSpeed: number) =>
-    (building.extraction_rate ?? 0) * PURITY_MULTIPLIER[purity] * (clockSpeed / 100);
+    (building.extraction_rate ?? 0) * (hasPurity(building) ? PURITY_MULTIPLIER[purity] : 1) * (clockSpeed / 100);
 
 export function machineCount(step: Step, recipe: GameRecipe): number {
     const perMachine = recipe.products[0].rate * (step.clockSpeed / 100) * (step.useSomersloop ? 2 : 1);
@@ -23,14 +26,19 @@ export function buildPlan(machines: number, clockSpeed: number): BuildPlan {
     const full = Math.floor(machines + EPSILON);
     const remainder = clean(machines - full);
 
-    return { full, partialClock: remainder > 0 ? clockSpeed * remainder : null };
+    const partialClock = clockSpeed * remainder;
+
+    if (remainder === 0) return { full, clock: clockSpeed, partialClock: null };
+    if (partialClock >= MIN_CLOCK_SPEED || full === 0) return { full, clock: clockSpeed, partialClock: Math.max(partialClock, MIN_CLOCK_SPEED) };
+
+    return { full, clock: clockSpeed - (MIN_CLOCK_SPEED - partialClock) / full, partialClock: MIN_CLOCK_SPEED };
 }
 
-export function stepPower(plan: BuildPlan, clockSpeed: number, basePower: number, useSomersloop: boolean): number {
+export function stepPower(plan: BuildPlan, basePower: number, useSomersloop: boolean): number {
     const multiplier = useSomersloop ? SOMERSLOOP_POWER_MULTIPLIER : 1;
     const partial = plan.partialClock === null ? 0 : machinePower(basePower, plan.partialClock);
 
-    return multiplier * (plan.full * machinePower(basePower, clockSpeed) + partial);
+    return multiplier * (plan.full * machinePower(basePower, plan.clock) + partial);
 }
 
 export function calculateLine(line: Line, data: GameData): LineResult {
@@ -92,7 +100,7 @@ export function calculateLine(line: Line, data: GameData): LineResult {
         return {
             machines,
             build,
-            power: building ? stepPower(build, step.clockSpeed, recipe?.power_used ?? building.power_used, step.useSomersloop) : 0,
+            power: building ? stepPower(build, recipe?.power_used ?? building.power_used, step.useSomersloop) : 0,
             needs: needs[index],
             used: mainUsed[index],
             left: clean(mainLeft[index]),

@@ -16,7 +16,7 @@ class DocsParser
         'FGBuildableResourceExtractor', 'FGBuildableManufacturer', 'FGBuildableManufacturerVariablePower',
         'FGBuildableGeneratorNuclear', 'FGBuildableGeneratorFuel', 'FGBuildableWaterPump', 'FGBuildablePortal',
         'FGBuildablePortalSatellite', 'FGBuildablePowerBooster', 'FGBuildablePipelinePump', 'FGBuildableResourceSink', 'FGPipeHyperStart',
-        'FGBuildableFrackingActivator', 'FGBuildableDroneStation', 'FGBuildableTrainPlatformCargo', 'FGBuildableRailroadStation',
+        'FGBuildableFrackingActivator', 'FGBuildableFrackingExtractor', 'FGBuildableDroneStation', 'FGBuildableTrainPlatformCargo', 'FGBuildableRailroadStation',
         'FGBuildableDockingStation', 'FGBuildableJumppad', 'FGBuildableRadarTower', 'FGBuildableLightSource', 'FGBuildableFloodlight',
         'FGBuildableElevator',
     ];

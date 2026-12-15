@@ -46,7 +46,7 @@ class ImportGameDataTest extends TestCase
         $this->artisan('game-data:import')->assertSuccessful();
 
         $this->assertEquals(
-            ['Build_MinerMk1_C' => 60, 'Build_MinerMk2_C' => 120, 'Build_MinerMk3_C' => 240, 'Build_OilPump_C' => 120, 'Build_WaterPump_C' => 120],
+            ['Build_MinerMk1_C' => 60, 'Build_MinerMk2_C' => 120, 'Build_MinerMk3_C' => 240, 'Build_OilPump_C' => 120, 'Build_FrackingExtractor_C' => 60, 'Build_WaterPump_C' => 120],
             Building::where('extraction_rate', '>', 0)->pluck('extraction_rate', 'class_name')->all(),
         );
     }
