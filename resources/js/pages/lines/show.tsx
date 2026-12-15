@@ -274,7 +274,7 @@ function StepCard({
                                     onChange={(clock_speed) => onChange({ clock_speed })}
                                     min={1}
                                     max={250}
-                                    suffix="% clock"
+                                    suffix="%"
                                     label={`Clock speed of ${recipe?.name ?? 'step'}`}
                                 />
                             </div>

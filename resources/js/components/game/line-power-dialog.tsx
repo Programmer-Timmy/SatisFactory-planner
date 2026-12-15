@@ -88,7 +88,7 @@ export function LinePowerDialog({
                                     onChange={(clock_speed) => update(row.uid, { clock_speed })}
                                     min={1}
                                     max={250}
-                                    suffix="% clock"
+                                    suffix="%"
                                     label={`Clock speed, row ${index + 1}`}
                                 />
                             </div>

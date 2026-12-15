@@ -73,7 +73,7 @@ export function PowerPlantsEditor({
                                     onChange={(clock_speed) => update(index, { clock_speed })}
                                     min={1}
                                     max={250}
-                                    suffix="% clock"
+                                    suffix="%"
                                     label={`Clock speed, row ${index + 1}`}
                                     disabled={!canEdit}
                                 />
