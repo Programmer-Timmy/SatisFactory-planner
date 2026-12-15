@@ -34,6 +34,25 @@ describe('calculateFactory', () => {
         expect(results.get(3)!.missing).toEqual([{ itemId: INGOT, rate: 60 }]);
     });
 
+    it('does not take from other lines what its own miners already cover', () => {
+        const miner = { id: 13, class_name: 'Build_MinerMk3_C', name: 'Miner', power_used: 45, power_generation: 0, extraction_rate: 240 };
+        const mined = { ...plates, extractors: [{ itemId: INGOT, buildingId: 13, purity: 'normal' as const, count: 1, clockSpeed: 25 }] };
+        const results = calculateFactory([smelting, mined], [{ importingLineId: 2, exportingLineId: 1, itemId: INGOT, rate: 60 }], {
+            ...data,
+            buildings: [...data.buildings, miner],
+        });
+
+        expect(results.get(2)!.allocated).toEqual([]);
+        expect(results.get(2)!.missing).toEqual([]);
+    });
+
+    it('lets inactive lines neither supply nor take', () => {
+        const choice = [{ importingLineId: 2, exportingLineId: 1, itemId: INGOT, rate: 60 }];
+
+        expect(calculateFactory([{ ...smelting, active: false }, plates], choice, data).get(2)!.allocated).toEqual([]);
+        expect(calculateFactory([smelting, { ...plates, active: false }], choice, data).get(2)!.allocated).toEqual([]);
+    });
+
     it('still reports raw resources a line needs as missing', () => {
         const results = calculateFactory([smelting], [], data);
 

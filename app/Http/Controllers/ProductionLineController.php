@@ -38,7 +38,9 @@ class ProductionLineController extends Controller
     public function update(SaveProductionLineRequest $request, SaveProductionLine $save, Factory $factory, ProductionLine $line): RedirectResponse
     {
         $this->authorize('update', $factory);
-        $save->handle($line, $request->validated());
+        if (! $save->handle($line, $request->validated())) {
+            return back()->withErrors(['updated_at' => 'Someone else saved this line in the meantime. Reload the page to see their changes.']);
+        }
 
         return back();
     }

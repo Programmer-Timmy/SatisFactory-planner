@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateLine } from '../line';
+import { buildPlan, calculateLine } from '../line';
 import { data, FUEL, INGOT, OIL, ORE, PLASTIC, PLATE, RESIDUE, step } from './fixtures';
 
 const line = (steps: ReturnType<typeof step>[]) => ({ id: 1, steps, extraPower: [] });
@@ -11,6 +11,12 @@ describe('calculateLine', () => {
         expect(result.steps[0].machines).toBeCloseTo(1);
         expect(result.power).toBeCloseTo(30);
         expect(result.imports).toEqual([{ itemId: OIL, rate: 30 }]);
+    });
+
+    it('uses the power of the recipe when it has its own', () => {
+        const variable = { ...data, recipes: data.recipes.map((recipe) => (recipe.id === 3 ? { ...recipe, power_used: 12 } : recipe)) };
+
+        expect(calculateLine(line([step(3, 20)]), variable).power).toBeCloseTo(12);
     });
 
     it('needs more machines at a lower clock and uses less power per machine', () => {
@@ -25,6 +31,23 @@ describe('calculateLine', () => {
 
         expect(plan.full).toBe(2);
         expect(plan.partialClock).toBeCloseTo(50);
+    });
+
+    it('does not add a building for a rounding sliver or a tiny negative remainder', () => {
+        expect(buildPlan(2.00001, 100)).toEqual({ full: 2, clock: 100, partialClock: null });
+        expect(buildPlan(0.999999, 100)).toEqual({ full: 1, clock: 100, partialClock: null });
+    });
+
+    it('keeps the full machines at the chosen clock when slowing them would go under 1%', () => {
+        expect(buildPlan(2.5, 1)).toEqual({ full: 2, clock: 1, partialClock: 1 });
+    });
+
+    it('never clocks the partial machine below the game minimum of 1%', () => {
+        const plan = buildPlan(2.004, 100);
+
+        expect(plan.partialClock).toBe(1);
+        expect(plan.clock).toBeCloseTo(99.7);
+        expect(buildPlan(0.001, 100)).toEqual({ full: 0, clock: 100, partialClock: 1 });
     });
 
     it('feeds one step from another and only imports what is missing', () => {
@@ -58,11 +81,27 @@ describe('calculateLine', () => {
 
     it('halves ingredient need and the machine count with a Somersloop and quadruples power per machine', () => {
         const normal = calculateLine(line([step(2, 40)]), data);
-        const sloop = calculateLine(line([step(2, 40, 100, true)]), data);
+        const sloop = calculateLine(line([step(2, 40, 100, 1)]), data);
 
         expect(sloop.imports[0].rate).toBeCloseTo(normal.imports[0].rate / 2);
         expect(sloop.steps[0].machines).toBeCloseTo(normal.steps[0].machines / 2);
         expect(sloop.power).toBeCloseTo(normal.power * 2);
+    });
+
+    it('amplifies by the filled share of the slots of the building', () => {
+        const rate = (40 * 3) / calculateLine(line([step(3, 40)]), data).steps[0].machines;
+        const normal = calculateLine(line([step(3, rate)]), data);
+        const half = calculateLine(line([step(3, rate, 100, 1)]), data);
+        const over = calculateLine(line([step(3, rate, 100, 9)]), data);
+        const full = calculateLine(line([step(3, rate, 100, 2)]), data);
+
+        expect(half.steps[0].machines).toBeCloseTo(normal.steps[0].machines / 1.5);
+        expect(half.steps[0].power).toBeCloseTo(normal.steps[0].power * 1.5);
+        expect(over.steps[0]).toEqual(full.steps[0]);
+    });
+
+    it('ignores Somersloops on a building without slots', () => {
+        expect(calculateLine(line([step(1, 40, 100, 1)]), data).steps[0]).toEqual(calculateLine(line([step(1, 40)]), data).steps[0]);
     });
 
     it('removes floating point noise from left over amounts', () => {

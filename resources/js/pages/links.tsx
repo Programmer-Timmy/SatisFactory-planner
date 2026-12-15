@@ -78,7 +78,9 @@ export default function Links({ links, pending }: { links: HelpfulLink[]; pendin
 
     return (
         <AppLayout>
-            <Head title="Helpful links" />
+            <Head title="Helpful links">
+                <meta head-key="description" name="description" content="Tools and guides other Satisfactory players use next to the planner." />
+            </Head>
             <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div>
@@ -120,10 +122,19 @@ export default function Links({ links, pending }: { links: HelpfulLink[]; pendin
                                         {link.name}
                                     </a>
                                     <span className="text-muted-foreground min-w-0 flex-1 truncate">{link.url}</span>
-                                    <Button size="sm" onClick={() => router.patch(`/links/${link.id}`, {}, { preserveScroll: true })}>
+                                    <Button
+                                        size="sm"
+                                        aria-label={`Approve ${link.name}`}
+                                        onClick={() => router.patch(`/links/${link.id}`, {}, { preserveScroll: true })}
+                                    >
                                         Approve
                                     </Button>
-                                    <Button size="sm" variant="outline" onClick={() => router.delete(`/links/${link.id}`, { preserveScroll: true })}>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        aria-label={`Delete ${link.name}`}
+                                        onClick={() => router.delete(`/links/${link.id}`, { preserveScroll: true })}
+                                    >
                                         Delete
                                     </Button>
                                 </li>

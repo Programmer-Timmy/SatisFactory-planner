@@ -7,6 +7,8 @@ use App\Models\Factory;
 use App\Models\HelpfulLink;
 use App\Models\ProductionStep;
 use App\Models\User;
+use App\Services\Legacy\DumpReader;
+use App\Services\Legacy\LegacyImporter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -37,6 +39,21 @@ SQL);
         return $path;
     }
 
+    public function test_it_reads_inserts_without_a_column_list(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'legacy');
+        file_put_contents($path, <<<'SQL'
+CREATE TABLE `roles` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `name` varchar(45) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+INSERT INTO `roles` VALUES (1,'Owner'),(2,'Factory Worker');
+SQL);
+
+        $this->assertSame([['id' => 1, 'name' => 'Owner'], ['id' => 2, 'name' => 'Factory Worker']], (new DumpReader)->read($path)['roles']);
+    }
+
     public function test_it_imports_users_factories_and_lines_once(): void
     {
         $this->artisan('game-data:import');
@@ -61,11 +78,53 @@ SQL);
         $this->assertSame('2024-02-03 04:05:06', $line->updated_at->toDateTimeString());
         $this->assertEquals(40, $step->rate);
         $this->assertEquals(150, $step->clock_speed);
-        $this->assertTrue($step->use_somersloop);
+        $this->assertSame(4, $step->somersloops);
         $this->assertTrue($step->is_built);
         $this->assertFalse($step->is_tested);
         $this->assertEquals(40, $line->goals()->sole()->rate);
         $this->assertTrue(HelpfulLink::where('url', 'https://wiki.example')->sole()->approved);
+    }
+
+    public function test_it_reads_long_strings_escapes_and_hex_literals(): void
+    {
+        $path = tempnam(sys_get_temp_dir(), 'legacy');
+        $long = str_repeat('ab\\\'', 5000);
+        file_put_contents($path, "INSERT INTO `t` (`id`, `v`) VALUES (1, '{$long}'), (2, 'a\\012\\Z'), (3, 0x0A1B);\n");
+
+        $rows = (new DumpReader)->read($path)['t'];
+
+        $this->assertSame(str_repeat("ab'", 5000), $rows[0]['v']);
+        $this->assertSame("a\0".'12'."\x1a", $rows[1]['v']);
+        $this->assertSame("\x0a\x1b", $rows[2]['v']);
+    }
+
+    public function test_a_factory_id_used_by_another_factory_stops_the_import(): void
+    {
+        $this->artisan('game-data:import');
+        $other = User::factory()->create();
+        Factory::create(['id' => 1, 'name' => 'Other'])->members()->attach($other, ['role' => Role::Owner->value, 'accepted_at' => now()]);
+
+        $this->expectException(\RuntimeException::class);
+        try {
+            app(LegacyImporter::class)->import($this->dump());
+        } finally {
+            $this->assertSame(1, User::count());
+        }
+    }
+
+    public function test_a_taken_username_gets_a_number_and_duplicate_emails_are_merged(): void
+    {
+        $this->artisan('game-data:import');
+        User::factory()->create(['username' => 'Ada', 'email' => 'someone@example.test']);
+        $path = $this->dump();
+        file_put_contents($path, str_replace("'bob@example.test'", "'ADA@example.test'", file_get_contents($path)));
+
+        $result = app(LegacyImporter::class)->import($path);
+
+        $this->assertSame('Ada2', User::firstWhere('email', 'ada@example.test')->username);
+        $this->assertSame(1, User::where('email', 'ada@example.test')->count());
+        $this->assertContains('username Ada was taken and is now Ada2', $result['skipped']);
+        $this->assertContains("user O'Neil (Bob) was merged into Ada, their emails only differ in case", $result['skipped']);
     }
 
     public function test_a_dry_run_changes_nothing(): void

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -27,5 +28,20 @@ class RegistrationTest extends TestCase
 
         $this->assertAuthenticated();
         $response->assertRedirect(route('factories.index', absolute: false));
+    }
+
+    public function test_an_email_with_capitals_is_stored_in_lowercase_and_can_log_in()
+    {
+        $this->post('/register', [
+            'username' => 'testuser',
+            'email' => 'Test@Example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasNoErrors();
+        $this->post('/logout');
+
+        $this->post('/login', ['email' => 'TEST@example.com', 'password' => 'password']);
+
+        $this->assertAuthenticatedAs(User::firstWhere('email', 'test@example.com'));
     }
 }

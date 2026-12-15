@@ -92,7 +92,7 @@ export function TopList({
             <CardContent className="grid gap-2.5 p-3.5">
                 {rows.length === 0 && <p className="text-muted-foreground text-sm">{empty}</p>}
                 {rows.map((row) => (
-                    <div key={row.name} className="grid gap-1">
+                    <div key={row.name} className="grid min-w-0 gap-1">
                         <div className="flex justify-between gap-3 text-sm">
                             <span className="min-w-0 truncate font-mono" title={row.name}>
                                 {row.name}

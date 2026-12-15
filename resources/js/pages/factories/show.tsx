@@ -3,6 +3,7 @@ import { PowerPlantsEditor } from '@/components/game/power-plants-editor';
 import { Hint } from '@/components/hint';
 import { Crumbs, Label, Members, Meter, Num, Panel, PanelHeader, RolePill } from '@/components/panel';
 import { RoleGuide } from '@/components/role-guide';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -12,17 +13,17 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useGameData, type GameLookup } from '@/hooks/use-game-data';
 import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl, roleLabel } from '@/lib/format';
-import { toCalcLine, toPowerPlants } from '@/lib/lines';
+import { toCalcLine, toLineImports, toPowerPlants } from '@/lib/lines';
 import { roles } from '@/lib/roles';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import type { LineData, PlantRow } from '@/types/models';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
-import { EyeOff, LayoutGrid, List, Plus, TriangleAlert } from 'lucide-react';
+import { Eye, EyeOff, LayoutGrid, List, Plus, Trash2, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 interface Props {
-    factory: { id: number; name: string };
+    factory: { id: number; name: string; hidden: boolean };
     role: string;
     members: { id: number; name: string; role: string; accepted: boolean }[];
     powerPlants: PlantRow[];
@@ -214,7 +215,7 @@ function BuiltPanel({ game, factoryId, summaries }: { game: GameLookup; factoryI
                             <span>{label}</span>
                             <Num value={`${Math.round(percent(n))}%`} />
                         </div>
-                        <Meter value={percent(n)} tone={tone} />
+                        <Meter value={percent(n)} label={label} tone={tone} />
                     </div>
                 ))}
             </div>
@@ -291,13 +292,17 @@ function MembersDialog({ factoryId, role, members }: { factoryId: number; role: 
                                 <RolePill>{roleLabel(member.role)}</RolePill>
                             )}
                             {!member.accepted && <Badge variant="outline">Invited</Badge>}
-                            {canInvite && member.role !== 'owner' && (
+                            {(canInvite || member.id === me) && member.role !== 'owner' && (
                                 <Button
                                     size="sm"
                                     variant="ghost"
-                                    onClick={() => router.delete(`/factories/${factoryId}/members/${member.id}`, { preserveScroll: true })}
+                                    aria-label={member.id === me ? 'Leave this factory' : `Remove ${member.name}`}
+                                    onClick={() =>
+                                        confirm(member.id === me ? 'Leave this factory?' : `Remove ${member.name} from this factory?`) &&
+                                        router.delete(`/factories/${factoryId}/members/${member.id}`, { preserveScroll: true })
+                                    }
                                 >
-                                    Remove
+                                    {member.id === me ? 'Leave' : 'Remove'}
                                 </Button>
                             )}
                         </li>
@@ -373,22 +378,14 @@ function NewLineDialog({ factoryId }: { factoryId: number }) {
 }
 
 export default function Show({ factory, role, members, powerPlants, lines }: Props) {
-    const { game } = useGameData();
+    const { game, error } = useGameData();
     const [layout, setLayout] = useState<'table' | 'cards'>('cards');
     const canEdit = role !== 'factory_worker';
 
     const results = useMemo(() => {
         if (!game) return null;
-        const imports = lines.flatMap((line) =>
-            line.imports.map((row) => ({
-                importingLineId: row.importing_line_id,
-                exportingLineId: row.exporting_line_id,
-                itemId: row.item_id,
-                rate: Number(row.rate),
-            })),
-        );
 
-        return calculateFactory(lines.map(toCalcLine), imports, game.data);
+        return calculateFactory(lines.map(toCalcLine), toLineImports(lines), game.data);
     }, [game, lines]);
 
     const summaries: LineSummary[] = lines.map((line) => ({
@@ -412,11 +409,13 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
             ),
         );
 
-        return lines.flatMap((line) =>
-            (results.get(line.id)?.exports ?? [])
-                .map((item) => ({ line, itemId: item.itemId, rate: item.rate - (taken.get(`${line.id}:${item.itemId}`) ?? 0) }))
-                .filter((row) => row.rate > 1e-6),
-        );
+        return lines
+            .filter((line) => line.is_active)
+            .flatMap((line) =>
+                (results.get(line.id)?.exports ?? [])
+                    .map((item) => ({ line, itemId: item.itemId, rate: item.rate - (taken.get(`${line.id}:${item.itemId}`) ?? 0) }))
+                    .filter((row) => row.rate > 1e-6),
+            );
     }, [results, lines]);
 
     const builtPercent = (summary: LineSummary) => (summary.steps ? (summary.built / summary.steps) * 100 : 0);
@@ -429,19 +428,21 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
                         {canEdit ? (
-                            <input
-                                key={factory.name}
-                                defaultValue={factory.name}
-                                maxLength={100}
-                                aria-label="Factory name"
-                                onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-                                onBlur={(event) => {
-                                    const name = event.target.value.trim();
-                                    if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
-                                    else event.target.value = factory.name;
-                                }}
-                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
-                            />
+                            <h1>
+                                <input
+                                    key={factory.name}
+                                    defaultValue={factory.name}
+                                    maxLength={100}
+                                    aria-label="Factory name"
+                                    onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
+                                    onBlur={(event) => {
+                                        const name = event.target.value.trim();
+                                        if (name && name !== factory.name) router.put(`/factories/${factory.id}`, { name }, { preserveScroll: true });
+                                        else event.target.value = factory.name;
+                                    }}
+                                    className="font-display hover:bg-muted focus:bg-muted focus-visible:ring-ring/50 field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none focus-visible:ring-[3px]"
+                                />
+                            </h1>
                         ) : (
                             <h1 className="font-display text-3xl font-semibold">{factory.name}</h1>
                         )}
@@ -449,10 +450,19 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                     </div>
                     <div className="flex w-full flex-wrap gap-2 *:flex-1 sm:w-auto sm:*:flex-none">
                         <MembersDialog factoryId={factory.id} role={role} members={members} />
-                        <Button variant="outline" onClick={() => router.patch(`/factories/${factory.id}/visibility`, { hidden: true })}>
-                            <EyeOff />
-                            Hide
+                        <Button variant="outline" onClick={() => router.patch(`/factories/${factory.id}/visibility`, { hidden: !factory.hidden })}>
+                            {factory.hidden ? <Eye /> : <EyeOff />}
+                            {factory.hidden ? 'Unhide' : 'Hide'}
                         </Button>
+                        {role === 'owner' && (
+                            <Button
+                                variant="outline"
+                                onClick={() => confirm(`Delete ${factory.name} and all its lines?`) && router.delete(`/factories/${factory.id}`)}
+                            >
+                                <Trash2 />
+                                Delete
+                            </Button>
+                        )}
                         {game && (
                             <Dialog>
                                 <DialogTrigger asChild>
@@ -477,6 +487,11 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                     </div>
                 </div>
 
+                {error && (
+                    <Alert variant="destructive" className="mb-4">
+                        <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                )}
                 {game && (
                     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
                         <Panel>
@@ -545,7 +560,11 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                         <Label>Built</Label>
                                                         <Num value={`${Math.round(builtPercent(summary))}%`} />
                                                     </div>
-                                                    <Meter value={builtPercent(summary)} tone={builtPercent(summary) === 100 ? 'good' : 'primary'} />
+                                                    <Meter
+                                                        value={builtPercent(summary)}
+                                                        label={`Built in ${summary.line.name}`}
+                                                        tone={builtPercent(summary) === 100 ? 'good' : 'primary'}
+                                                    />
                                                 </div>
                                             </div>
                                         </Link>
@@ -602,6 +621,7 @@ export default function Show({ factory, role, members, powerPlants, lines }: Pro
                                                         <div className="flex-1">
                                                             <Meter
                                                                 value={builtPercent(summary)}
+                                                                label={`Built in ${summary.line.name}`}
                                                                 tone={builtPercent(summary) === 100 ? 'good' : 'primary'}
                                                             />
                                                         </div>

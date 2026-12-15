@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Services\GameData\DocsParser;
 use App\Services\GameData\GameDataImporter;
 use Illuminate\Console\Command;
+use RuntimeException;
 
 class ImportGameData extends Command
 {
@@ -15,7 +16,13 @@ class ImportGameData extends Command
     public function handle(DocsParser $parser, GameDataImporter $importer): int
     {
         $data = $parser->parseFile(base_path($this->argument('path')));
-        $importer->import($data);
+        try {
+            $importer->import($data);
+        } catch (RuntimeException $e) {
+            $this->error($e->getMessage());
+
+            return self::FAILURE;
+        }
 
         $this->info(sprintf('Imported %d items, %d buildings and %d recipes.', count($data['items']), count($data['buildings']), count($data['recipes'])));
 

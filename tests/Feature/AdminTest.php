@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\ChangelogController;
 use App\Mail\SiteUpdate;
 use App\Models\ErrorLog;
 use App\Models\Factory;
@@ -14,6 +15,7 @@ use Database\Seeders\DemoDataSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\URL;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
@@ -145,6 +147,15 @@ class AdminTest extends TestCase
         $this->assertSame([403, 404], ErrorLog::orderBy('id')->pluck('status')->all());
     }
 
+    public function test_missing_pages_are_logged_at_most_60_times_an_hour_per_address(): void
+    {
+        for ($i = 0; $i < 61; $i++) {
+            $this->get('/nowhere/'.$i);
+        }
+
+        $this->assertSame(60, ErrorLog::count());
+    }
+
     public function test_maintenance_mode_only_lets_admins_and_allowed_addresses_in(): void
     {
         $this->actingAs($this->admin())->put('/admin/settings', ['maintenance' => true, 'allowed_ips' => '10.0.0.1, 10.0.0.2'])->assertRedirect();
@@ -154,6 +165,7 @@ class AdminTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/links')->assertStatus(503);
         auth()->logout();
         $this->get('/login')->assertOk();
+        $this->get(URL::signedRoute('unsubscribe', User::factory()->create()))->assertOk();
         $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])->get('/links')->assertOk();
     }
 
@@ -170,6 +182,22 @@ class AdminTest extends TestCase
         Mail::assertQueuedCount(1);
         $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn ($page) => $page->where('status', 'Queued 1 update mails for version 1.16.2.'));
         Mail::assertQueued(SiteUpdate::class);
+    }
+
+    public function test_the_update_mail_has_a_signed_unsubscribe_link_that_needs_no_login(): void
+    {
+        $user = User::factory()->create(['wants_updates' => true]);
+        $mail = new SiteUpdate(ChangelogController::releases()[0], $user);
+        $url = URL::signedRoute('unsubscribe', $user);
+
+        $mail->assertSeeInHtml(e($url), false);
+        $this->assertSame("<{$url}>", $mail->headers()->text['List-Unsubscribe']);
+
+        $this->post("/unsubscribe/{$user->id}")->assertForbidden();
+        $this->get($url)->assertInertia(fn ($page) => $page->component('unsubscribe')->where('unsubscribed', false));
+        $this->post($url)->assertRedirect();
+
+        $this->assertFalse($user->fresh()->wants_updates);
     }
 
     public function test_the_update_mail_and_link_suggestions_are_limited(): void

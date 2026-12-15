@@ -12,7 +12,7 @@ class CheckMaintenance
     {
         $settings = SiteSetting::current();
 
-        if ($settings->maintenance && ! $request->user()?->is_admin && ! $settings->allows($request->ip()) && ! $request->is('login', 'logout')) {
+        if ($settings->maintenance && ! $request->user()?->is_admin && ! $settings->allows($request->ip()) && ! $request->is('login', 'logout', 'auth/google*', 'forgot-password', 'reset-password*', 'unsubscribe/*')) {
             abort(503, 'The site is down for maintenance. Please try again soon.');
         }
 

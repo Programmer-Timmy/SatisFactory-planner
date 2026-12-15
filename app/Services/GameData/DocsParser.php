@@ -16,7 +16,7 @@ class DocsParser
         'FGBuildableResourceExtractor', 'FGBuildableManufacturer', 'FGBuildableManufacturerVariablePower',
         'FGBuildableGeneratorNuclear', 'FGBuildableGeneratorFuel', 'FGBuildableWaterPump', 'FGBuildablePortal',
         'FGBuildablePortalSatellite', 'FGBuildablePowerBooster', 'FGBuildablePipelinePump', 'FGBuildableResourceSink', 'FGPipeHyperStart',
-        'FGBuildableFrackingActivator', 'FGBuildableDroneStation', 'FGBuildableTrainPlatformCargo', 'FGBuildableRailroadStation',
+        'FGBuildableFrackingActivator', 'FGBuildableFrackingExtractor', 'FGBuildableDroneStation', 'FGBuildableTrainPlatformCargo', 'FGBuildableRailroadStation',
         'FGBuildableDockingStation', 'FGBuildableJumppad', 'FGBuildableRadarTower', 'FGBuildableLightSource', 'FGBuildableFloodlight',
         'FGBuildableElevator',
     ];
@@ -59,6 +59,7 @@ class DocsParser
             }
         }
 
+        $resources = array_column($classesByNative['FGResourceDescriptor'] ?? [], 'ClassName');
         $buildings = [];
         foreach (self::BUILDING_CLASSES as $native) {
             foreach ($classesByNative[$native] ?? [] as $class) {
@@ -71,10 +72,13 @@ class DocsParser
                     'power_used' => (float) ($class['mEstimatedMaximumPowerConsumption'] ?? $class['mPowerConsumption'] ?? 0),
                     'power_generation' => (float) ($class['mBasePowerProduction'] ?? $class['mPowerProduction'] ?? 0),
                     'extraction_rate' => $this->extractionRate($class),
+                    'extracts' => $this->extracts($class, $items, $resources),
+                    'somersloop_slots' => $this->somersloopSlots($class),
                 ];
             }
         }
 
+        $variablePower = array_flip(array_column($classesByNative['FGBuildableManufacturerVariablePower'] ?? [], 'ClassName'));
         $recipes = [];
         foreach ($classesByNative['FGRecipe'] ?? [] as $class) {
             if ($this->isExcluded($class)) {
@@ -86,6 +90,9 @@ class DocsParser
                 }
                 $recipe = $this->recipe($class, $buildingClass, $items);
                 if ($recipe) {
+                    if (! isset($variablePower[$buildingClass])) {
+                        $recipe['power_used'] = null;
+                    }
                     $recipes[] = $recipe;
                 }
             }
@@ -104,6 +111,7 @@ class DocsParser
         }
 
         $name = $class['mDisplayName'];
+        $factor = (float) ($class['mVariablePowerConsumptionFactor'] ?? 0);
         $isAlternate = str_starts_with($name, 'Alternate: ');
         if ($isAlternate) {
             $name = substr($name, 11).' (Alternate)';
@@ -114,6 +122,7 @@ class DocsParser
             'name' => $name,
             'is_alternate' => $isAlternate,
             'building' => $buildingClass,
+            'power_used' => $factor > 1 ? (float) $class['mVariablePowerConsumptionConstant'] + $factor / 2 : null,
             'ingredients' => $this->amounts($class['mIngredients'], $items, $minutes),
             'products' => $products,
         ];
@@ -146,6 +155,29 @@ class DocsParser
         preg_match_all('/Build_[^\/]+_C/', $producedIn, $matches);
 
         return array_map(fn (string $match) => explode('.', $match)[1], $matches[0]);
+    }
+
+    private function extracts(array $class, array $items, array $resources): array
+    {
+        if (! isset($class['mAllowedResourceForms'])) {
+            return [];
+        }
+        preg_match_all('/\.(Desc_\w+_C)\'/', $class['mAllowedResources'] ?? '', $matches);
+        if ($matches[1]) {
+            return array_values(array_intersect($matches[1], array_keys($items)));
+        }
+
+        return array_values(array_filter(
+            $resources,
+            fn (string $name) => isset($items[$name]) && str_contains($class['mAllowedResourceForms'], $items[$name]['form']),
+        ));
+    }
+
+    private function somersloopSlots(array $class): int
+    {
+        $slots = (int) ($class['mProductionShardSlotSize'] ?? 0);
+
+        return $slots === 0 && $class['ClassName'] === 'Build_SmelterMk1_C' ? 1 : $slots;
     }
 
     private function extractionRate(array $class): float

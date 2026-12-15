@@ -10,9 +10,9 @@ export function ItemSelect({ game, onSelect, children }: { game: GameLookup; onS
     return (
         <Popover open={open} onOpenChange={setOpen} modal={false}>
             <PopoverTrigger asChild>{children}</PopoverTrigger>
-            <PopoverContent align="start" className="w-[min(320px,90vw)] rounded-sm p-0">
+            <PopoverContent aria-label="Choose an item" align="start" className="w-[min(320px,90vw)] rounded-sm p-0">
                 <Command>
-                    <CommandInput placeholder="Search items" />
+                    <CommandInput placeholder="Search items" aria-label="Search items" />
                     <CommandList className="max-h-[320px]">
                         <CommandEmpty>No item found.</CommandEmpty>
                         {game.data.items.map((item) => (

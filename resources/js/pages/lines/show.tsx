@@ -1,4 +1,4 @@
-import { calculateLine, extractorsFor, machinePower, type GameData, type LineResult } from '@/calc';
+import { calculateFactory, calculateLine, extractorOutputs, extractorsFor, hasPurity, machinePower, type GameData, type LineResult } from '@/calc';
 import { ExtractorDialog } from '@/components/game/extractor-dialog';
 import { ImportDialog } from '@/components/game/import-dialog';
 import { ItemSelect } from '@/components/game/item-select';
@@ -25,7 +25,7 @@ import AppLayout from '@/layouts/app-layout';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import { inputStatus } from '@/lib/inputs';
 import { exportLine } from '@/lib/line-file';
-import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine } from '@/lib/lines';
+import { balanceChain, fillChain, newStep, producersOf, round, stepForItem, toCalcLine, toExtractors, toLineImports } from '@/lib/lines';
 import { isFluid, transport } from '@/lib/transport';
 import { cn } from '@/lib/utils';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
@@ -117,12 +117,13 @@ function StepCard({
 }) {
     const recipe = game.recipe.get(step.recipe_id);
     const building = recipe ? game.building.get(recipe.building_id) : undefined;
+    const slots = building?.somersloop_slots ?? 0;
     const product = recipe?.products[0];
     const productItem = product ? game.item.get(product.item_id) : undefined;
     const fluid = product ? isFluid(game, product.item_id) : false;
     const belt = transport(Number(step.rate), fluid);
     const count = result.build.full + (result.build.partialClock !== null ? 1 : 0);
-    const clock = fmt(Number(step.clock_speed));
+    const clock = fmt(result.build.clock);
     const partial = result.build.partialClock !== null ? `1 at ${fmt(result.build.partialClock)}%` : null;
     const hint = partial ? (result.build.full > 0 ? `${result.build.full} at ${clock}% + ${partial}` : partial) : `at ${clock}% clock`;
     const byproductItem = result.byproduct ? game.item.get(result.byproduct.itemId) : undefined;
@@ -134,7 +135,7 @@ function StepCard({
                 <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={open ? 'Hide details' : 'Show details'}
+                    aria-label={`Details of ${recipe?.name ?? 'step'}`}
                     aria-expanded={open}
                     onClick={() => setOpen(!open)}
                 >
@@ -163,10 +164,15 @@ function StepCard({
                     )}
                     {tracking && <TrackBoxes step={step} onChange={onChange} />}
                     <div className="w-28 shrink-0">
-                        <NumberField value={Number(step.rate)} onChange={(rate) => onChange({ rate })} suffix="/min" label="Quantity per minute" />
+                        <NumberField
+                            value={Number(step.rate)}
+                            onChange={(rate) => onChange({ rate })}
+                            suffix="/min"
+                            label={`Quantity per minute of ${recipe?.name ?? 'step'}`}
+                        />
                     </div>
                     {canEdit && (
-                        <Button variant="ghost" size="icon" aria-label="Remove step" onClick={onRemove}>
+                        <Button variant="ghost" size="icon" aria-label={`Remove ${recipe?.name ?? 'step'}`} onClick={onRemove}>
                             <Trash2 />
                         </Button>
                     )}
@@ -261,23 +267,29 @@ function StepCard({
                                 <small className="text-muted-foreground block text-[0.8rem]">{hint}</small>
                             </span>
                         </div>
-                        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-                            <NumberField
-                                value={Number(step.clock_speed)}
-                                onChange={(clock_speed) => onChange({ clock_speed })}
-                                min={1}
-                                max={250}
-                                suffix="% clock"
-                                label="Clock speed"
-                            />
-                            <label className="flex items-center gap-1.5 text-sm">
-                                <Switch
-                                    checked={step.use_somersloop}
-                                    onCheckedChange={(use_somersloop) => onChange({ use_somersloop })}
-                                    className="data-[state=checked]:bg-secondary"
+                        <div className={cn('grid gap-2', slots > 0 && 'grid-cols-2')}>
+                            <div className="min-w-0">
+                                <NumberField
+                                    value={Number(step.clock_speed)}
+                                    onChange={(clock_speed) => onChange({ clock_speed })}
+                                    min={1}
+                                    max={250}
+                                    suffix="%"
+                                    label={`Clock speed of ${recipe?.name ?? 'step'}`}
                                 />
-                                Sloop
-                            </label>
+                            </div>
+                            {slots > 0 && (
+                                <div className="min-w-0">
+                                    <NumberField
+                                        value={Math.min(step.somersloops, slots)}
+                                        onChange={(somersloops) => onChange({ somersloops: Math.floor(somersloops) })}
+                                        min={0}
+                                        max={slots}
+                                        suffix={`/${slots} sloops`}
+                                        label={`Somersloops of ${recipe?.name ?? 'step'}`}
+                                    />
+                                </div>
+                            )}
                         </div>
                     </fieldset>
                 </div>
@@ -325,6 +337,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const [allOpen, setAllOpen] = useState({ open: line.steps.length <= 5, version: 0 });
     const [goalsOpen, setGoalsOpen] = useState(line.goals.length <= 3);
     const [state, setState] = useState<SaveState>('saved');
+    const [saveError, setSaveError] = useState<string>();
 
     const payload = useMemo(
         () => ({
@@ -354,8 +367,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     latest.current = payload;
 
     useEffect(() => {
-        setGoals((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.goals[i]?.id })));
-        setSteps((rows) => rows.map((row, i) => (row.id ? row : { ...row, id: line.steps[i]?.id })));
+        const withIds = <T extends { id?: number }>(rows: T[], saved: { id?: number }[]) => {
+            const free = saved.map((row) => row.id).filter((id) => !rows.some((row) => row.id === id));
+
+            return rows.map((row) => (row.id ? row : { ...row, id: free.shift() }));
+        };
+        setGoals((rows) => withIds(rows, line.goals));
+        setSteps((rows) => withIds(rows, line.steps));
     }, [line.goals, line.steps]);
 
     const history = useHistory(
@@ -377,27 +395,48 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
     const currentKey = useRef(contentKey);
     currentKey.current = contentKey;
+    const inFlight = useRef(false);
+    const version = useRef(line.updated_at);
+    const conflict = useRef(false);
 
     const save = useCallback(
         (after?: () => void) => {
             if (contentKey === savedKey.current) return after?.();
+            if (inFlight.current) return;
+            if (conflict.current) return setState('error');
+            inFlight.current = true;
             setState('saving');
-            router.put(`/factories/${factory.id}/lines/${line.id}`, latest.current, {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {
-                    savedKey.current = contentKey;
-                    setState(currentKey.current === contentKey ? 'saved' : 'dirty');
-                    after?.();
+            setSaveError(undefined);
+            router.put(
+                `/factories/${factory.id}/lines/${line.id}`,
+                { ...latest.current, updated_at: version.current },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    onSuccess: (page) => {
+                        version.current = (page.props as unknown as { line: { updated_at: string } }).line.updated_at;
+                        savedKey.current = contentKey;
+                        setState(currentKey.current === contentKey ? 'saved' : 'dirty');
+                        after?.();
+                    },
+                    onError: (errors) => {
+                        conflict.current = 'updated_at' in errors;
+                        setSaveError(Object.values(errors)[0]);
+                        setState('error');
+                    },
+                    onFinish: () => {
+                        inFlight.current = false;
+                        setState((current) => (current === 'saving' ? 'error' : current));
+                    },
                 },
-                onError: () => setState('error'),
-            });
+            );
         },
         [contentKey, factory.id, line.id],
     );
 
     useEffect(() => {
         if (contentKey !== savedKey.current) setState((current) => (current === 'saving' ? current : 'dirty'));
+        else setState((current) => (current === 'dirty' || (current === 'error' && !conflict.current) ? 'saved' : current));
     }, [contentKey]);
 
     useEffect(() => {
@@ -427,6 +466,16 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         return () => window.removeEventListener('beforeunload', warn);
     }, [state]);
 
+    useEffect(
+        () =>
+            router.on('before', (event) => {
+                const { method, prefetch } = event.detail.visit;
+                const leaving = method === 'get' && !prefetch && currentKey.current !== savedKey.current;
+                if (leaving && !confirm('You have unsaved changes. Leave without saving?')) event.preventDefault();
+            }),
+        [],
+    );
+
     useShortcuts({ f: () => save(() => router.visit(`/factories/${factory.id}`)) });
 
     const download = () => {
@@ -450,13 +499,14 @@ export default function Show({ factory, role, line, otherLines }: Props) {
     const available = useMemo(() => {
         const map = new Map<string, number>();
         if (!game) return map;
-        otherLines.forEach((other) =>
-            calculateLine(toCalcLine(other), game.data).exports.forEach((item) => {
-                const takenByOthers = otherLines
-                    .flatMap((importer) => importer.imports)
-                    .filter((row) => row.exporting_line_id === other.id && row.item_id === item.itemId)
-                    .reduce((sum, row) => sum + Number(row.rate), 0);
-                map.set(`${other.id}:${item.itemId}`, Math.max(item.rate - takenByOthers, 0));
+        const results = calculateFactory(otherLines.map(toCalcLine), toLineImports(otherLines), game.data);
+        otherLines
+            .filter((other) => other.is_active)
+            .forEach((other) => results.get(other.id)!.exports.forEach((item) => map.set(`${other.id}:${item.itemId}`, item.rate)));
+        results.forEach((result) =>
+            result.allocated.forEach((row) => {
+                const key = `${row.exportingLineId}:${row.itemId}`;
+                map.set(key, Math.max((map.get(key) ?? 0) - row.rate, 0));
             }),
         );
 
@@ -481,21 +531,34 @@ export default function Show({ factory, role, line, otherLines }: Props) {
         if (recipe) setSteps((rows) => [...rows, ...keyed([stepForItem(recipe, itemId, rate)])]);
     };
 
-    const balance = () =>
-        game && setSteps(keyed(balanceChain(game.data, steps, goals, new Set([...imports, ...extractors].map((row) => row.item_id)))));
+    const supplied = () => {
+        const map = new Map<number, number>();
+        const add = (itemId: number, rate: number) => map.set(itemId, (map.get(itemId) ?? 0) + rate);
+        imports.forEach((row) => add(row.item_id, Math.min(Number(row.rate), available.get(`${row.exporting_line_id}:${row.item_id}`) ?? 0)));
+        if (game) extractorOutputs(toExtractors(extractors), game.building).forEach(({ rate }, index) => add(extractors[index].item_id, rate));
+
+        return map;
+    };
+
+    const balance = () => game && setSteps(keyed(balanceChain(game.data, steps, goals, supplied(), extractors)));
 
     const fillFullChain = () => {
         if (!game) return;
-        setSteps(keyed(fillChain(game.data, [], goals, new Set([...imports, ...extractors].map((row) => row.item_id)))));
+        setSteps(keyed(fillChain(game.data, [], goals, supplied(), [], extractors)));
         setConfirmFill(false);
     };
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
-    const inputs = [...(result?.imports ?? [])]
+    const needs = result?.imports ?? [];
+    const unused = [...new Set([...extractors, ...imports].map((row) => row.item_id))]
+        .filter((itemId) => !needs.some((need) => need.itemId === itemId))
+        .map((itemId) => ({ itemId, rate: 0 }));
+    const keepShown = (itemId: number) => setExpanded((all) => (all.includes(itemId) ? all : [...all, itemId]));
+    const inputs = [...needs, ...unused]
         .map((need) => ({ need, open: inputOf(need.itemId, need.rate).open }))
         .sort((a, b) => Number(b.open) - Number(a.open) || b.need.rate - a.need.rate);
     const openInputs = inputs.filter((input) => input.open);
-    const shownInputs = onlyOpen ? openInputs : inputs;
+    const shownInputs = onlyOpen ? inputs.filter((input) => input.open || expanded.includes(input.need.itemId)) : inputs;
     const groupedInputs = !onlyOpen && openInputs.length > 0 && openInputs.length < inputs.length;
     const buildings = result ? result.steps.reduce((sum, step) => sum + step.build.full + (step.build.partialClock !== null ? 1 : 0), 0) : 0;
     const builtCount = steps.filter((step) => step.is_built).length;
@@ -507,13 +570,15 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                 <Crumbs items={[['Factories', '/factories'], [factory.name, `/factories/${factory.id}`], [name]]} />
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div className="flex flex-wrap items-center gap-3">
-                        <input
-                            value={name}
-                            onChange={(event) => setName(event.target.value)}
-                            aria-label="Line name"
-                            readOnly={!canEdit}
-                            className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
-                        />
+                        <h1>
+                            <input
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                                aria-label="Line name"
+                                readOnly={!canEdit}
+                                className="font-display hover:bg-muted focus:bg-muted field-sizing-content min-w-8 rounded-sm bg-transparent text-3xl font-semibold outline-none"
+                            />
+                        </h1>
                         {canEdit && (
                             <>
                                 <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
@@ -530,7 +595,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                             Saving
                                         </>
                                     )}
-                                    {state === 'error' && <span className="text-destructive">Could not save, check the values</span>}
+                                    {state === 'error' && <span className="text-destructive">{saveError ?? 'Could not save'}</span>}
                                 </span>
                             </>
                         )}
@@ -583,7 +648,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                 >
                                     <Button variant="outline" data-shortcut="d" className="flex-1 sm:flex-none">
                                         <Network />
-                                        <span className="hidden sm:inline">Diagram</span>
+                                        <span className="sr-only sm:not-sr-only">Diagram</span>
                                     </Button>
                                 </LineDiagram>
                                 <LinePowerDialog
@@ -606,7 +671,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
 
                                             return {
                                                 key: row.uid,
-                                                name: `${game.item.get(row.item_id)?.name} (${row.purity})`,
+                                                name: `${game.item.get(row.item_id)?.name}${building && hasPurity(building) ? ` (${row.purity})` : ''}`,
                                                 building: building?.name ?? '',
                                                 buildingClass: building?.class_name ?? '',
                                                 count: row.count,
@@ -618,8 +683,9 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                     canEdit={canEdit}
                                     onChange={setExtraPower}
                                 >
-                                    <Button variant="outline" aria-label="Power" data-shortcut="p" className="flex-1 sm:flex-none">
+                                    <Button variant="outline" data-shortcut="p" className="flex-1 sm:flex-none">
                                         <Zap />
+                                        <span className="sr-only">Power</span>
                                         <span className="font-mono">{fmt(result.power)} MW</span>
                                     </Button>
                                 </LinePowerDialog>
@@ -748,13 +814,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                         setGoals((rows) => rows.map((row) => (row.uid === goal.uid ? { ...row, rate } : row)))
                                                     }
                                                     suffix="/min"
-                                                    label="Goal per minute"
+                                                    label={`Goal per minute of ${game.item.get(goal.item_id)?.name ?? 'item'}`}
                                                 />
                                             </div>
                                             <Button
                                                 variant="ghost"
                                                 size="icon-sm"
-                                                aria-label="Remove goal"
+                                                aria-label={`Remove goal ${game.item.get(goal.item_id)?.name ?? ''}`}
                                                 className="text-muted-foreground shrink-0"
                                                 onClick={() => setGoals((rows) => rows.filter((row) => row.uid !== goal.uid))}
                                             >
@@ -808,7 +874,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                     <li
                                                         className={cn(
                                                             'grid gap-1.5 border-b px-3.5 py-2.5 last:border-b-0',
-                                                            !shown && 'py-1.5 opacity-60',
+                                                            !shown && 'text-muted-foreground py-1.5',
                                                         )}
                                                     >
                                                         <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
@@ -817,6 +883,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                             ) : (
                                                                 <Check className="text-good size-4" />
                                                             )}
+                                                            <span className="sr-only">{open ? 'Open:' : 'Covered:'}</span>
                                                             <ItemIcon game={game} itemId={need.itemId} className={open ? 'size-7' : 'size-5'} />
                                                             <span className={cn('flex-1 font-semibold', shown && 'min-w-28')}>
                                                                 {game.item.get(need.itemId)?.name}
@@ -826,7 +893,8 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                 <Button
                                                                     variant="ghost"
                                                                     size="icon-sm"
-                                                                    aria-label={shown ? 'Hide details' : 'Show details'}
+                                                                    aria-label={`Details of ${game.item.get(need.itemId)?.name}`}
+                                                                    aria-expanded={shown}
                                                                     onClick={() =>
                                                                         setExpanded((all) =>
                                                                             all.includes(need.itemId)
@@ -851,12 +919,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                                 free: available.get(`${other.id}:${need.itemId}`) ?? 0,
                                                                             }))}
                                                                             rows={rows}
-                                                                            onChange={(next) =>
+                                                                            onChange={(next) => {
+                                                                                keepShown(need.itemId);
                                                                                 setImports((all) => [
                                                                                     ...all.filter((row) => row.item_id !== need.itemId),
                                                                                     ...next,
-                                                                                ])
-                                                                            }
+                                                                                ]);
+                                                                            }}
                                                                         >
                                                                             <Button
                                                                                 variant="outline"
@@ -867,13 +936,15 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                             </Button>
                                                                         </ImportDialog>
                                                                     )}
-                                                                    {producers.length > 0 && (
+                                                                    {producers.length > 0 && need.rate > 0 && (
                                                                         <RecipeSelect
                                                                             game={game}
                                                                             recipes={producers}
-                                                                            need={need}
+                                                                            need={{ ...need, rate: shortfall || need.rate }}
                                                                             heading={`Makes ${game.item.get(need.itemId)?.name}`}
-                                                                            onSelect={(recipeId) => addProducer(recipeId, need.itemId, need.rate)}
+                                                                            onSelect={(recipeId) =>
+                                                                                addProducer(recipeId, need.itemId, shortfall || need.rate)
+                                                                            }
                                                                         >
                                                                             <Button
                                                                                 variant="outline"
@@ -890,12 +961,13 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                             itemId={need.itemId}
                                                                             need={need.rate}
                                                                             rows={mined}
-                                                                            onChange={(next) =>
+                                                                            onChange={(next) => {
+                                                                                keepShown(need.itemId);
                                                                                 setExtractors((all) => [
                                                                                     ...all.filter((row) => row.item_id !== need.itemId),
                                                                                     ...next,
-                                                                                ])
-                                                                            }
+                                                                                ]);
+                                                                            }}
                                                                         >
                                                                             <Button variant="outline" size="icon-sm" aria-label="Mine this item">
                                                                                 <Pickaxe />
@@ -926,9 +998,7 @@ export default function Show({ factory, role, line, otherLines }: Props) {
                                                                                 className="size-4"
                                                                             />
                                                                             {building?.name} × {row.count}
-                                                                            {building?.class_name === 'Build_WaterPump_C'
-                                                                                ? ''
-                                                                                : ` ${row.purity}`}{' '}
+                                                                            {building && hasPurity(building) ? ` ${row.purity}` : ''}{' '}
                                                                             {row.clock_speed}%
                                                                         </Badge>
                                                                     );

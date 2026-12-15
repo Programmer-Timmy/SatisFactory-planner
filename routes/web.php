@@ -11,6 +11,7 @@ use App\Http\Controllers\HelpfulLinkController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PowerPlantController;
 use App\Http\Controllers\ProductionLineController;
+use App\Http\Controllers\UnsubscribeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -21,6 +22,8 @@ Route::get('/', function () {
 Route::get('game-data', GameDataController::class)->name('game-data');
 Route::get('links', [HelpfulLinkController::class, 'index'])->name('links.index');
 Route::get('changelog', ChangelogController::class)->name('changelog');
+Route::get('unsubscribe/{user}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe');
+Route::post('unsubscribe/{user}', [UnsubscribeController::class, 'store'])->middleware('signed');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('factories', FactoryController::class)->except(['create', 'edit']);
@@ -57,6 +60,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('factories.lines', ProductionLineController::class)->except(['index', 'create', 'edit']);
     });
 });
+
+Route::permanentRedirect('game_saves', '/factories');
+Route::permanentRedirect('game_save/{factory}', '/factories/{factory}');
+Route::permanentRedirect('game_save/{factory}/production_line/{line}', '/factories/{factory}/lines/{line}');
+Route::permanentRedirect('game_save/{factory}/dedicated_server', '/factories/{factory}');
+Route::permanentRedirect('helpfulLinks', '/links');
+Route::permanentRedirect('account', '/settings/profile');
+Route::permanentRedirect('unsubscribe', '/settings/profile');
 
 require __DIR__.'/settings.php';
 require __DIR__.'/auth.php';

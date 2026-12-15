@@ -13,7 +13,7 @@ export type StepRow = {
     recipe_id: number;
     rate: number;
     clock_speed: number;
-    use_somersloop: boolean;
+    somersloops: number;
     is_built: boolean;
     is_tested: boolean;
 };
@@ -45,6 +45,7 @@ export type LineData = {
     id: number;
     name: string;
     is_active: boolean;
+    updated_at?: string;
     goals: GoalRow[];
     steps: StepRow[];
     extra_power: ExtraPowerRow[];

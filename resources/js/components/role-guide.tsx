@@ -9,7 +9,9 @@ export function RoleGuide() {
             <table className="w-full text-xs">
                 <thead>
                     <tr className="text-muted-foreground border-b text-left">
-                        <th className="py-1 pr-2 font-medium" />
+                        <th className="py-1 pr-2 font-medium">
+                            <span className="sr-only">Permission</span>
+                        </th>
                         {roles.map((role) => (
                             <th key={role.value} className="px-1 py-1 text-center font-medium" title={role.short}>
                                 {role.label}

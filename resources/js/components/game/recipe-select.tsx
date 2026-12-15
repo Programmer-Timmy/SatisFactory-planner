@@ -160,7 +160,12 @@ export function RecipeSelect({
                     </button>
                 )}
             </PopoverTrigger>
-            <PopoverContent align="start" className="w-[min(440px,90vw)] rounded-sm p-0" onOpenAutoFocus={(event) => event.preventDefault()}>
+            <PopoverContent
+                aria-label={heading ?? 'Choose a recipe'}
+                align="start"
+                className="w-[min(440px,90vw)] rounded-sm p-0"
+                onOpenAutoFocus={(event) => matchMedia('(pointer: coarse)').matches && event.preventDefault()}
+            >
                 <Command shouldFilter={false}>
                     <CommandInput value={query} onValueChange={setQuery} placeholder="Search by recipe, output or input" />
                     <CommandList className="max-h-[360px]">

@@ -12,6 +12,7 @@ class SaveProductionLineRequest extends FormRequest
         $factory = $this->route('factory');
 
         return [
+            'updated_at' => ['nullable', 'string'],
             'name' => ['required', 'string', 'max:100'],
             'is_active' => ['boolean'],
             'goals' => ['array'],
@@ -23,7 +24,7 @@ class SaveProductionLineRequest extends FormRequest
             'steps.*.recipe_id' => ['required', 'exists:recipes,id'],
             'steps.*.rate' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'steps.*.clock_speed' => ['required', 'numeric', 'min:1', 'max:250'],
-            'steps.*.use_somersloop' => ['boolean'],
+            'steps.*.somersloops' => ['integer', 'min:0', 'max:4'],
             'steps.*.is_built' => ['boolean'],
             'steps.*.is_tested' => ['boolean'],
             'extra_power' => ['array'],

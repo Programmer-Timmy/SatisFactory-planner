@@ -1,6 +1,6 @@
 # Proposal: miners and resource nodes
 
-Status: built. A line stores extractors in `line_extractors`, the input rows have a pickaxe button, and the engine adds the output and power. Purity is chosen per row of nodes. The diagram shows one "Input" block per item with a row per miner group, per supplying line (by name) and for what is "Not supplied". The line export file contains the extractors.
+Status: built, resource wells included. A line stores extractors in `line_extractors`, the input rows have a pickaxe button, and the engine adds the output and power. Purity is chosen per row of nodes. The diagram shows one "Input" block per item with a row per miner group, per supplying line (by name) and for what is "Not supplied". The line export file contains the extractors.
 
 ## How it works in the game
 
@@ -10,7 +10,8 @@ Status: built. A line stores extractors in `line_extractors`, the input rows hav
 - Clock speed multiplies the output. The maximum is 250%, so a Mk.3 on a pure node makes 1200 per minute.
 - Power is `base power * (clock / 100) ^ 1.321928`, the same formula as the other machines. The base power comes from `Docs.json`: 5, 15 and 45 MW.
 - Water Extractor and Oil Extractor work the same way. Both make 120 m3 per minute at 100%. The Water Extractor has no node, so purity does not apply. The Oil Extractor needs an oil node.
-- Resource wells (Pressurizer and satellite extractors) work differently. They are not part of this proposal.
+- A resource well gives water, crude oil or nitrogen gas. It has one Resource Well Pressurizer (150 MW) and a Resource Well Extractor on each of its nodes. An extractor makes 60 m3 per minute on a normal node, so 30/60/120 by purity, and uses no power. The clock of the Pressurizer sets the output of all its extractors.
+- The game does not allow a clock below 1% (`mMinPotential` 0.01). When the last machine would end up below 1%, it runs at 1% and the other machines run a little slower.
 - A belt can limit the real output. The game files give belt Mk.6 as 1200 per minute, so only a pure Mk.3 at 250% reaches the top.
 
 The exact number of nodes per map is not needed for the planner and differs per game version, so it is left out.

@@ -1,4 +1,4 @@
-import type { LineResult } from '@/calc';
+import { hasPurity, type LineResult } from '@/calc';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingIconUrl, fmt, iconUrl } from '@/lib/format';
 import type { ExtractorRow, StepRow } from '@/types/models';
@@ -73,7 +73,7 @@ export function buildGraph(
     const minedBy = (supplier: string) => {
         const row = extractors[Number(supplier.split(':')[1])];
         const building = game.building.get(row.building_id);
-        const purity = game.item.get(row.item_id)?.class_name !== 'Desc_Water_C' ? `, ${row.purity}` : '';
+        const purity = building && hasPurity(building) ? `, ${row.purity}` : '';
 
         return { text: `${row.count} × ${building?.name}${purity}, ${fmt(Number(row.clock_speed))}%`, building };
     };
