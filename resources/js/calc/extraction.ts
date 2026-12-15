@@ -3,27 +3,13 @@ import type { BuildPlan, GameBuilding, GameData, Purity } from './types';
 
 export const MAX_CLOCK_SPEED = 250;
 
-const MINER = /^Build_MinerMk\d_C$/;
 export const WELL = /^Build_Fracking(Smasher|Extractor)_C$/;
-
-const EXTRACTORS_FOR: Record<string, RegExp> = {
-    Desc_LiquidOil_C: /^Build_(OilPump|FrackingSmasher|FrackingExtractor)_C$/,
-    Desc_Water_C: /^Build_(WaterPump|FrackingSmasher|FrackingExtractor)_C$/,
-    Desc_NitrogenGas_C: WELL,
-    ...Object.fromEntries(
-        ['OreIron', 'OreCopper', 'Stone', 'Coal', 'OreGold', 'RawQuartz', 'Sulfur', 'OreBauxite', 'OreUranium', 'SAM'].map((ore) => [
-            `Desc_${ore}_C`,
-            MINER,
-        ]),
-    ),
-};
 
 export function extractorsFor(data: GameData, itemId: number): GameBuilding[] {
     const item = data.items.find((candidate) => candidate.id === itemId);
     if (!item) return [];
-    const match = EXTRACTORS_FOR[item.class_name];
 
-    return match ? data.buildings.filter((building) => match.test(building.class_name)) : [];
+    return data.buildings.filter((building) => building.extracts?.includes(item.class_name));
 }
 
 export interface ExtractionOption {

@@ -59,6 +59,7 @@ class DocsParser
             }
         }
 
+        $resources = array_column($classesByNative['FGResourceDescriptor'] ?? [], 'ClassName');
         $buildings = [];
         foreach (self::BUILDING_CLASSES as $native) {
             foreach ($classesByNative[$native] ?? [] as $class) {
@@ -71,6 +72,7 @@ class DocsParser
                     'power_used' => (float) ($class['mEstimatedMaximumPowerConsumption'] ?? $class['mPowerConsumption'] ?? 0),
                     'power_generation' => (float) ($class['mBasePowerProduction'] ?? $class['mPowerProduction'] ?? 0),
                     'extraction_rate' => $this->extractionRate($class),
+                    'extracts' => $this->extracts($class, $items, $resources),
                 ];
             }
         }
@@ -152,6 +154,22 @@ class DocsParser
         preg_match_all('/Build_[^\/]+_C/', $producedIn, $matches);
 
         return array_map(fn (string $match) => explode('.', $match)[1], $matches[0]);
+    }
+
+    private function extracts(array $class, array $items, array $resources): array
+    {
+        if (! isset($class['mAllowedResourceForms'])) {
+            return [];
+        }
+        preg_match_all('/\.(Desc_\w+_C)\'/', $class['mAllowedResources'] ?? '', $matches);
+        if ($matches[1]) {
+            return array_values(array_intersect($matches[1], array_keys($items)));
+        }
+
+        return array_values(array_filter(
+            $resources,
+            fn (string $name) => isset($items[$name]) && str_contains($class['mAllowedResourceForms'], $items[$name]['form']),
+        ));
     }
 
     private function extractionRate(array $class): float

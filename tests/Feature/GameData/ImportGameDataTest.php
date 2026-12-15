@@ -50,6 +50,21 @@ class ImportGameDataTest extends TestCase
         );
     }
 
+    public function test_import_stores_which_items_each_building_can_extract(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $extracts = fn (string $class) => collect(Building::firstWhere('class_name', $class)->extracts)->sort()->values()->all();
+
+        $this->assertSame(['Desc_Water_C'], $extracts('Build_WaterPump_C'));
+        $this->assertSame(['Desc_LiquidOil_C'], $extracts('Build_OilPump_C'));
+        $this->assertSame(['Desc_LiquidOil_C', 'Desc_NitrogenGas_C', 'Desc_Water_C'], $extracts('Build_FrackingSmasher_C'));
+        $this->assertSame(['Desc_LiquidOil_C', 'Desc_NitrogenGas_C', 'Desc_Water_C'], $extracts('Build_FrackingExtractor_C'));
+        $this->assertContains('Desc_OreIron_C', $extracts('Build_MinerMk1_C'));
+        $this->assertNotContains('Desc_Water_C', $extracts('Build_MinerMk1_C'));
+        $this->assertSame([], $extracts('Build_ConstructorMk1_C'));
+    }
+
     public function test_import_stores_the_average_power_of_recipes_with_variable_power(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();

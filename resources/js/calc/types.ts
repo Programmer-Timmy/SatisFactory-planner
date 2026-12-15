@@ -12,6 +12,7 @@ export interface GameBuilding {
     power_used: number;
     power_generation: number;
     extraction_rate?: number;
+    extracts?: string[] | null;
 }
 
 export interface RecipeLine {

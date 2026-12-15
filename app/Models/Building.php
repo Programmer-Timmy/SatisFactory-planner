@@ -9,4 +9,9 @@ class Building extends Model
     public $timestamps = false;
 
     protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['extracts' => 'array'];
+    }
 }

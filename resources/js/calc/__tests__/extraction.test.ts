@@ -6,21 +6,70 @@ import { data as base, INGOT, ORE } from './fixtures';
 
 const IRON_ORE = 20;
 const WATER = 21;
+const IRON_ORE_CLASS = 'Desc_OreIron_C';
+const WATER_CLASS = 'Desc_Water_C';
 
 const data: GameData = {
     ...base,
     items: [
-        { id: IRON_ORE, class_name: 'Desc_OreIron_C', name: 'Iron Ore', form: 'RF_SOLID' },
-        { id: WATER, class_name: 'Desc_Water_C', name: 'Water', form: 'RF_LIQUID' },
+        { id: IRON_ORE, class_name: IRON_ORE_CLASS, name: 'Iron Ore', form: 'RF_SOLID' },
+        { id: WATER, class_name: WATER_CLASS, name: 'Water', form: 'RF_LIQUID' },
     ],
     buildings: [
         ...base.buildings,
-        { id: 11, class_name: 'Build_MinerMk1_C', name: 'Miner Mk.1', power_used: 5, power_generation: 0, extraction_rate: 60 },
-        { id: 12, class_name: 'Build_MinerMk2_C', name: 'Miner Mk.2', power_used: 15, power_generation: 0, extraction_rate: 120 },
-        { id: 13, class_name: 'Build_MinerMk3_C', name: 'Miner Mk.3', power_used: 45, power_generation: 0, extraction_rate: 240 },
-        { id: 14, class_name: 'Build_WaterPump_C', name: 'Water Extractor', power_used: 20, power_generation: 0, extraction_rate: 120 },
-        { id: 15, class_name: 'Build_FrackingSmasher_C', name: 'Resource Well Pressurizer', power_used: 150, power_generation: 0 },
-        { id: 16, class_name: 'Build_FrackingExtractor_C', name: 'Resource Well Extractor', power_used: 0, power_generation: 0, extraction_rate: 60 },
+        {
+            id: 11,
+            class_name: 'Build_MinerMk1_C',
+            name: 'Miner Mk.1',
+            power_used: 5,
+            power_generation: 0,
+            extraction_rate: 60,
+            extracts: [IRON_ORE_CLASS],
+        },
+        {
+            id: 12,
+            class_name: 'Build_MinerMk2_C',
+            name: 'Miner Mk.2',
+            power_used: 15,
+            power_generation: 0,
+            extraction_rate: 120,
+            extracts: [IRON_ORE_CLASS],
+        },
+        {
+            id: 13,
+            class_name: 'Build_MinerMk3_C',
+            name: 'Miner Mk.3',
+            power_used: 45,
+            power_generation: 0,
+            extraction_rate: 240,
+            extracts: [IRON_ORE_CLASS],
+        },
+        {
+            id: 14,
+            class_name: 'Build_WaterPump_C',
+            name: 'Water Extractor',
+            power_used: 20,
+            power_generation: 0,
+            extraction_rate: 120,
+            extracts: [WATER_CLASS],
+        },
+        {
+            id: 15,
+            class_name: 'Build_FrackingSmasher_C',
+            name: 'Resource Well Pressurizer',
+            power_used: 150,
+            power_generation: 0,
+            extracts: [WATER_CLASS],
+        },
+        {
+            id: 16,
+            class_name: 'Build_FrackingExtractor_C',
+            name: 'Resource Well Extractor',
+            power_used: 0,
+            power_generation: 0,
+            extraction_rate: 60,
+            extracts: [WATER_CLASS],
+        },
     ],
 };
 const miner = (id: number) => data.buildings.find((building) => building.id === id)!;
