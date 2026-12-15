@@ -85,7 +85,11 @@ export function ExtractorDialog({
                                 </Select>
                             )}
                             <BuildingSelect
-                                buildings={extractors.filter((option) => option.class_name !== PRESSURIZER || !pressurizer || row === pressurizer)}
+                                buildings={extractors.filter((option) =>
+                                    option.class_name === PRESSURIZER
+                                        ? !pressurizer || row === pressurizer
+                                        : option.class_name !== WELL_EXTRACTOR || pressurizer || row.building_id === option.id,
+                                )}
                                 value={row.building_id}
                                 onChange={(building_id) => update(row.uid, { building_id })}
                                 label={`Extractor, group ${index + 1}`}
