@@ -99,6 +99,12 @@ class DocsParser
             }
         }
 
+        $makes = array_flip(array_column($recipes, 'building'));
+        $buildings = array_map(fn (array $building) => [
+            ...$building,
+            'can_overclock' => $building['can_overclock'] && (isset($makes[$building['class_name']]) || $building['extracts'] || $building['power_generation'] > 0),
+        ], $buildings);
+
         return ['items' => array_values($items), 'buildings' => array_values($buildings), 'recipes' => $recipes];
     }
 

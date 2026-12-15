@@ -80,8 +80,8 @@ class ImportGameDataTest extends TestCase
         $this->artisan('game-data:import')->assertSuccessful();
 
         $this->assertEquals(
-            ['Build_ConstructorMk1_C' => true, 'Build_TrainStation_C' => false, 'Build_TruckStation_C' => false],
-            Building::whereIn('class_name', ['Build_ConstructorMk1_C', 'Build_TrainStation_C', 'Build_TruckStation_C'])->pluck('can_overclock', 'class_name')->all(),
+            ['Build_ConstructorMk1_C' => true, 'Build_MinerMk1_C' => true, 'Build_GeneratorCoal_C' => true, 'Build_FrackingSmasher_C' => true, 'Build_DroneStation_C' => false, 'Build_TrainStation_C' => false, 'Build_TruckStation_C' => false],
+            Building::whereIn('class_name', ['Build_ConstructorMk1_C', 'Build_MinerMk1_C', 'Build_GeneratorCoal_C', 'Build_FrackingSmasher_C', 'Build_DroneStation_C', 'Build_TrainStation_C', 'Build_TruckStation_C'])->pluck('can_overclock', 'class_name')->all(),
         );
     }
 
