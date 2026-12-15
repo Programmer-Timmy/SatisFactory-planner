@@ -85,10 +85,12 @@ export default function Welcome() {
             <main className="mx-auto grid w-full max-w-[1280px] gap-20 px-4 pt-12 pb-20">
                 <section className={band}>
                     <div className="grid max-w-2xl gap-4">
-                        <h1 className="font-display text-4xl leading-tight font-semibold sm:text-6xl">Work out the numbers before you build.</h1>
+                        <h1 className="font-display text-4xl leading-tight font-semibold text-balance sm:text-6xl">
+                            How many constructors do I need?
+                        </h1>
                         <p className="text-background/75 text-lg">
-                            A planner for Satisfactory. Pick what a line should make and it fills in the recipes, machines, belts and power. Then see
-                            all your lines and generators together on the factory page.
+                            A Satisfactory planner that works it out for you. Pick what a line should make and it fills in the recipes, machines,
+                            belts and power. Then see all your lines and generators together on the factory page.
                         </p>
                         {actions}
                     </div>
