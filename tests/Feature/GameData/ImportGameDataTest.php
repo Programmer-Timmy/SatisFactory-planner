@@ -5,7 +5,6 @@ namespace Tests\Feature\GameData;
 use App\Models\Building;
 use App\Models\Factory;
 use App\Models\Recipe;
-use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -55,6 +54,8 @@ class ImportGameDataTest extends TestCase
     {
         $this->artisan('game-data:import')->assertSuccessful();
 
+        $this->assertNull(Recipe::firstWhere('class_name', 'Recipe_SpaceElevatorPart_10_C')->power_used);
+
         $this->assertEquals(500, Recipe::firstWhere('class_name', 'Recipe_Plutonium_C')->power_used);
         $this->assertNull(Recipe::firstWhere('class_name', 'Recipe_Plastic_C')->power_used);
     }
@@ -84,12 +85,9 @@ class ImportGameDataTest extends TestCase
         $old = Recipe::create(['class_name' => 'Recipe_Old_C', 'name' => 'Old', 'is_alternate' => false, 'building_id' => Building::value('id')]);
         $step = Factory::create(['name' => 'Main'])->lines()->create(['name' => 'Line'])->steps()->create(['recipe_id' => $old->id, 'rate' => 10, 'clock_speed' => 100]);
 
-        $this->expectException(QueryException::class);
-        try {
-            $this->artisan('game-data:import');
-        } finally {
-            $this->assertModelExists($step);
-        }
+        $this->artisan('game-data:import')->expectsOutputToContain('recipes: Recipe_Old_C')->assertFailed();
+
+        $this->assertModelExists($step);
     }
 
     public function test_endpoint_returns_cached_game_data_with_etag(): void

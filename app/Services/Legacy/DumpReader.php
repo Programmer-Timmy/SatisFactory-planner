@@ -4,6 +4,8 @@ namespace App\Services\Legacy;
 
 class DumpReader
 {
+    private const ESCAPES = ['\\0' => "\0", "\\'" => "'", '\\"' => '"', '\\b' => "\x08", '\\n' => "\n", '\\r' => "\r", '\\t' => "\t", '\\Z' => "\x1a", '\\\\' => '\\'];
+
     /** @return array<string, list<array<string, mixed>>> */
     public function read(string $path): array
     {
@@ -42,7 +44,9 @@ class DumpReader
                 continue;
             }
 
-            preg_match_all("/'(?:[^'\\\\]|\\\\.)*'|NULL|-?[\d.]+(?:e[+-]?\d+)?|[()]/i", $line, $tokens);
+            if (preg_match_all("/'[^'\\\\]*+(?:\\\\.[^'\\\\]*+)*+'|NULL|0x[\da-f]+|-?[\d.]+(?:e[+-]?\d+)?|[()]/i", $line, $tokens) === false) {
+                throw new \RuntimeException('The dump could not be read: '.preg_last_error_msg());
+            }
             foreach ($tokens[0] as $token) {
                 if ($token === '(') {
                     $row = [];
@@ -52,7 +56,8 @@ class DumpReader
                 } elseif ($row !== null) {
                     $row[] = match (true) {
                         strtoupper($token) === 'NULL' => null,
-                        $token[0] === "'" => stripcslashes(substr($token, 1, -1)),
+                        $token[0] === "'" => strtr(substr($token, 1, -1), self::ESCAPES),
+                        str_starts_with($token, '0x') => hex2bin(substr($token, 2)),
                         default => $token + 0,
                     };
                 }

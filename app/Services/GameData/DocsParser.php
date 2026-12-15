@@ -75,6 +75,7 @@ class DocsParser
             }
         }
 
+        $variablePower = array_flip(array_column($classesByNative['FGBuildableManufacturerVariablePower'] ?? [], 'ClassName'));
         $recipes = [];
         foreach ($classesByNative['FGRecipe'] ?? [] as $class) {
             if ($this->isExcluded($class)) {
@@ -86,6 +87,9 @@ class DocsParser
                 }
                 $recipe = $this->recipe($class, $buildingClass, $items);
                 if ($recipe) {
+                    if (! isset($variablePower[$buildingClass])) {
+                        $recipe['power_used'] = null;
+                    }
                     $recipes[] = $recipe;
                 }
             }

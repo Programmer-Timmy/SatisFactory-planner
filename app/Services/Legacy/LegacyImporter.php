@@ -52,15 +52,28 @@ class LegacyImporter
     private function users(array $rows, array &$count): array
     {
         $ids = [];
+        $seen = [];
         foreach ($rows as $row) {
             $row['email'] = Str::lower($row['email']);
+            if (isset($seen[$row['email']])) {
+                $count['skipped'][] = "user {$row['username']} was merged into {$seen[$row['email']]}, their emails only differ in case";
+            }
+            $seen[$row['email']] ??= $row['username'];
             $existing = DB::table('users')->where('email', $row['email'])->value('id');
             if (! $existing) {
+                $username = $row['username'];
+                for ($i = 2; DB::table('users')->where('username', $username)->exists(); $i++) {
+                    $username = $row['username'].$i;
+                }
+                if ($username !== $row['username']) {
+                    $count['skipped'][] = "username {$row['username']} was taken and is now {$username}";
+                }
+                $googleId = $row['google_id'] && ! DB::table('users')->where('google_id', $row['google_id'])->exists() ? $row['google_id'] : null;
                 $existing = DB::table('users')->insertGetId([
-                    'username' => $row['username'],
+                    'username' => $username,
                     'email' => $row['email'],
                     'password' => $row['password_hash'] ?: null,
-                    'google_id' => $row['google_id'],
+                    'google_id' => $googleId,
                     'is_admin' => (bool) $row['admin'],
                     'wants_updates' => (bool) $row['updates'],
                     'email_verified_at' => $row['verified'] === '1' ? now() : null,
@@ -112,7 +125,15 @@ class LegacyImporter
 
         foreach ($by('game_saves') as $save) {
             $owner = $users[$save['owner_id']] ?? null;
-            if (! $owner || Factory::whereKey($save['id'])->exists()) {
+            if (! $owner) {
+                $count['skipped'][] = "factory {$save['title']}";
+
+                continue;
+            }
+            if ($taken = Factory::find($save['id'])) {
+                if ($taken->name !== $save['title'] || ! $taken->members()->wherePivot('role', Role::Owner->value)->whereKey($owner)->exists()) {
+                    throw new \RuntimeException("Factory id {$save['id']} is already used by {$taken->name}. Import into a database without those ids.");
+                }
                 $count['skipped'][] = "factory {$save['title']}";
 
                 continue;
@@ -122,11 +143,13 @@ class LegacyImporter
             $count['factories']++;
             $members = $by('users_has_game_saves')->where('game_saves_id', $save['id']);
             $factory->members()->attach($owner, ['role' => Role::Owner->value, 'accepted_at' => $save['created_at']] + $settingsOf($members->firstWhere('users_id', $save['owner_id']) ?? []));
+            $attached = [$owner => true];
             foreach ($members as $member) {
                 $user = $users[$member['users_id']] ?? null;
-                if (! $user || $user === $owner) {
+                if (! $user || isset($attached[$user])) {
                     continue;
                 }
+                $attached[$user] = true;
                 $factory->members()->attach($user, [
                     'role' => $roleOf($member['role_id'])->value,
                     'accepted_at' => $member['accepted'] ? $save['created_at'] : null,
@@ -140,9 +163,7 @@ class LegacyImporter
 
             foreach ($by('production_lines')->where('game_saves_id', $save['id'])->sortBy('id')->values() as $position => $old) {
                 if (ProductionLine::whereKey($old['id'])->exists()) {
-                    $count['skipped'][] = "line {$old['title']}";
-
-                    continue;
+                    throw new \RuntimeException("Line id {$old['id']} is already used. Import into a database without those ids.");
                 }
                 $line = $factory->lines()->create([
                     'id' => $old['id'],
