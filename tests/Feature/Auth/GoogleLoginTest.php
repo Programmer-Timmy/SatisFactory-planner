@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Socialite\Contracts\Factory;
+use Laravel\Socialite\Two\InvalidStateException;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Mockery;
 use Tests\TestCase;
@@ -19,6 +20,16 @@ class GoogleLoginTest extends TestCase
         $driver = Mockery::mock();
         $driver->shouldReceive('user')->andReturn($google);
         $this->instance(Factory::class, Mockery::mock(Factory::class, fn ($mock) => $mock->shouldReceive('driver')->with('google')->andReturn($driver)));
+    }
+
+    public function test_a_failed_google_callback_returns_to_login(): void
+    {
+        $driver = Mockery::mock();
+        $driver->shouldReceive('user')->andThrow(new InvalidStateException);
+        $this->instance(Factory::class, Mockery::mock(Factory::class, fn ($mock) => $mock->shouldReceive('driver')->with('google')->andReturn($driver)));
+
+        $this->get('/auth/google/callback')->assertRedirect(route('login'))->assertSessionHasErrors('google');
+        $this->assertGuest();
     }
 
     public function test_a_new_google_user_is_created_verified_and_logged_in(): void

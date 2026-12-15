@@ -1,4 +1,4 @@
-import { Head, useForm } from '@inertiajs/react';
+import { Head, useForm, usePage } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
@@ -23,6 +23,7 @@ interface LoginProps {
 }
 
 export default function Login({ status, canResetPassword }: LoginProps) {
+    const googleError = usePage().props.errors.google;
     const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
         email: '',
         password: '',
@@ -38,7 +39,13 @@ export default function Login({ status, canResetPassword }: LoginProps) {
 
     return (
         <AuthLayout title="Log in to your account" description="Enter your email and password below to log in">
-            <Head title="Log in" />
+            <Head title="Log in">
+                <meta
+                    head-key="description"
+                    name="description"
+                    content="Log in to Satisfactory Planner to plan your factories and production lines."
+                />
+            </Head>
 
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
@@ -96,6 +103,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
 
             <div className="mt-4">
                 <GoogleButton />
+                <InputError message={googleError} className="mt-2 text-center" />
             </div>
 
             {status && <div className="mb-4 text-center text-sm font-medium text-green-600">{status}</div>}

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirect;
+use Throwable;
 
 class GoogleController extends Controller
 {
@@ -20,7 +21,11 @@ class GoogleController extends Controller
 
     public function callback(): RedirectResponse
     {
-        $google = Socialite::driver('google')->user();
+        try {
+            $google = Socialite::driver('google')->user();
+        } catch (Throwable) {
+            return to_route('login')->withErrors(['google' => 'Google sign-in failed. Please try again.']);
+        }
         $email = Str::lower($google->getEmail());
 
         $user = User::firstWhere('google_id', $google->getId());
