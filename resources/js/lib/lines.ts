@@ -91,9 +91,8 @@ export function fillChain(
             return true;
         }
         const isConverter = (recipe: GameRecipe) => CONVERTERS.includes(data.buildings.find((b) => b.id === recipe.building_id)?.class_name ?? '');
-        const candidates = producersOf(data, itemId).filter(
-            (candidate) => candidate.products[0].item_id === itemId && !candidate.is_alternate && !candidate.name.startsWith('Unpackage'),
-        );
+        const usable = producersOf(data, itemId).filter((candidate) => candidate.products[0].item_id === itemId && !candidate.name.startsWith('Unpackage'));
+        const candidates = usable.some((candidate) => !candidate.is_alternate) ? usable.filter((candidate) => !candidate.is_alternate) : usable;
         const recipe = candidates.find((candidate) => !isConverter(candidate)) ?? (convert ? candidates[0] : undefined);
         if (!recipe) return false;
         rows.push(stepForItem(recipe, itemId, rate));
