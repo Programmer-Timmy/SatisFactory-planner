@@ -112,6 +112,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 ## Backend structure
 
 - Eager load a line's relations with `ProductionLine::withDetails()` and filter log tables by period with the `InLastDays` scope.
+- Pages get their data shaped by a JsonResource, passed to Inertia with `->resolve()` so there is no `data` wrapper. The factory overview, invites and members use this.
 - Request validation goes in a FormRequest, not `$request->validate()` in controllers.
 - `selectRaw` only holds fixed strings. User input is bound or clamped to a whitelist first.
 
