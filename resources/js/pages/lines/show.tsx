@@ -559,7 +559,22 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
     };
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
-    const needs = result?.imports ?? [];
+    const rawGoals = goals.filter(
+        (goal) =>
+            game &&
+            !producersOf(game.data, goal.item_id).some(
+                (recipe) => recipe.products[0].item_id === goal.item_id && !recipe.name.startsWith('Unpackage'),
+            ),
+    );
+    const needs = [
+        ...(result?.imports ?? []).map((need) => ({
+            ...need,
+            rate: need.rate + rawGoals.filter((goal) => goal.item_id === need.itemId).reduce((sum, goal) => sum + Number(goal.rate), 0),
+        })),
+        ...rawGoals
+            .filter((goal) => !result?.imports.some((need) => need.itemId === goal.item_id))
+            .map((goal) => ({ itemId: goal.item_id, rate: Number(goal.rate) })),
+    ];
     const unused = [...new Set([...extractors, ...imports].map((row) => row.item_id))]
         .filter((itemId) => !needs.some((need) => need.itemId === itemId))
         .map((itemId) => ({ itemId, rate: 0 }));
@@ -867,7 +882,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                         title="Inputs"
                                         action={
                                             <label className="text-muted-foreground flex items-center gap-2 text-sm">
-                                                {openInputs.length}/{result.imports.length} open
+                                                {openInputs.length}/{needs.length} open
                                                 <Switch checked={onlyOpen} onCheckedChange={setOnlyOpen} aria-label="Only open inputs" />
                                             </label>
                                         }
@@ -875,7 +890,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                     <ul>
                                         {shownInputs.length === 0 && (
                                             <li className="text-muted-foreground px-3.5 py-2.5">
-                                                {result.imports.length === 0 ? 'Nothing to import.' : 'All inputs are covered.'}
+                                                {needs.length === 0 ? 'Nothing to import.' : 'All inputs are covered.'}
                                             </li>
                                         )}
                                         {shownInputs.map(({ need }, index) => {
@@ -1205,7 +1220,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                                         [
                                             ['Buildings', fmt(buildings)],
                                             ['Power', `${fmt(result.power)} MW`],
-                                            ['Inputs', String(result.imports.length)],
+                                            ['Inputs', String(needs.length)],
                                             ['Left over', String(result.exports.length)],
                                         ] as const
                                     ).map(([key, value]) => (
