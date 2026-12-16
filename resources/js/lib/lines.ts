@@ -1,4 +1,5 @@
 import { calculateLine, type Extractor, type GameData, type GameRecipe, type Line, type LineImport, type LineResult } from '@/calc';
+import { exportLine, type LineContent } from '@/lib/line-file';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, PlantRow, StepRow } from '@/types/models';
 
 export const toExtractors = (rows: ExtractorRow[]): Extractor[] =>
@@ -43,6 +44,22 @@ export const toLineImports = (lines: { id: number; imports: ImportRow[] }[]): Li
 
 export const toPowerPlants = (plants: PlantRow[]) =>
     plants.map((plant) => ({ buildingId: plant.building_id, count: plant.count, clockSpeed: Number(plant.clock_speed), fueled: plant.fueled }));
+
+export type Keyed<T> = T & { uid: string };
+
+let counter = 0;
+export const keyed = <T>(rows: T[]): Keyed<T>[] => rows.map((row) => ({ ...row, uid: `row-${++counter}` }));
+
+const omit = <T extends object, K extends keyof T>(row: T, key: K): Omit<T, K> => {
+    const copy = { ...row };
+    delete copy[key];
+
+    return copy;
+};
+export const stripUid = <T extends { uid: string }>(row: T) => omit(row, 'uid');
+export const withoutId = <T extends { id?: number }>(row: T) => omit(row, 'id');
+
+export const buildingCount = (build: { full: number; partialClock: number | null }) => build.full + (build.partialClock !== null ? 1 : 0);
 
 const CONVERTERS = ['Build_Converter_C', 'Build_QuantumEncoder_C'];
 
@@ -155,3 +172,12 @@ export const balanceChain = (data: GameData, steps: StepRow[], goals: GoalRow[],
         steps.map((step) => Number(step.rate)),
         extractors,
     ).filter((row) => Number(row.rate) > 0);
+
+export function downloadLine(data: GameData, name: string, content: LineContent) {
+    const url = URL.createObjectURL(new Blob([exportLine(data, name, content)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${name.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'production-line'}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+}
