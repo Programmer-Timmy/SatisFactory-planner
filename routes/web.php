@@ -28,7 +28,11 @@ Route::get('unsubscribe/{user}', [UnsubscribeController::class, 'show'])->middle
 Route::post('unsubscribe/{user}', [UnsubscribeController::class, 'store'])->middleware('signed');
 Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email'), 'analytics' => (bool) config('services.umami.id')]))->name('privacy');
 
-Route::get('robots.txt', fn () => response("User-agent: *\nDisallow:\nSitemap: ".route('sitemap')."\n", 200, ['Content-Type' => 'text/plain']));
+Route::get('robots.txt', fn () => response(
+    "User-agent: *\n".collect(['admin', 'factories', 'settings', 'game-data', 'invites', 'unsubscribe', 'login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'confirm-password', 'auth'])->map(fn ($path) => "Disallow: /$path\n")->implode('').'Sitemap: '.route('sitemap')."\n",
+    200,
+    ['Content-Type' => 'text/plain'],
+));
 Route::get('sitemap.xml', fn () => response()->view('sitemap', ['urls' => array_map('route', ['home', 'demo', 'links.index', 'changelog', 'privacy'])], 200, ['Content-Type' => 'application/xml']))->name('sitemap');
 
 Route::get('demo', fn () => Inertia::render('lines/show', [
