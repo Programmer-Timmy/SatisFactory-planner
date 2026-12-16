@@ -100,6 +100,21 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - `/privacy` describes only what the site really does. Update it in the same commit when data, cookies, third parties or retention change. The contact address comes from `PRIVACY_EMAIL`.
 
+## Frontend structure
+
+- All HTTP requests go through `resources/js/services/<domain>.ts`, plain functions over the Inertia `router`. Components and pages never call `router` directly. Form posts pass the `useForm` object to the service.
+- Pages only compose. UI parts live in `components/<domain>`, page state and side effects in `hooks/use-<page>-*.ts`, derived numbers in pure functions in `lib` with a Vitest test. Keep every file under about 300 lines.
+- `ItemIcon` in `components/game` is the one item icon with its name tooltip.
+- `eslint-plugin-jsx-a11y` recommended rules are on and stay at zero errors. Avoid `autoFocus` and `title` hints.
+- A field with an error uses `errorProps(field, message)` on the input and `<InputError field=... />` (`role="alert"`). The app header holds the skip link and layouts render `<main id="main" tabIndex={-1}>`.
+- The save status of the line editor is a polite live region. Icon-only buttons in repeated rows carry the item name.
+
+## Backend structure
+
+- Eager load a line's relations with `ProductionLine::withDetails()` and filter log tables by period with the `InLastDays` scope.
+- Request validation goes in a FormRequest, not `$request->validate()` in controllers.
+- `selectRaw` only holds fixed strings. User input is bound or clamped to a whitelist first.
+
 ## Code style
 
 - Keep the diff as small as possible. Check for a smaller solution before adding code.

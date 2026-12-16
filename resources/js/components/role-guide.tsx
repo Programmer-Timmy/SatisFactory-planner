@@ -45,6 +45,14 @@ export function RoleGuide() {
                     ))}
                 </tbody>
             </table>
+            <dl className="text-muted-foreground grid gap-1 text-xs">
+                {roles.map((role) => (
+                    <div key={role.value}>
+                        <dt className="text-foreground inline font-medium">{role.label}: </dt>
+                        <dd className="inline">{role.short}</dd>
+                    </div>
+                ))}
+            </dl>
         </div>
     );
 }
