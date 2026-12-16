@@ -3,7 +3,11 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Http\Requests\FactoryVisibilityRequest;
 use App\Http\Requests\SaveFactoryRequest;
+use App\Http\Resources\FactoryInviteResource;
+use App\Http\Resources\FactoryMemberResource;
+use App\Http\Resources\FactoryOverviewResource;
 use App\Models\Factory;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
@@ -20,27 +24,15 @@ class FactoryController extends Controller
             ->get();
         $inviters = User::whereIn('id', $memberships->pluck('pivot.invited_by')->filter())->pluck('username', 'id');
 
+        $accepted = $memberships->whereNotNull('pivot.accepted_at');
+
         return Inertia::render('factories/index', [
-            'factories' => $memberships->whereNotNull('pivot.accepted_at')->whereNull('pivot.hidden_at')->values()
-                ->map(fn (Factory $factory) => [
-                    'id' => $factory->id,
-                    'name' => $factory->name,
-                    'role' => $factory->pivot->role,
-                    'shared_by' => $inviters[$factory->pivot->invited_by] ?? null,
-                    'edited_at' => $factory->lines->pluck('updated_at')->push($factory->updated_at)->max(),
-                    'members' => $factory->members->whereNotNull('pivot.accepted_at')->pluck('username')->values(),
-                    'power_plants' => $factory->powerPlants,
-                    'lines' => $factory->lines,
-                ]),
-            'hidden' => $memberships->whereNotNull('pivot.accepted_at')->whereNotNull('pivot.hidden_at')->values()
+            'factories' => $accepted->whereNull('pivot.hidden_at')->values()
+                ->map(fn (Factory $factory) => (new FactoryOverviewResource($factory, $inviters))->resolve()),
+            'hidden' => $accepted->whereNotNull('pivot.hidden_at')->values()
                 ->map(fn (Factory $factory) => ['id' => $factory->id, 'name' => $factory->name]),
             'invites' => $memberships->whereNull('pivot.accepted_at')->values()
-                ->map(fn (Factory $factory) => [
-                    'id' => $factory->id,
-                    'name' => $factory->name,
-                    'role' => $factory->pivot->role,
-                    'invited_by' => $inviters[$factory->pivot->invited_by] ?? null,
-                ]),
+                ->map(fn (Factory $factory) => (new FactoryInviteResource($factory, $inviters))->resolve()),
         ]);
     }
 
@@ -66,22 +58,17 @@ class FactoryController extends Controller
                 'hidden' => $factory->members->firstWhere('id', $request->user()->id)->pivot->hidden_at !== null,
             ],
             'role' => $factory->roleOf($request->user())->value,
-            'members' => $factory->members->filter(fn ($member) => $canInvite || $member->pivot->accepted_at)->values()->map(fn ($member) => [
-                'id' => $member->id,
-                'name' => $member->username,
-                'role' => $member->pivot->role,
-                'accepted' => $member->pivot->accepted_at !== null,
-            ]),
+            'members' => FactoryMemberResource::collection(
+                $factory->members->filter(fn ($member) => $canInvite || $member->pivot->accepted_at)->values()
+            )->resolve(),
             'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed', 'fueled']),
-            'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'extractors', 'imports'])->get(),
+            'lines' => $factory->lines()->withDetails()->get(),
         ]);
     }
 
-    public function visibility(Request $request, Factory $factory): RedirectResponse
+    public function visibility(FactoryVisibilityRequest $request, Factory $factory): RedirectResponse
     {
-        $this->authorize('view', $factory);
-
-        $hidden = $request->validate(['hidden' => ['required', 'boolean']])['hidden'];
+        $hidden = $request->boolean('hidden');
         $factory->members()->updateExistingPivot($request->user(), ['hidden_at' => $hidden ? now() : null]);
 
         return $hidden ? to_route('factories.index') : back();

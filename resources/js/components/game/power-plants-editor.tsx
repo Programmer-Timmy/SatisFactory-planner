@@ -7,8 +7,8 @@ import { Switch } from '@/components/ui/switch';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { fmt } from '@/lib/format';
 import { toPowerPlants } from '@/lib/lines';
+import { savePowerPlants } from '@/services/factories';
 import type { PlantRow } from '@/types/models';
-import { router } from '@inertiajs/react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
@@ -115,10 +115,7 @@ export function PowerPlantsEditor({
                     )}
                 </span>
                 {canEdit && (
-                    <Button
-                        disabled={!dirty}
-                        onClick={() => router.put(`/factories/${factoryId}/power-plants`, { plants: rows }, { preserveScroll: true })}
-                    >
+                    <Button disabled={!dirty} onClick={() => savePowerPlants(factoryId, rows)}>
                         Save
                     </Button>
                 )}

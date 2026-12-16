@@ -1,4 +1,4 @@
-import InputError from '@/components/input-error';
+import InputError, { errorProps } from '@/components/input-error';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { type BreadcrumbItem } from '@/types';
@@ -70,6 +70,7 @@ export default function Password({ hasPassword }: { hasPassword: boolean }) {
 
                                 <Input
                                     id="current_password"
+                                    {...errorProps('current_password', errors.current_password)}
                                     ref={currentPasswordInput}
                                     value={data.current_password}
                                     onChange={(e) => setData('current_password', e.target.value)}
@@ -79,7 +80,7 @@ export default function Password({ hasPassword }: { hasPassword: boolean }) {
                                     placeholder="Current password"
                                 />
 
-                                <InputError message={errors.current_password} />
+                                <InputError field="current_password" message={errors.current_password} />
                             </div>
                         )}
 
@@ -88,6 +89,7 @@ export default function Password({ hasPassword }: { hasPassword: boolean }) {
 
                             <Input
                                 id="password"
+                                {...errorProps('password', errors.password)}
                                 ref={passwordInput}
                                 value={data.password}
                                 onChange={(e) => setData('password', e.target.value)}
@@ -97,7 +99,7 @@ export default function Password({ hasPassword }: { hasPassword: boolean }) {
                                 placeholder="New password"
                             />
 
-                            <InputError message={errors.password} />
+                            <InputError field="password" message={errors.password} />
                         </div>
 
                         <div className="grid gap-2">
@@ -105,6 +107,7 @@ export default function Password({ hasPassword }: { hasPassword: boolean }) {
 
                             <Input
                                 id="password_confirmation"
+                                {...errorProps('password_confirmation', errors.password_confirmation)}
                                 value={data.password_confirmation}
                                 onChange={(e) => setData('password_confirmation', e.target.value)}
                                 type="password"
@@ -113,7 +116,7 @@ export default function Password({ hasPassword }: { hasPassword: boolean }) {
                                 placeholder="Confirm password"
                             />
 
-                            <InputError message={errors.password_confirmation} />
+                            <InputError field="password_confirmation" message={errors.password_confirmation} />
                         </div>
 
                         <div className="flex items-center gap-4">

@@ -60,6 +60,7 @@ function Progress({ recipeId }: { recipeId: number }) {
 
     return (
         <div
+            role="presentation"
             className="nopan bg-muted flex items-center gap-4 border-t px-2 text-xs"
             style={{ height: FOOTER }}
             onClick={(event) => event.stopPropagation()}

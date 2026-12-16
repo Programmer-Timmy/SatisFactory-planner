@@ -31,7 +31,7 @@ class ProductionLineController extends Controller
             'factory' => ['id' => $factory->id, 'name' => $factory->name],
             'role' => $factory->roleOf($request->user())->value,
             'line' => $line->load(['goals', 'steps', 'extraPower', 'extractors', 'imports']),
-            'otherLines' => $factory->lines()->whereKeyNot($line->id)->with(['goals', 'steps', 'extraPower', 'extractors', 'imports'])->get(),
+            'otherLines' => $factory->lines()->whereKeyNot($line->id)->withDetails()->get(),
         ]);
     }
 

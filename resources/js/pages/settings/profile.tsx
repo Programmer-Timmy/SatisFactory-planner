@@ -5,7 +5,7 @@ import { FormEventHandler } from 'react';
 
 import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
-import InputError from '@/components/input-error';
+import InputError, { errorProps } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -49,6 +49,7 @@ export default function Profile({ mustVerifyEmail, hasPassword, status }: { must
 
                             <Input
                                 id="username"
+                                {...errorProps('username', errors.username)}
                                 className="mt-1 block w-full"
                                 value={data.username}
                                 onChange={(e) => setData('username', e.target.value)}
@@ -57,7 +58,7 @@ export default function Profile({ mustVerifyEmail, hasPassword, status }: { must
                                 placeholder="Username"
                             />
 
-                            <InputError className="mt-2" message={errors.username} />
+                            <InputError field="username" className="mt-2" message={errors.username} />
                         </div>
 
                         <div className="grid gap-2">
@@ -65,6 +66,7 @@ export default function Profile({ mustVerifyEmail, hasPassword, status }: { must
 
                             <Input
                                 id="email"
+                                {...errorProps('email', errors.email)}
                                 type="email"
                                 className="mt-1 block w-full"
                                 value={data.email}
@@ -74,7 +76,7 @@ export default function Profile({ mustVerifyEmail, hasPassword, status }: { must
                                 placeholder="Email address"
                             />
 
-                            <InputError className="mt-2" message={errors.email} />
+                            <InputError field="email" className="mt-2" message={errors.email} />
                         </div>
 
                         <label className="flex items-start gap-3">
@@ -102,7 +104,7 @@ export default function Profile({ mustVerifyEmail, hasPassword, status }: { must
                                 </p>
 
                                 {status === 'verification-link-sent' && (
-                                    <div className="text-good mt-2 text-sm font-medium">
+                                    <div role="status" className="text-good mt-2 text-sm font-medium">
                                         A new verification link has been sent to your email address.
                                     </div>
                                 )}

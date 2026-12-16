@@ -71,13 +71,13 @@ export function Crumbs({ items }: { items: [string, string?][] }) {
         <nav className="text-muted-foreground mb-2 flex flex-wrap gap-1.5 text-sm" aria-label="Breadcrumb">
             {items.map(([label, href], i) => (
                 <span key={label} className="flex gap-1.5">
-                    {i > 0 && <span>/</span>}
+                    {i > 0 && <span aria-hidden>/</span>}
                     {href ? (
                         <Link href={href} className="hover:text-foreground hover:underline">
                             {label}
                         </Link>
                     ) : (
-                        <span>{label}</span>
+                        <span aria-current="page">{label}</span>
                     )}
                 </span>
             ))}

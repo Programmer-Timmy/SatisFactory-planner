@@ -38,7 +38,7 @@ export function BuildingSelect({
             <PopoverTrigger asChild>
                 <button
                     type="button"
-                    role="combobox"
+                    aria-haspopup="dialog"
                     aria-expanded={open}
                     aria-label={`${label}: ${selected?.name ?? 'none'}`}
                     disabled={disabled}

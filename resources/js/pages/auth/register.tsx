@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import GoogleButton from '@/components/google-button';
-import InputError from '@/components/input-error';
+import InputError, { errorProps } from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -47,22 +47,23 @@ export default function Register() {
                         <Label htmlFor="username">Username</Label>
                         <Input
                             id="username"
+                            {...errorProps('username', errors.username)}
                             type="text"
                             required
-                            autoFocus
                             autoComplete="username"
                             value={data.username}
                             onChange={(e) => setData('username', e.target.value)}
                             disabled={processing}
                             placeholder="Username"
                         />
-                        <InputError message={errors.username} className="mt-2" />
+                        <InputError field="username" message={errors.username} className="mt-2" />
                     </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="email">Email address</Label>
                         <Input
                             id="email"
+                            {...errorProps('email', errors.email)}
                             type="email"
                             required
                             autoComplete="email"
@@ -71,13 +72,14 @@ export default function Register() {
                             disabled={processing}
                             placeholder="email@example.com"
                         />
-                        <InputError message={errors.email} />
+                        <InputError field="email" message={errors.email} />
                     </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="password">Password</Label>
                         <Input
                             id="password"
+                            {...errorProps('password', errors.password)}
                             type="password"
                             required
                             autoComplete="new-password"
@@ -86,13 +88,14 @@ export default function Register() {
                             disabled={processing}
                             placeholder="Password"
                         />
-                        <InputError message={errors.password} />
+                        <InputError field="password" message={errors.password} />
                     </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">Confirm password</Label>
                         <Input
                             id="password_confirmation"
+                            {...errorProps('password_confirmation', errors.password_confirmation)}
                             type="password"
                             required
                             autoComplete="new-password"
@@ -101,7 +104,7 @@ export default function Register() {
                             disabled={processing}
                             placeholder="Confirm password"
                         />
-                        <InputError message={errors.password_confirmation} />
+                        <InputError field="password_confirmation" message={errors.password_confirmation} />
                     </div>
 
                     <Button type="submit" className="mt-2 w-full" disabled={processing}>

@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\InLastDays;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Prunable;
 
 class LoginAttempt extends Model
 {
+    use InLastDays;
     use Prunable;
 
     public const UPDATED_AT = null;
