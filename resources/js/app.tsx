@@ -4,6 +4,7 @@ import { createInertiaApp } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
 import { route as routeFn } from 'ziggy-js';
+import { AnalyticsConsent, type Umami } from './components/analytics-consent';
 import { TooltipProvider } from './components/ui/tooltip';
 import { initializeTheme } from './hooks/use-appearance';
 
@@ -19,9 +20,12 @@ createInertiaApp({
     setup({ el, App, props }) {
         const root = createRoot(el);
 
+        const umami = props.initialPage.props.umami as Umami | null;
+
         root.render(
             <TooltipProvider delayDuration={100}>
                 <App {...props} />
+                {umami && <AnalyticsConsent umami={umami} />}
             </TooltipProvider>,
         );
     },
