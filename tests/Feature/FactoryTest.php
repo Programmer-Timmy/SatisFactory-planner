@@ -125,6 +125,7 @@ class FactoryTest extends TestCase
         $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", ['hidden' => false]);
         $this->actingAs($owner)->get('/factories')->assertInertia(fn ($page) => $page->has('factories', 1));
         $this->actingAs(User::factory()->create())->patch("/factories/{$factory->id}/visibility", ['hidden' => true])->assertForbidden();
+        $this->actingAs($owner)->patch("/factories/{$factory->id}/visibility", [])->assertSessionHasErrors('hidden');
     }
 
     public function test_an_owner_cannot_be_invited_as_owner_or_removed(): void

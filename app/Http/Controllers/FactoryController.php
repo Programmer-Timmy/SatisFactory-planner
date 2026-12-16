@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\Role;
+use App\Http\Requests\FactoryVisibilityRequest;
 use App\Http\Requests\SaveFactoryRequest;
 use App\Models\Factory;
 use App\Models\User;
@@ -73,15 +74,15 @@ class FactoryController extends Controller
                 'accepted' => $member->pivot->accepted_at !== null,
             ]),
             'powerPlants' => $factory->powerPlants()->get(['id', 'building_id', 'count', 'clock_speed', 'fueled']),
-            'lines' => $factory->lines()->with(['goals', 'steps', 'extraPower', 'extractors', 'imports'])->get(),
+            'lines' => $factory->lines()->withDetails()->get(),
         ]);
     }
 
-    public function visibility(Request $request, Factory $factory): RedirectResponse
+    public function visibility(FactoryVisibilityRequest $request, Factory $factory): RedirectResponse
     {
         $this->authorize('view', $factory);
 
-        $hidden = $request->validate(['hidden' => ['required', 'boolean']])['hidden'];
+        $hidden = $request->boolean('hidden');
         $factory->members()->updateExistingPivot($request->user(), ['hidden_at' => $hidden ? now() : null]);
 
         return $hidden ? to_route('factories.index') : back();

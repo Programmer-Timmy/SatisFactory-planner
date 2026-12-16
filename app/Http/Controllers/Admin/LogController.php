@@ -17,7 +17,7 @@ class LogController extends Controller
         $days = PerDay::days($request->query('days'));
         $result = $request->query('result') === 'failed' ? 'failed' : 'all';
         $search = (string) $request->query('search');
-        $period = LoginAttempt::where('created_at', '>=', now()->subDays($days - 1)->startOfDay());
+        $period = LoginAttempt::inLastDays($days);
 
         return Inertia::render('admin/logins', [
             'days' => $days,
@@ -42,7 +42,7 @@ class LogController extends Controller
     {
         $days = PerDay::days($request->query('days'));
         $status = in_array((int) $request->query('status'), [403, 404], true) ? (int) $request->query('status') : null;
-        $period = ErrorLog::where('created_at', '>=', now()->subDays($days - 1)->startOfDay());
+        $period = ErrorLog::inLastDays($days);
 
         return Inertia::render('admin/errors', [
             'days' => $days,
