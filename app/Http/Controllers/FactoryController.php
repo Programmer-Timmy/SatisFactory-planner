@@ -68,8 +68,6 @@ class FactoryController extends Controller
 
     public function visibility(FactoryVisibilityRequest $request, Factory $factory): RedirectResponse
     {
-        $this->authorize('view', $factory);
-
         $hidden = $request->boolean('hidden');
         $factory->members()->updateExistingPivot($request->user(), ['hidden_at' => $hidden ? now() : null]);
 
