@@ -3,6 +3,7 @@ import { calculateLine } from '@/calc';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { buildGraph, chainOf, type EdgeData } from '@/lib/diagram';
 import { toCalcLine } from '@/lib/lines';
+import type { ExtractorRow } from '@/types/models';
 import { describe, expect, it } from 'vitest';
 
 const item = (id: number) => ({ id, class_name: `Desc_${id}_C`, name: `Item ${id}`, form: 'RF_SOLID' });
@@ -23,7 +24,7 @@ const data: GameData = {
         { id: 1, class_name: 'Build_ConstructorMk1_C', name: 'Constructor', power_used: 4, power_generation: 0 },
         { id: 2, class_name: 'Build_MinerMk1_C', name: 'Miner Mk.1', power_used: 5, power_generation: 0, extraction_rate: 6 },
     ],
-    recipes: [recipe(1, 1, 2), recipe(2, 2, 3), recipe(3, 3, 4), recipe(4, 2, 1)],
+    recipes: [recipe(1, 1, 2), recipe(2, 2, 3), recipe(3, 3, 4), recipe(4, 2, 1), recipe(5, 1, 3)],
 };
 const game: GameLookup = {
     data,
@@ -32,11 +33,11 @@ const game: GameLookup = {
     recipe: new Map(data.recipes.map((row) => [row.id, row])),
 };
 
-const graph = (recipeIds: number[]) => {
+const graph = (recipeIds: number[], extractors: ExtractorRow[] = []) => {
     const steps = recipeIds.map((recipe_id) => ({ recipe_id, rate: 10, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false }));
-    const result = calculateLine(toCalcLine({ id: 1, steps, extra_power: [] }), data);
+    const result = calculateLine(toCalcLine({ id: 1, steps, extra_power: [], extractors }), data);
 
-    return buildGraph(game, steps, result);
+    return buildGraph(game, steps, result, 0, extractors);
 };
 
 describe('buildGraph', () => {
@@ -94,5 +95,18 @@ describe('chainOf', () => {
 
         expect([...chain.nodes].sort()).toEqual(['a', 'b', 'c']);
         expect([...chain.edges].sort()).toEqual(['ab', 'bc']);
+    });
+});
+
+describe('input node', () => {
+    it('draws one line per consumer from an input that has several extractor rows', () => {
+        const row = (count: number): ExtractorRow => ({ item_id: 1, building_id: 2, purity: 'normal', count, clock_speed: 100 });
+        const { nodes, edges } = graph([1, 5], [row(1), row(2)]);
+        const input = nodes.find((node) => node.data.sub === 'Input' && node.data.title === 'Item 1')!;
+        const fromInput = edges.filter((edge) => edge.source === input.id);
+
+        expect(input.data.outputs.length).toBeGreaterThan(1);
+        expect(fromInput).toHaveLength(2);
+        fromInput.forEach((edge) => expect(edge.sourceHandle).toBeUndefined());
     });
 });

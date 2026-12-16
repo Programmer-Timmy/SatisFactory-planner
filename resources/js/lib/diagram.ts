@@ -21,6 +21,7 @@ export type NodeData = {
     inputs: number[];
     recipeId?: number;
     footer?: number;
+    merged?: boolean;
 };
 
 const heightOf = (data: NodeData) => HEADER + data.outputs.length * ROW + (data.footer ?? 0);
@@ -95,6 +96,7 @@ export function buildGraph(
                 tone: openItems.has(flow.itemId) ? 'border-warn' : 'border-primary/70',
                 outputs: [],
                 inputs: [],
+                merged: true,
             });
         if (flow.to === null)
             addNode(key(null, flow.itemId, 'out'), {
@@ -109,15 +111,16 @@ export function buildGraph(
         const source = flow.from === null ? input : key(flow.from, flow.itemId, 'out');
         const target = flow.to === null ? key(null, flow.itemId, 'out') : key(flow.to, flow.itemId, 'in');
         const sourceRows = flow.from !== null || suppliedItems.has(flow.itemId);
-        const outputId = flow.from !== null ? `${flow.itemId}` : `${flow.itemId}-${flow.supplier ?? 'open'}`;
+        const outputId = `${flow.itemId}`;
+        const rowId = flow.from !== null ? outputId : `${outputId}-${flow.supplier ?? 'open'}`;
         const id = `${source}>${target}>${outputId}`;
         const outputs = sourceRows ? nodes.get(source)?.data.outputs : undefined;
-        const output = outputs?.find((row) => row.id === outputId);
+        const output = outputs?.find((row) => row.id === rowId);
         if (output) output.rate += flow.rate;
-        else if (flow.from !== null) outputs?.push({ id: outputId, name: item.name, icon: iconUrl(item.class_name), rate: flow.rate });
+        else if (flow.from !== null) outputs?.push({ id: rowId, name: item.name, icon: iconUrl(item.class_name), rate: flow.rate });
         else
             outputs?.push({
-                id: outputId,
+                id: rowId,
                 name: mined?.text ?? lines.find((line) => line.id === flow.supplier)?.name ?? 'Not supplied',
                 icon: mined?.building ? buildingIconUrl(mined.building.class_name) : '',
                 rate: flow.rate,
@@ -129,7 +132,7 @@ export function buildGraph(
             type: 'flow',
             source,
             target,
-            sourceHandle: outputs ? `out-${outputId}` : undefined,
+            sourceHandle: outputs && flow.from !== null ? `out-${outputId}` : undefined,
             data: {
                 itemId: flow.itemId,
                 output: outputId,
@@ -172,7 +175,7 @@ export function buildGraph(
 
             return ys.reduce((sum, value) => sum + value, 0) / ys.length;
         };
-        node.data.outputs.sort((a, b) => targetY(a.id) - targetY(b.id));
+        if (!node.data.merged) node.data.outputs.sort((a, b) => targetY(a.id) - targetY(b.id));
     });
     const start = (edge: Edge) => {
         const node = nodes.get(edge.source)!;

@@ -103,10 +103,10 @@ function DiagramNode({ id, data }: NodeProps<Node<NodeData>>) {
                     {output.symbol === 'open' && <TriangleAlert className="text-warn size-4 shrink-0" />}
                     <span className="min-w-0 flex-1 truncate">{output.name}</span>
                     <span className="font-mono">{fmt(output.rate)}/min</span>
-                    <Handle id={`out-${output.id}`} type="source" position={Position.Right} className="!bg-muted-foreground" />
+                    {!data.merged && <Handle id={`out-${output.id}`} type="source" position={Position.Right} className="!bg-muted-foreground" />}
                 </div>
             ))}
-            {data.outputs.length === 0 && <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />}
+            {(data.outputs.length === 0 || data.merged) && <Handle type="source" position={Position.Right} className="!bg-muted-foreground" />}
             {data.footer && data.recipeId ? <Progress recipeId={data.recipeId} /> : null}
         </div>
     );
