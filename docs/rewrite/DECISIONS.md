@@ -113,6 +113,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - Eager load a line's relations with `ProductionLine::withDetails()` and filter log tables by period with the `InLastDays` scope.
 - Pages get their data shaped by a JsonResource, passed to Inertia with `->resolve()` so there is no `data` wrapper. The factory overview, invites and members use this.
+- Who may do what lives in `FactoryPolicy`. It is enforced once, per route, with `can:<ability>,factory` middleware in `routes/web.php`. Controllers and FormRequests do not authorize. Middleware runs before validation, so a non-member always gets a 403. `FactoryAuthorizationTest` fails when a `factories/{factory}` route has no `can:` middleware. `accept` and `decline` of an invite are the exception, they only match the invited user in their query.
 - Request validation goes in a FormRequest, not `$request->validate()` in controllers.
 - `selectRaw` only holds fixed strings. User input is bound or clamped to a whitelist first.
 

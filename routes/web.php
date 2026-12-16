@@ -53,13 +53,21 @@ Route::get('demo', fn () => Inertia::render('lines/show', [
 ]))->name('demo');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::resource('factories', FactoryController::class)->except(['create', 'edit']);
-    Route::patch('factories/{factory}/visibility', [FactoryController::class, 'visibility'])->name('factories.visibility');
-    Route::put('factories/{factory}/power-plants', [PowerPlantController::class, 'update'])->name('factories.power-plants.update');
+    Route::get('factories', [FactoryController::class, 'index'])->name('factories.index');
+    Route::post('factories', [FactoryController::class, 'store'])->name('factories.store');
+    Route::middleware('can:view,factory')->group(function () {
+        Route::get('factories/{factory}', [FactoryController::class, 'show'])->name('factories.show');
+        Route::patch('factories/{factory}/visibility', [FactoryController::class, 'visibility'])->name('factories.visibility');
+    });
+    Route::middleware('can:update,factory')->group(function () {
+        Route::match(['put', 'patch'], 'factories/{factory}', [FactoryController::class, 'update'])->name('factories.update');
+        Route::put('factories/{factory}/power-plants', [PowerPlantController::class, 'update'])->name('factories.power-plants.update');
+    });
+    Route::delete('factories/{factory}', [FactoryController::class, 'destroy'])->middleware('can:delete,factory')->name('factories.destroy');
 
-    Route::post('factories/{factory}/members', [MemberController::class, 'store'])->name('factories.members.store');
-    Route::patch('factories/{factory}/members/{user}', [MemberController::class, 'update'])->name('factories.members.update');
-    Route::delete('factories/{factory}/members/{user}', [MemberController::class, 'destroy'])->name('factories.members.destroy');
+    Route::post('factories/{factory}/members', [MemberController::class, 'store'])->middleware('can:invite,factory')->name('factories.members.store');
+    Route::patch('factories/{factory}/members/{user}', [MemberController::class, 'update'])->middleware('can:changeRole,factory,user')->name('factories.members.update');
+    Route::delete('factories/{factory}/members/{user}', [MemberController::class, 'destroy'])->middleware('can:removeMember,factory,user')->name('factories.members.destroy');
     Route::post('invites/{factory}', [MemberController::class, 'accept'])->name('invites.accept');
     Route::delete('invites/{factory}', [MemberController::class, 'decline'])->name('invites.decline');
 
@@ -84,7 +92,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::scopeBindings()->group(function () {
-        Route::resource('factories.lines', ProductionLineController::class)->except(['index', 'create', 'edit']);
+        Route::get('factories/{factory}/lines/{line}', [ProductionLineController::class, 'show'])->middleware('can:view,factory')->name('factories.lines.show');
+        Route::middleware('can:update,factory')->group(function () {
+            Route::post('factories/{factory}/lines', [ProductionLineController::class, 'store'])->name('factories.lines.store');
+            Route::match(['put', 'patch'], 'factories/{factory}/lines/{line}', [ProductionLineController::class, 'update'])->name('factories.lines.update');
+            Route::delete('factories/{factory}/lines/{line}', [ProductionLineController::class, 'destroy'])->name('factories.lines.destroy');
+        });
     });
 });
 
