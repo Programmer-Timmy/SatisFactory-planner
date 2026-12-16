@@ -1,11 +1,13 @@
+import InputError, { errorProps } from '@/components/input-error';
 import { Panel } from '@/components/panel';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/app-layout';
+import { approveLink, deleteLink } from '@/services/links';
 import { type SharedData } from '@/types';
-import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
+import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 
@@ -44,26 +46,32 @@ function SuggestDialog() {
                     }}
                 >
                     <Input
+                        id="link-name"
                         value={form.data.name}
                         onChange={(event) => form.setData('name', event.target.value)}
                         placeholder="Name"
                         aria-label="Name"
+                        {...errorProps('link-name', form.errors.name)}
                     />
+                    <InputError field="link-name" message={form.errors.name} />
                     <Input
+                        id="link-url"
                         value={form.data.url}
                         onChange={(event) => form.setData('url', event.target.value)}
                         placeholder="https://"
                         aria-label="Address"
+                        {...errorProps('link-url', form.errors.url)}
                     />
+                    <InputError field="link-url" message={form.errors.url} />
                     <Input
+                        id="link-description"
                         value={form.data.description}
                         onChange={(event) => form.setData('description', event.target.value)}
                         placeholder="What is it good for?"
                         aria-label="Description"
+                        {...errorProps('link-description', form.errors.description)}
                     />
-                    {(form.errors.name || form.errors.url || form.errors.description) && (
-                        <p className="text-destructive text-sm">{form.errors.name ?? form.errors.url ?? form.errors.description}</p>
-                    )}
+                    <InputError field="link-description" message={form.errors.description} />
                     <Button type="submit" disabled={form.processing || !form.data.name || !form.data.url}>
                         Send
                     </Button>
@@ -103,7 +111,8 @@ export default function Links({ links, pending }: { links: HelpfulLink[]; pendin
                                 <CardContent className="grid gap-1.5 p-3.5">
                                     <h2 className="font-display flex items-center gap-2 text-xl font-semibold">
                                         {link.name}
-                                        <ExternalLink className="text-muted-foreground size-4" />
+                                        <ExternalLink className="text-muted-foreground size-4" aria-hidden />
+                                        <span className="sr-only">(opens in a new tab)</span>
                                     </h2>
                                     {link.description && <p className="text-muted-foreground whitespace-pre-line">{link.description}</p>}
                                 </CardContent>
@@ -120,21 +129,13 @@ export default function Links({ links, pending }: { links: HelpfulLink[]; pendin
                                 <li key={link.id} className="flex flex-wrap items-center gap-3">
                                     <a href={link.url} target="_blank" rel="noopener noreferrer" className="font-medium hover:underline">
                                         {link.name}
+                                        <span className="sr-only"> (opens in a new tab)</span>
                                     </a>
                                     <span className="text-muted-foreground min-w-0 flex-1 truncate">{link.url}</span>
-                                    <Button
-                                        size="sm"
-                                        aria-label={`Approve ${link.name}`}
-                                        onClick={() => router.patch(`/links/${link.id}`, {}, { preserveScroll: true })}
-                                    >
+                                    <Button size="sm" aria-label={`Approve ${link.name}`} onClick={() => approveLink(link.id)}>
                                         Approve
                                     </Button>
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        aria-label={`Delete ${link.name}`}
-                                        onClick={() => router.delete(`/links/${link.id}`, { preserveScroll: true })}
-                                    >
+                                    <Button size="sm" variant="outline" aria-label={`Delete ${link.name}`} onClick={() => deleteLink(link.id)}>
                                         Delete
                                     </Button>
                                 </li>

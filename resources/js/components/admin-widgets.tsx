@@ -1,19 +1,9 @@
 import { Label, Num, Panel, PanelHeader } from '@/components/panel';
 import { CardContent } from '@/components/ui/card';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { router } from '@inertiajs/react';
+import { visitAdmin, type AdminParams } from '@/services/admin';
 
-type Params = Record<string, string | number | null | undefined>;
-
-const visit = (params: Params) =>
-    router.get(
-        window.location.pathname,
-        Object.fromEntries(Object.entries(params).filter(([, value]) => value !== null && value !== undefined && value !== '' && value !== 'all')),
-        {
-            preserveScroll: true,
-            preserveState: true,
-        },
-    );
+const visit = (params: AdminParams) => visitAdmin(window.location.pathname, params, true);
 
 export function Choice({
     label,
@@ -25,7 +15,7 @@ export function Choice({
     label: string;
     value: string;
     options: [string, string][];
-    params: Params;
+    params: AdminParams;
     name: string;
 }) {
     return (
@@ -42,7 +32,7 @@ export function Choice({
     );
 }
 
-export function PeriodChoice({ days, params }: { days: number; params?: Params }) {
+export function PeriodChoice({ days, params }: { days: number; params?: AdminParams }) {
     return (
         <Choice
             label="Period"

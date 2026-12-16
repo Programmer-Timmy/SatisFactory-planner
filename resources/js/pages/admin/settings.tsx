@@ -1,11 +1,13 @@
 import { AdminPage } from '@/components/admin-page';
+import InputError, { errorProps } from '@/components/input-error';
 import { Panel, PanelHeader } from '@/components/panel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
-import { router, useForm } from '@inertiajs/react';
+import { sendUpdateMail } from '@/services/admin';
+import { useForm } from '@inertiajs/react';
 import { Mail, TriangleAlert } from 'lucide-react';
 
 interface Props {
@@ -55,10 +57,12 @@ export default function Settings({ settings, release, recipients, your_ip, statu
                                 Maintenance mode is {form.data.maintenance ? 'on' : 'off'}
                             </label>
                             <Input
+                                id="allowed_ips"
                                 value={form.data.allowed_ips}
                                 onChange={(event) => form.setData('allowed_ips', event.target.value)}
                                 placeholder="Allowed IP addresses, separated by commas"
                                 aria-label="Allowed IP addresses"
+                                {...errorProps('allowed_ips', form.errors.allowed_ips)}
                             />
                             {your_ip && !form.data.allowed_ips.split(/[\s,]+/).includes(your_ip) && (
                                 <Button
@@ -71,7 +75,7 @@ export default function Settings({ settings, release, recipients, your_ip, statu
                                     Add my address ({your_ip})
                                 </Button>
                             )}
-                            {form.errors.allowed_ips && <p className="text-destructive text-sm">{form.errors.allowed_ips}</p>}
+                            <InputError field="allowed_ips" message={form.errors.allowed_ips} />
                             <Button type="submit" className="justify-self-start" disabled={form.processing || !form.isDirty}>
                                 Save
                             </Button>
@@ -93,7 +97,7 @@ export default function Settings({ settings, release, recipients, your_ip, statu
                             variant="outline"
                             className="justify-self-start"
                             disabled={recipients === 0}
-                            onClick={() => confirm(`Send to ${recipients} users?`) && router.post('/admin/update-mail', {}, { preserveScroll: true })}
+                            onClick={() => confirm(`Send to ${recipients} users?`) && sendUpdateMail()}
                         >
                             Send update mail
                         </Button>

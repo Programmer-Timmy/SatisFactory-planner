@@ -102,7 +102,11 @@ export default function Privacy({ contact, analytics }: { contact: string | null
         <>
             <Head title="Privacy statement" />
             <AppHeader />
-            <main className="mx-auto grid w-full max-w-3xl gap-8 px-4 pt-10 pb-20 [&_li]:ml-5 [&_li]:list-disc [&_p]:leading-relaxed">
+            <main
+                id="main"
+                tabIndex={-1}
+                className="mx-auto grid w-full max-w-3xl gap-8 px-4 pt-10 pb-20 [&_li]:ml-5 [&_li]:list-disc [&_p]:leading-relaxed"
+            >
                 <div className="grid gap-2">
                     <h1 className="font-display text-4xl font-semibold">Privacy statement</h1>
                     <p className="text-muted-foreground">Last changed on 15 December 2026</p>

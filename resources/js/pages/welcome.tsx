@@ -82,7 +82,7 @@ export default function Welcome() {
             </Head>
             <AppHeader />
 
-            <main className="mx-auto grid w-full max-w-[1280px] gap-20 px-4 pt-12 pb-20">
+            <main id="main" tabIndex={-1} className="mx-auto grid w-full max-w-[1280px] gap-20 px-4 pt-12 pb-20">
                 <section className={band}>
                     <div className="grid max-w-2xl gap-4">
                         <h1 className="font-display text-4xl leading-tight font-semibold text-balance sm:text-6xl">

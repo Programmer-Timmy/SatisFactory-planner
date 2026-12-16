@@ -3,7 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import GoogleButton from '@/components/google-button';
-import InputError from '@/components/input-error';
+import InputError, { errorProps } from '@/components/input-error';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -54,15 +54,15 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <Label htmlFor="email">Email address</Label>
                         <Input
                             id="email"
+                            {...errorProps('email', errors.email)}
                             type="email"
                             required
-                            autoFocus
                             autoComplete="email"
                             value={data.email}
                             onChange={(e) => setData('email', e.target.value)}
                             placeholder="email@example.com"
                         />
-                        <InputError message={errors.email} />
+                        <InputError field="email" message={errors.email} />
                     </div>
 
                     <div className="grid gap-2">
@@ -76,6 +76,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         </div>
                         <Input
                             id="password"
+                            {...errorProps('password', errors.password)}
                             type="password"
                             required
                             autoComplete="current-password"
@@ -83,7 +84,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Password"
                         />
-                        <InputError message={errors.password} />
+                        <InputError field="password" message={errors.password} />
                     </div>
 
                     <div className="flex items-center space-x-3">
@@ -106,7 +107,11 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                 <GoogleButton />
             </div>
 
-            {status && <div className="text-good mb-4 text-center text-sm font-medium">{status}</div>}
+            {status && (
+                <div role="status" className="text-good mb-4 text-center text-sm font-medium">
+                    {status}
+                </div>
+            )}
         </AuthLayout>
     );
 }

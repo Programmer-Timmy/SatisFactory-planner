@@ -1,6 +1,7 @@
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
-import { Head, router } from '@inertiajs/react';
+import { unsubscribe } from '@/services/unsubscribe';
+import { Head } from '@inertiajs/react';
 
 export default function Unsubscribe({ unsubscribed }: { unsubscribed: boolean }) {
     return (
@@ -12,7 +13,7 @@ export default function Unsubscribe({ unsubscribed }: { unsubscribed: boolean })
                 {!unsubscribed && (
                     <>
                         <p>Stop getting a mail when the planner gets an update?</p>
-                        <Button className="justify-self-center" onClick={() => router.post(window.location.href, {}, { preserveState: true })}>
+                        <Button className="justify-self-center" onClick={() => unsubscribe(window.location.href)}>
                             Unsubscribe
                         </Button>
                     </>

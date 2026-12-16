@@ -2,7 +2,7 @@ import { Head, useForm } from '@inertiajs/react';
 import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
-import InputError from '@/components/input-error';
+import InputError, { errorProps } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -45,6 +45,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                         <Label htmlFor="email">Email</Label>
                         <Input
                             id="email"
+                            {...errorProps('email', errors.email)}
                             type="email"
                             name="email"
                             autoComplete="email"
@@ -53,29 +54,30 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             readOnly
                             onChange={(e) => setData('email', e.target.value)}
                         />
-                        <InputError message={errors.email} className="mt-2" />
+                        <InputError field="email" message={errors.email} className="mt-2" />
                     </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="password">Password</Label>
                         <Input
                             id="password"
+                            {...errorProps('password', errors.password)}
                             type="password"
                             name="password"
                             autoComplete="new-password"
                             value={data.password}
                             className="mt-1 block w-full"
-                            autoFocus
                             onChange={(e) => setData('password', e.target.value)}
                             placeholder="Password"
                         />
-                        <InputError message={errors.password} />
+                        <InputError field="password" message={errors.password} />
                     </div>
 
                     <div className="grid gap-2">
                         <Label htmlFor="password_confirmation">Confirm password</Label>
                         <Input
                             id="password_confirmation"
+                            {...errorProps('password_confirmation', errors.password_confirmation)}
                             type="password"
                             name="password_confirmation"
                             autoComplete="new-password"
@@ -84,7 +86,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
                             onChange={(e) => setData('password_confirmation', e.target.value)}
                             placeholder="Confirm password"
                         />
-                        <InputError message={errors.password_confirmation} className="mt-2" />
+                        <InputError field="password_confirmation" message={errors.password_confirmation} className="mt-2" />
                     </div>
 
                     <Button type="submit" className="mt-4 w-full" disabled={processing}>

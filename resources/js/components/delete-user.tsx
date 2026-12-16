@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { FormEventHandler, useRef } from 'react';
 
 // Components...
-import InputError from '@/components/input-error';
+import InputError, { errorProps } from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -52,16 +52,17 @@ export default function DeleteUser({ hasPassword }: { hasPassword: boolean }) {
                         </DialogDescription>
                         <form className="space-y-6" onSubmit={deleteUser}>
                             <div className="grid gap-2">
-                                <Label htmlFor={hasPassword ? 'password' : 'email'} className="sr-only">
+                                <Label htmlFor={hasPassword ? 'delete-password' : 'delete-email'} className="sr-only">
                                     {hasPassword ? 'Password' : 'Email address'}
                                 </Label>
 
                                 {hasPassword ? (
                                     <Input
-                                        id="password"
+                                        id="delete-password"
                                         type="password"
                                         name="password"
                                         ref={passwordInput}
+                                        {...errorProps('delete-password', errors.password)}
                                         value={data.password}
                                         onChange={(e) => setData('password', e.target.value)}
                                         placeholder="Password"
@@ -69,16 +70,20 @@ export default function DeleteUser({ hasPassword }: { hasPassword: boolean }) {
                                     />
                                 ) : (
                                     <Input
-                                        id="email"
+                                        id="delete-email"
                                         type="email"
                                         name="email"
+                                        {...errorProps('delete-email', errors.email)}
                                         value={data.email}
                                         onChange={(e) => setData('email', e.target.value)}
                                         placeholder="Email address"
                                     />
                                 )}
 
-                                <InputError message={hasPassword ? errors.password : errors.email} />
+                                <InputError
+                                    field={hasPassword ? 'delete-password' : 'delete-email'}
+                                    message={hasPassword ? errors.password : errors.email}
+                                />
                             </div>
 
                             <DialogFooter>

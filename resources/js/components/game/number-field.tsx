@@ -80,9 +80,9 @@ export function Field({ label, hint, children, className }: { label: string; hin
         <div className={cn('grid min-w-0 content-start gap-1', className)}>
             {hint ? (
                 <Hint label={hint}>
-                    <span tabIndex={0} className="w-fit cursor-help underline decoration-dotted underline-offset-4">
+                    <button type="button" className="w-fit cursor-help text-left underline decoration-dotted underline-offset-4">
                         <Label>{label}</Label>
-                    </span>
+                    </button>
                 </Hint>
             ) : (
                 <Label>{label}</Label>

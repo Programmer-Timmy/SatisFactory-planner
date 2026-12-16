@@ -1,14 +1,11 @@
 import { AdminPage } from '@/components/admin-page';
+import { AdminSearch } from '@/components/admin-search';
 import { Choice, PeriodChoice, Tiles, TopList } from '@/components/admin-widgets';
 import { DayChart, type Day } from '@/components/day-chart';
 import { Pager, type Page } from '@/components/pager';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { timeAgo } from '@/lib/format';
-import { router } from '@inertiajs/react';
-import { useState } from 'react';
 
 interface Attempt {
     id: number;
@@ -29,7 +26,6 @@ interface Props {
 }
 
 export default function Logins({ attempts, days, result, search, totals, chart, topFailed }: Props) {
-    const [query, setQuery] = useState(search);
     const params = { days, result, search };
     const all = totals.successful + totals.failed;
     const failedShare = all ? Math.round((totals.failed / all) * 100) : 0;
@@ -68,19 +64,7 @@ export default function Logins({ attempts, days, result, search, totals, chart, 
                     />
                 </div>
 
-                <div className="flex flex-wrap items-center gap-4">
-                    <form
-                        className="flex w-full max-w-sm gap-2"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            router.get('/admin/logins', { ...params, search: query }, { preserveState: true });
-                        }}
-                    >
-                        <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search email" aria-label="Search" />
-                        <Button type="submit" variant="outline">
-                            Search
-                        </Button>
-                    </form>
+                <AdminSearch path="/admin/logins" params={params} search={search} placeholder="Search email">
                     <Choice
                         label="Show"
                         name="result"
@@ -91,7 +75,7 @@ export default function Logins({ attempts, days, result, search, totals, chart, 
                             ['failed', 'Failed only'],
                         ]}
                     />
-                </div>
+                </AdminSearch>
                 <Table>
                     <TableHeader>
                         <TableRow>
