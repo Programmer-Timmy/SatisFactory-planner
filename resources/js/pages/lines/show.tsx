@@ -560,11 +560,20 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
 
     const goalItems = new Set(goals.map((goal) => goal.item_id));
     const rawGoals = goals.filter(
-        (goal) => game && !producersOf(game.data, goal.item_id).some((recipe) => recipe.products[0].item_id === goal.item_id && !recipe.name.startsWith('Unpackage')),
+        (goal) =>
+            game &&
+            !producersOf(game.data, goal.item_id).some(
+                (recipe) => recipe.products[0].item_id === goal.item_id && !recipe.name.startsWith('Unpackage'),
+            ),
     );
     const needs = [
-        ...(result?.imports ?? []).map((need) => ({ ...need, rate: need.rate + rawGoals.filter((goal) => goal.item_id === need.itemId).reduce((sum, goal) => sum + Number(goal.rate), 0) })),
-        ...rawGoals.filter((goal) => !result?.imports.some((need) => need.itemId === goal.item_id)).map((goal) => ({ itemId: goal.item_id, rate: Number(goal.rate) })),
+        ...(result?.imports ?? []).map((need) => ({
+            ...need,
+            rate: need.rate + rawGoals.filter((goal) => goal.item_id === need.itemId).reduce((sum, goal) => sum + Number(goal.rate), 0),
+        })),
+        ...rawGoals
+            .filter((goal) => !result?.imports.some((need) => need.itemId === goal.item_id))
+            .map((goal) => ({ itemId: goal.item_id, rate: Number(goal.rate) })),
     ];
     const unused = [...new Set([...extractors, ...imports].map((row) => row.item_id))]
         .filter((itemId) => !needs.some((need) => need.itemId === itemId))
