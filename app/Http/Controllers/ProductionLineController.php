@@ -16,8 +16,6 @@ class ProductionLineController extends Controller
 {
     public function store(SaveFactoryRequest $request, Factory $factory): RedirectResponse
     {
-        $this->authorize('update', $factory);
-
         $line = $factory->lines()->create($request->validated() + ['position' => $factory->lines()->count()]);
 
         return to_route('factories.lines.show', [$factory, $line]);
@@ -25,8 +23,6 @@ class ProductionLineController extends Controller
 
     public function show(Request $request, Factory $factory, ProductionLine $line): Response
     {
-        $this->authorize('view', $factory);
-
         return Inertia::render('lines/show', [
             'factory' => ['id' => $factory->id, 'name' => $factory->name],
             'role' => $factory->roleOf($request->user())->value,
@@ -37,7 +33,6 @@ class ProductionLineController extends Controller
 
     public function update(SaveProductionLineRequest $request, SaveProductionLine $save, Factory $factory, ProductionLine $line): RedirectResponse
     {
-        $this->authorize('update', $factory);
         if (! $save->handle($line, $request->validated())) {
             return back()->withErrors(['updated_at' => 'Someone else saved this line in the meantime. Reload the page to see their changes.']);
         }
@@ -47,7 +42,6 @@ class ProductionLineController extends Controller
 
     public function destroy(Factory $factory, ProductionLine $line): RedirectResponse
     {
-        $this->authorize('update', $factory);
         $line->delete();
 
         return to_route('factories.show', $factory);

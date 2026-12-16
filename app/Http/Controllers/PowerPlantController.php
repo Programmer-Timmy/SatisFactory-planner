@@ -11,8 +11,6 @@ class PowerPlantController extends Controller
 {
     public function update(Request $request, Factory $factory): RedirectResponse
     {
-        $this->authorize('update', $factory);
-
         $plants = $request->validate([
             'plants' => ['array'],
             'plants.*.building_id' => ['required', 'exists:buildings,id'],

@@ -46,8 +46,6 @@ class FactoryController extends Controller
 
     public function show(Request $request, Factory $factory): Response
     {
-        $this->authorize('view', $factory);
-
         $factory->members()->updateExistingPivot($request->user(), ['last_visited_at' => now()]);
         $canInvite = $request->user()->can('invite', $factory);
 
@@ -76,7 +74,6 @@ class FactoryController extends Controller
 
     public function update(SaveFactoryRequest $request, Factory $factory): RedirectResponse
     {
-        $this->authorize('update', $factory);
         $factory->update($request->validated());
 
         return back();
@@ -84,7 +81,6 @@ class FactoryController extends Controller
 
     public function destroy(Factory $factory): RedirectResponse
     {
-        $this->authorize('delete', $factory);
         $factory->delete();
 
         return to_route('factories.index');

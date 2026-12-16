@@ -15,8 +15,6 @@ class MemberController extends Controller
 {
     public function store(InviteMemberRequest $request, Factory $factory): RedirectResponse
     {
-        $this->authorize('invite', $factory);
-
         $invitee = User::where('email', $request->email)->firstOrFail();
         $already = fn () => back()->withErrors(['email' => 'This user is already a member or invited.']);
         if ($factory->members()->whereKey($invitee->id)->exists()) {
@@ -33,9 +31,6 @@ class MemberController extends Controller
 
     public function update(Request $request, Factory $factory, User $user): RedirectResponse
     {
-        $this->authorize('invite', $factory);
-        abort_if($user->is($request->user()) || $factory->roleOf($user) === Role::Owner, 403);
-
         $data = $request->validate(['role' => ['required', Rule::enum(Role::class)->except([Role::Owner])]]);
         $factory->members()->updateExistingPivot($user, $data);
 
@@ -44,9 +39,6 @@ class MemberController extends Controller
 
     public function destroy(Request $request, Factory $factory, User $user): RedirectResponse
     {
-        abort_unless($user->is($request->user()) || $request->user()->can('invite', $factory), 403);
-        abort_if($factory->roleOf($user) === Role::Owner, 403);
-
         $factory->members()->detach($user);
 
         return $user->is($request->user()) ? to_route('factories.index') : back();
