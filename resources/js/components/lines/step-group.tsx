@@ -7,6 +7,17 @@ import { cn } from '@/lib/utils';
 import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
 
+const COLORS = [
+    'border-sky-500/70 bg-sky-500/5',
+    'border-violet-500/70 bg-violet-500/5',
+    'border-emerald-500/70 bg-emerald-500/5',
+    'border-rose-500/70 bg-rose-500/5',
+    'border-teal-500/70 bg-teal-500/5',
+    'border-fuchsia-500/70 bg-fuchsia-500/5',
+];
+
+const colorOf = (name: string) => COLORS[[...name].reduce((sum, char) => sum + char.charCodeAt(0), 0) % COLORS.length];
+
 type Props = {
     game: GameLookup;
     name: string;
@@ -22,7 +33,7 @@ type Props = {
 
 export function StepGroup({ game, name, itemIds, machines, power, open, canEdit, onToggle, onRename, children }: Props) {
     return (
-        <div className="border-primary/60 bg-primary/5 grid gap-2 rounded-sm border-2 p-2">
+        <div className={cn('grid gap-2 rounded-sm border-2 p-2', colorOf(name))}>
             <div className="flex flex-wrap items-center gap-2">
                 <Button
                     variant="ghost"
