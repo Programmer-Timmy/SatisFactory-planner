@@ -1,13 +1,13 @@
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Moon, Sun } from 'lucide-react';
+import { Menu, Moon, Sun } from 'lucide-react';
 
 export function AppHeader() {
     const { auth } = usePage<SharedData>().props;
@@ -42,7 +42,21 @@ export function AppHeader() {
                         </span>
                         <span className="sr-only sm:not-sr-only">Satisfactory Planner</span>
                     </Link>
-                    <nav className="flex flex-1 gap-1 overflow-x-auto" aria-label="Main">
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="sm:hidden" aria-label="Menu">
+                                <Menu />
+                            </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="sm:hidden">
+                            {nav.map(([label, href]) => (
+                                <DropdownMenuItem key={href} asChild>
+                                    <Link href={href}>{label}</Link>
+                                </DropdownMenuItem>
+                            ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                    <nav className="hidden flex-1 gap-1 overflow-x-auto sm:flex" aria-label="Main">
                         {nav.map(([label, href]) => (
                             <Link
                                 key={href}
