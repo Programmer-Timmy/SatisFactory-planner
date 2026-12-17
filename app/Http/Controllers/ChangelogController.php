@@ -14,6 +14,6 @@ class ChangelogController extends Controller
 
     public function __invoke(): Response
     {
-        return Inertia::render('changelog', ['releases' => self::releases()]);
+        return Inertia::render('changelog', ['releases' => self::releases()])->withViewData(['seoTitle' => 'Changelog', 'seoDescription' => 'What changed in Satisfactory Planner, release by release.']);
     }
 }

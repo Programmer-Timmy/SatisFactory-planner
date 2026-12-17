@@ -86,9 +86,7 @@ export default function Links({ links, pending }: { links: HelpfulLink[]; pendin
 
     return (
         <AppLayout>
-            <Head title="Helpful links">
-                <meta head-key="description" name="description" content="Tools and guides other Satisfactory players use next to the planner." />
-            </Head>
+            <Head title="Helpful links" />
             <section className="mx-auto w-full max-w-[1280px] px-4 pt-6 pb-12">
                 <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
                     <div>

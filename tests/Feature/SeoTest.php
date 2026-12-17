@@ -23,6 +23,14 @@ class SeoTest extends TestCase
         $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /admin')->assertSee('Disallow: /factories')->assertSee('Sitemap: '.route('sitemap'));
     }
 
+    public function test_pages_have_canonical_and_open_graph_tags(): void
+    {
+        $this->get('/links?page=2')
+            ->assertSee('<link rel="canonical" href="'.route('links.index').'">', false)
+            ->assertSee('<title inertia>Helpful links - '.config('app.name').'</title>', false)
+            ->assertSee('<meta property="og:site_name" content="'.config('app.name').'">', false);
+    }
+
     public function test_umami_is_shared_only_when_configured(): void
     {
         config(['services.umami.id' => null]);

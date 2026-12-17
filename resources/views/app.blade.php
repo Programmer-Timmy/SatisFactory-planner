@@ -4,8 +4,15 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
-        <meta name="description" content="Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends." inertia="description">
+        <title inertia>{{ isset($seoTitle) ? $seoTitle.' - ' : '' }}{{ config('app.name', 'Laravel') }}</title>
+        <meta name="description" content="{{ $seoDescription ?? 'Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends.' }}" inertia="description">
+        <link rel="canonical" href="{{ url()->current() }}">
+        <meta property="og:type" content="website">
+        <meta property="og:site_name" content="{{ config('app.name') }}">
+        <meta property="og:title" content="{{ $seoTitle ?? config('app.name') }}">
+        <meta property="og:description" content="{{ $seoDescription ?? 'Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends.' }}">
+        <meta property="og:url" content="{{ url()->current() }}">
+        <meta name="twitter:card" content="summary">
         <link rel="icon" href="/favicon.ico" sizes="48x48">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">
