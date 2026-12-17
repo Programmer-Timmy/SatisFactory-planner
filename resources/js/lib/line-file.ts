@@ -21,6 +21,7 @@ export function exportLine(data: GameData, name: string, { goals, steps, extraPo
                 somersloops: step.somersloops,
                 is_built: step.is_built,
                 is_tested: step.is_tested,
+                ...(step.group_name && { group_name: step.group_name }),
             })),
             extra_power: extraPower.map((row) => ({
                 building: classOf(data.buildings, row.building_id),
@@ -76,6 +77,7 @@ export function parseLineFile(data: GameData, text: string): LineContent & { nam
             somersloops: Number.isInteger(row.somersloops) ? Math.max(0, row.somersloops as number) : row.use_somersloop === true ? 4 : 0,
             is_built: row.is_built === true,
             is_tested: row.is_tested === true,
+            ...(typeof row.group_name === 'string' && row.group_name && { group_name: row.group_name.slice(0, 50) }),
         }),
     );
     const extraPower = rows(

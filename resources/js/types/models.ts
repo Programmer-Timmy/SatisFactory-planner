@@ -16,6 +16,7 @@ export type StepRow = {
     somersloops: number;
     is_built: boolean;
     is_tested: boolean;
+    group_name?: string | null;
 };
 
 export type ExtraPowerRow = {

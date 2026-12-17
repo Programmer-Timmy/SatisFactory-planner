@@ -4,6 +4,7 @@ import { NumberField } from '@/components/game/number-field';
 import { RecipeSelect } from '@/components/game/recipe-select';
 import { TrackBoxes } from '@/components/game/track-boxes';
 import { StepDetails } from '@/components/lines/step-details';
+import { StepGroupMenu } from '@/components/lines/step-group-menu';
 import { StepMachines } from '@/components/lines/step-machines';
 import { Panel } from '@/components/panel';
 import { Badge } from '@/components/ui/badge';
@@ -25,11 +26,14 @@ type Props = {
     isGoal: boolean;
     canEdit: boolean;
     defaultOpen: boolean;
+    groups: string[];
+    onGroup: (group: string | null) => void;
+    onNewGroup: () => void;
     onChange: (patch: Partial<StepRow>) => void;
     onRemove: () => void;
 };
 
-export function StepCard({ game, step, result, tracking, isGoal, canEdit, defaultOpen, onChange, onRemove }: Props) {
+export function StepCard({ game, step, result, tracking, isGoal, canEdit, defaultOpen, groups, onGroup, onNewGroup, onChange, onRemove }: Props) {
     const [open, setOpen] = useState(defaultOpen);
     const recipe = game.recipe.get(step.recipe_id);
     const building = recipe ? game.building.get(recipe.building_id) : undefined;
@@ -73,6 +77,9 @@ export function StepCard({ game, step, result, tracking, isGoal, canEdit, defaul
                             label={`Quantity per minute of ${recipeName}`}
                         />
                     </div>
+                    {canEdit && (
+                        <StepGroupMenu groups={groups} current={step.group_name} label={recipeName} onSelect={onGroup} onCreate={onNewGroup} />
+                    )}
                     {canEdit && (
                         <Button variant="ghost" size="icon" aria-label={`Remove ${recipeName}`} onClick={onRemove}>
                             <Trash2 />
