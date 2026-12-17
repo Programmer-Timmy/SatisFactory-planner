@@ -31,6 +31,15 @@ class SeoTest extends TestCase
             ->assertSee('<meta property="og:site_name" content="'.config('app.name').'">', false);
     }
 
+    public function test_home_has_preview_image_and_structured_data(): void
+    {
+        $this->get('/')
+            ->assertSee('<meta property="og:image" content="'.asset('images/og.jpg').'">', false)
+            ->assertSee('"@type":"WebApplication"', false);
+
+        $this->get('/privacy')->assertDontSee('application/ld+json', false);
+    }
+
     public function test_umami_is_shared_only_when_configured(): void
     {
         config(['services.umami.id' => null]);
