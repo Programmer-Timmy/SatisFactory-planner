@@ -44,6 +44,8 @@ function Shot({ image, alt, width, height, first }: { image: string; alt: string
     return (
         <img
             src={image}
+            srcSet={`${image.replace('.webp', '-960.webp')} 960w, ${image} 1280w`}
+            sizes="(min-width: 1024px) 800px, 100vw"
             alt={alt}
             width={width}
             height={height}

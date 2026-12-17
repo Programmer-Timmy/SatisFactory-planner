@@ -153,7 +153,6 @@ export default function Privacy({ contact, analytics }: { contact: string | null
                         <li>Our email provider, which sends the emails of your account for us.</li>
                         <li>Google, when you log in with Google.</li>
                         {analytics && <li>Umami, which measures visits after you accept the banner.</li>}
-                        <li>Google, which delivers the fonts of this site. Your browser sends your IP address to Google to load them.</li>
                         <li>Anyone we are required to give data to by law.</li>
                     </ul>
                 </Section>

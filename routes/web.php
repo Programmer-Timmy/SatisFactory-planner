@@ -20,7 +20,18 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('welcome')->withViewData(['seoTitle' => 'Plan your factories']);
+    return Inertia::render('welcome')->withViewData([
+        'seoTitle' => 'Plan your factories',
+        'jsonLd' => [
+            '@context' => 'https://schema.org',
+            '@type' => 'WebApplication',
+            'name' => config('app.name'),
+            'url' => route('home'),
+            'applicationCategory' => 'GameApplication',
+            'operatingSystem' => 'Any',
+            'offers' => ['@type' => 'Offer', 'price' => '0', 'priceCurrency' => 'EUR'],
+        ],
+    ]);
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');

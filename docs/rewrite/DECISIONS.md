@@ -69,7 +69,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - A member can hide a factory for themselves (`factory_members.hidden_at`). Hidden factories are listed under the factories on the overview with a Show button.
 - Umami is off unless `UMAMI_WEBSITE_ID` is set. Its script is only injected after the visitor accepts the cookie banner (`AnalyticsConsent`, choice kept in `localStorage`). The privacy page changes with the setting and has a button to change the choice.
 - `/items` and `/items/{slug}` are public pages built from the cached game data. The slug is the item name, and only items that appear in a recipe get a page. `ItemController::pages` is the one list of them, also used by the sitemap. An item page shows the form, energy, stack size and sink points from `Docs.json`, stored on `items`. Energy of 0 is left out. Sink points show "Not sinkable" for fluids, gases and items with 0 points. Fluids show the stack size and energy in m³. The meta description names the extractor for items that can be extracted, otherwise the standard recipe, and then the item description. The page text is rendered by React, only the title and description are in the first HTML.
-- `/sitemap.xml` lists the public pages by hand and `/robots.txt` is a route that blocks the private paths and points to it. Add new public pages to the list in `routes/web.php`. Every page gets a canonical link without the query string and site wide Open Graph tags from `app.blade.php`. A public page passes `seoTitle` and `seoDescription` with `withViewData`, so the title, description and Open Graph tags are in the first HTML. The page itself still sets only its title with `Head`.
+- `/sitemap.xml` lists the public pages by hand and `/robots.txt` is a route that blocks the private paths and points to it. Add new public pages to the list in `routes/web.php`. Every page gets a canonical link without the query string and site wide Open Graph tags from `app.blade.php`. A public page passes `seoTitle` and `seoDescription` with `withViewData`, so the title, description and Open Graph tags are in the first HTML. The page itself still sets only its title with `Head`. Every page shares `public/images/og.jpg` (1200x630) as its preview image. A page can add structured data by passing `jsonLd` with `withViewData`, which the root view prints as JSON-LD (only the home page has it).
 
 ## Data
 
@@ -108,6 +108,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - `ItemIcon` in `components/game` is the one item icon with its name tooltip.
 - `eslint-plugin-jsx-a11y` recommended rules are on and stay at zero errors. Avoid `autoFocus` and `title` hints.
 - A field with an error uses `errorProps(field, message)` on the input and `<InputError field=... />` (`role="alert"`). The app header holds the skip link and layouts render `<main id="main" tabIndex={-1}>`.
+- Fonts are self-hosted through `@fontsource` packages imported in `app.css`, so the site loads nothing from Google and the privacy page does not list it.
 - The save status of the line editor is a polite live region. Icon-only buttons in repeated rows carry the item name.
 
 ## Backend structure
