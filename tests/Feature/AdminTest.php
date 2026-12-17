@@ -180,7 +180,7 @@ class AdminTest extends TestCase
         $this->actingAs($admin)->post('/admin/update-mail')->assertRedirect();
 
         Mail::assertQueuedCount(1);
-        $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn ($page) => $page->where('status', 'Queued 1 update mails for version 1.16.2.'));
+        $this->actingAs($admin)->get('/admin/settings')->assertInertia(fn ($page) => $page->where('status', 'Queued 1 update mails for version '.ChangelogController::releases()[0]['version'].'.'));
         Mail::assertQueued(SiteUpdate::class);
     }
 
