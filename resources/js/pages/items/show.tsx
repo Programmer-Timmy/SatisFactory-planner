@@ -88,7 +88,7 @@ function ItemDetails({ item }: { item: Item }) {
         ['Form', forms[item.form] ?? 'Unknown'],
         energy > 0 && ['Energy', `${fmt(energy)} MJ${fluid ? '/m³' : ''}`],
         item.stack_size > 0 && ['Stack size', fluid ? `${fmt(item.stack_size / 1000)} m³` : fmt(item.stack_size, 0)],
-        ['Sink points', fluid || item.sink_points === 0 ? 'Cannot be sunk' : fmt(item.sink_points, 0)],
+        ['Sink points', fluid || item.sink_points === 0 ? 'Not sinkable' : fmt(item.sink_points, 0)],
     ].filter((fact) => fact !== false);
 
     return (
