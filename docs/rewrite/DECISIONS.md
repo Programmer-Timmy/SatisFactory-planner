@@ -107,6 +107,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - `ItemIcon` in `components/game` is the one item icon with its name tooltip.
 - `eslint-plugin-jsx-a11y` recommended rules are on and stay at zero errors. Avoid `autoFocus` and `title` hints.
 - A field with an error uses `errorProps(field, message)` on the input and `<InputError field=... />` (`role="alert"`). The app header holds the skip link and layouts render `<main id="main" tabIndex={-1}>`.
+- Fonts are self-hosted through `@fontsource` packages imported in `app.css`, so the site loads nothing from Google and the privacy page does not list it.
 - The save status of the line editor is a polite live region. Icon-only buttons in repeated rows carry the item name.
 
 ## Backend structure
