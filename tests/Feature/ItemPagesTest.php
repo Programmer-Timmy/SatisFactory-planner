@@ -34,7 +34,7 @@ class ItemPagesTest extends TestCase
             ->where('item.sink_points', 3)
             ->where('item.energy', fn ($energy) => (float) $energy === 300.0)
             ->where('item.description', fn ($text) => str_contains($text, 'Coal-Powered Generators') && ! str_contains($text, "\n")));
-        $this->get('/items/water')->assertInertia(fn ($page) => $page->where('item.form', 'RF_LIQUID')->where('item.stack_size', 50000));
+        $this->get('/items/water')->assertSee('Water in Satisfactory. Extracted by the Water Extractor. It&#039;s water.', false)->assertInertia(fn ($page) => $page->where('item.form', 'RF_LIQUID')->where('item.stack_size', 50000));
     }
 
     public function test_unknown_item_is_not_found(): void

@@ -48,23 +48,26 @@ class ItemController extends Controller
         $madeBy = $recipes->filter($contains('products'))->sortBy('is_alternate')->values();
         $usedIn = $recipes->filter($contains('ingredients'))->sortBy('is_alternate')->values();
 
+        $extractor = $buildings->filter(fn ($building) => in_array($item['class_name'], $building['extracts']))->sortBy(fn ($building) => count($building['extracts']))->first();
         $details = Arr::only(collect($data['items'])->firstWhere('id', $item['id']), ['form', 'description', 'stack_size', 'sink_points', 'energy']);
 
         return Inertia::render('items/show', ['item' => $item + $details, 'madeBy' => $madeBy, 'usedIn' => $usedIn])
-            ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $details['description'], $madeBy, $usedIn)]);
+            ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $details['description'], $extractor['name'] ?? null, $madeBy, $usedIn)]);
     }
 
-    private function description(string $name, ?string $about, Collection $madeBy, Collection $usedIn): string
+    private function description(string $name, ?string $about, ?string $extractor, Collection $madeBy, Collection $usedIn): string
     {
         $text = "{$name} in Satisfactory.";
         $standard = $madeBy->firstWhere('is_alternate', false);
 
-        if ($standard) {
+        if ($extractor) {
+            $text .= " Extracted by the {$extractor}.";
+        } elseif ($standard) {
             $rate = fn ($line) => round($line['rate'], 2).' '.$line['name'];
             $product = collect($standard['products'])->firstWhere('slug', Str::slug($name));
             $text .= ' Standard recipe: '.collect($standard['ingredients'])->map($rate)->implode(' and ')." per minute in a {$standard['building']} makes {$rate($product)} per minute.";
         }
 
-        return trim("{$text} {$about}").' '.$madeBy->count().' recipes make it and '.$usedIn->count().' use it.';
+        return trim("{$text} {$about}").' Made in '.$madeBy->count().' '.Str::plural('recipe', $madeBy->count()).' and used in '.$usedIn->count().'.';
     }
 }

@@ -120,7 +120,8 @@ export default function ItemShow({ item, madeBy, usedIn }: { item: Item; madeBy:
                 <Crumbs items={[['Items', route('items.index')], [item.name]]} />
                 <ItemDetails item={item} />
                 <p className="text-muted-foreground">
-                    {madeBy.length} recipes make {item.name} and {usedIn.length} use it. Rates are per minute for one machine at 100% clock speed.{' '}
+                    {madeBy.length} {madeBy.length === 1 ? 'recipe makes' : 'recipes make'} {item.name} and {usedIn.length}{' '}
+                    {usedIn.length === 1 ? 'uses' : 'use'} it. Rates are per minute for one machine at 100% clock speed.{' '}
                     <Link href={route('demo')} className="text-foreground underline underline-offset-4">
                         Plan a whole production line
                     </Link>{' '}
