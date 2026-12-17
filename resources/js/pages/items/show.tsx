@@ -19,6 +19,17 @@ interface Recipe {
     products: Line[];
 }
 
+interface Item {
+    name: string;
+    class_name: string;
+    slug: string;
+    form: string;
+    description: string | null;
+    stack_size: number;
+    sink_points: number;
+    energy: string;
+}
+
 function Lines({ lines, current }: { lines: Line[]; current: string }) {
     return (
         <ul className="grid gap-1">
@@ -68,33 +79,53 @@ function RecipeList({ title, recipes, current }: { title: string; recipes: Recip
     );
 }
 
-export default function ItemShow({
-    item,
-    madeBy,
-    usedIn,
-}: {
-    item: { name: string; class_name: string; slug: string };
-    madeBy: Recipe[];
-    usedIn: Recipe[];
-}) {
+const forms: Record<string, string> = { RF_SOLID: 'Solid', RF_LIQUID: 'Liquid', RF_GAS: 'Gas' };
+
+function ItemDetails({ item }: { item: Item }) {
+    const fluid = item.form === 'RF_LIQUID' || item.form === 'RF_GAS';
+    const energy = Number(item.energy);
+    const facts = [
+        ['Form', forms[item.form] ?? 'Unknown'],
+        energy > 0 && ['Energy', `${fmt(energy)} MJ${fluid ? '/m³' : ''}`],
+        item.stack_size > 0 && ['Stack size', fluid ? `${fmt(item.stack_size / 1000)} m³` : fmt(item.stack_size, 0)],
+        item.sink_points > 0 && ['Sink points', fmt(item.sink_points, 0)],
+    ].filter((fact) => fact !== false);
+
+    return (
+        <Panel>
+            <CardContent className="grid grid-cols-[4rem_1fr] items-center gap-4 p-3.5 sm:grid-cols-[5rem_1fr_16rem]">
+                <img src={iconUrl(item.class_name)} alt="" width={80} height={80} className="size-16 sm:size-20" />
+                <div>
+                    <h1 className="font-display text-3xl font-semibold">{item.name}</h1>
+                    {item.description && <p className="mt-1">{item.description}</p>}
+                </div>
+                <dl className="col-span-2 grid gap-1 text-sm sm:col-span-1">
+                    {facts.map(([label, value]) => (
+                        <div key={label} className="flex justify-between border-b py-1 last:border-0">
+                            <dt className="text-muted-foreground">{label}</dt>
+                            <dd className="font-mono">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            </CardContent>
+        </Panel>
+    );
+}
+
+export default function ItemShow({ item, madeBy, usedIn }: { item: Item; madeBy: Recipe[]; usedIn: Recipe[] }) {
     return (
         <AppLayout>
             <Head title={`${item.name}: recipes and rates`} />
             <section className="mx-auto grid w-full max-w-[860px] gap-6 px-4 pt-6 pb-12">
-                <div>
-                    <Crumbs items={[['Items', route('items.index')], [item.name]]} />
-                    <h1 className="font-display flex items-center gap-3 text-3xl font-semibold">
-                        <img src={iconUrl(item.class_name)} alt="" width={40} height={40} className="size-10" />
-                        {item.name}
-                    </h1>
-                    <p className="text-muted-foreground mt-2">
-                        {madeBy.length} recipes make {item.name} and {usedIn.length} use it. Rates are per minute for one machine at 100% clock speed.{' '}
-                        <Link href={route('demo')} className="text-foreground underline underline-offset-4">
-                            Plan a whole production line
-                        </Link>{' '}
-                        to see how many machines you need.
-                    </p>
-                </div>
+                <Crumbs items={[['Items', route('items.index')], [item.name]]} />
+                <ItemDetails item={item} />
+                <p className="text-muted-foreground">
+                    {madeBy.length} recipes make {item.name} and {usedIn.length} use it. Rates are per minute for one machine at 100% clock speed.{' '}
+                    <Link href={route('demo')} className="text-foreground underline underline-offset-4">
+                        Plan a whole production line
+                    </Link>{' '}
+                    to see how many machines you need.
+                </p>
                 <RecipeList title={`Recipes that make ${item.name}`} recipes={madeBy} current={item.slug} />
                 <RecipeList title={`Recipes that use ${item.name}`} recipes={usedIn} current={item.slug} />
             </section>

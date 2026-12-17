@@ -24,6 +24,19 @@ class ItemPagesTest extends TestCase
                 ->where('usedIn.0.is_alternate', false));
     }
 
+    public function test_item_page_has_the_item_details(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->get('/items/coal')->assertInertia(fn ($page) => $page
+            ->where('item.form', 'RF_SOLID')
+            ->where('item.stack_size', 100)
+            ->where('item.sink_points', 3)
+            ->where('item.energy', fn ($energy) => (float) $energy === 300.0)
+            ->where('item.description', fn ($text) => str_contains($text, 'Coal-Powered Generators') && ! str_contains($text, "\n")));
+        $this->get('/items/water')->assertInertia(fn ($page) => $page->where('item.form', 'RF_LIQUID')->where('item.stack_size', 50000));
+    }
+
     public function test_unknown_item_is_not_found(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();

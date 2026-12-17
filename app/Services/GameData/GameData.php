@@ -20,7 +20,7 @@ class GameData
     {
         return Cache::rememberForever('game-data:recipes-with-class:v'.$this->version(), fn () => [
             'version' => $this->version(),
-            'items' => Item::orderBy('name')->get(['id', 'class_name', 'name', 'form'])->toArray(),
+            'items' => Item::orderBy('name')->get(['id', 'class_name', 'name', 'form', 'description', 'stack_size', 'sink_points', 'energy'])->toArray(),
             'buildings' => Building::orderBy('name')->get(['id', 'class_name', 'name', 'power_used', 'power_generation', 'extraction_rate', 'extracts', 'somersloop_slots', 'can_overclock'])->toArray(),
             'recipes' => Recipe::with(['ingredients', 'products'])->orderBy('name')->get()->map(fn (Recipe $recipe) => [
                 'id' => $recipe->id,

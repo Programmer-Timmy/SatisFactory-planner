@@ -48,7 +48,9 @@ class ItemController extends Controller
         $madeBy = $recipes->filter($contains('products'))->sortBy('is_alternate')->values();
         $usedIn = $recipes->filter($contains('ingredients'))->sortBy('is_alternate')->values();
 
-        return Inertia::render('items/show', ['item' => $item, 'madeBy' => $madeBy, 'usedIn' => $usedIn])
+        $details = Arr::only(collect($data['items'])->firstWhere('id', $item['id']), ['form', 'description', 'stack_size', 'sink_points', 'energy']);
+
+        return Inertia::render('items/show', ['item' => $item + $details, 'madeBy' => $madeBy, 'usedIn' => $usedIn])
             ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $madeBy, $usedIn)]);
     }
 
