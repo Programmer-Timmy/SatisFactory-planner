@@ -27,6 +27,9 @@
     },
     "dependencies": {
         "@dagrejs/dagre": "^3.1.4",
+        "@fontsource/barlow": "^5.3.1",
+        "@fontsource/barlow-condensed": "^5.3.1",
+        "@fontsource/jetbrains-mono": "^5.3.1",
         "@headlessui/react": "^2.2.0",
         "@inertiajs/react": "^2.0.0",
         "@radix-ui/react-avatar": "^1.1.3",
