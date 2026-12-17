@@ -11,7 +11,7 @@ Steps for a Virtualmin host with PHP, MySQL or MariaDB and SSH. The old site sta
 
 ## 2. Server setup
 
-- PHP 8.2 or newer. Set it under Server Configuration, PHP Options.
+- PHP 8.4.29 or newer, the security release of December 17, 2026 (8.5.14 and 8.6.1 are fixed too). Set it under Server Configuration, PHP Options.
 - PHP extensions: `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `intl`.
 - Composer on the server, run as the domain user.
 - Put the app in the home directory of the virtual server, for example `~/app`, not in `public_html`.

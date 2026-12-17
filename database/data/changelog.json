@@ -19,7 +19,8 @@
       "Improved: Clock speed is hidden for buildings that cannot be overclocked.",
       "Improved: Every control has a name and the site works with a keyboard and a screen reader.",
       "Changed: Fonts are served from this site instead of Google. Analytics only run after you accept the cookie banner.",
-      "Removed: The dedicated server pages are not part of the new site."
+      "Removed: The dedicated server pages are not part of the new site.",
+      "Security: The site needs PHP 8.4.29 or newer, which fixes the security issues of the PHP release of December 17, 2026."
     ]
   },
   {
