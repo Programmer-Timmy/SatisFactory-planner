@@ -14,7 +14,7 @@ class GameDataImporter
     public function import(array $data): void
     {
         DB::transaction(function () use ($data) {
-            Item::upsert($data['items'], ['class_name'], ['name', 'form']);
+            Item::upsert($data['items'], ['class_name'], ['name', 'form', 'description', 'stack_size', 'sink_points', 'energy']);
             $buildings = array_map(fn (array $building) => [...$building, 'extracts' => json_encode($building['extracts'])], $data['buildings']);
             Building::upsert($buildings, ['class_name'], ['name', 'power_used', 'power_generation', 'extraction_rate', 'extracts', 'somersloop_slots', 'can_overclock']);
 

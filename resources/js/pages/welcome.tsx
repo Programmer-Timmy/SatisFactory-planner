@@ -135,6 +135,9 @@ export default function Welcome() {
                     <a href="https://forms.gle/fAd5LrGRATYwFHzr7" className="hover:text-foreground underline">
                         Leave feedback
                     </a>
+                    <Link href={route('items.index')} className="hover:text-foreground underline">
+                        Items and recipes
+                    </Link>
                     <Link href={route('privacy')} className="hover:text-foreground underline">
                         Privacy
                     </Link>

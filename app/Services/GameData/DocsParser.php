@@ -55,6 +55,10 @@ class DocsParser
                     'class_name' => $class['ClassName'],
                     'name' => $class['mDisplayName'],
                     'form' => $class['mForm'],
+                    'description' => trim(preg_replace('/\s+/', ' ', $class['mDescription'] ?? '')),
+                    'stack_size' => (int) ($class['mCachedStackSize'] ?? 0),
+                    'sink_points' => (int) ($class['mResourceSinkPoints'] ?? 0),
+                    'energy' => (float) ($class['mEnergyValue'] ?? 0),
                 ];
             }
         }
