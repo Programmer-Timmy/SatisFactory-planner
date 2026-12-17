@@ -1,0 +1,41 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ItemPagesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_item_page_lists_recipes_that_make_and_use_the_item(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->get('/items/iron-plate')
+            ->assertOk()
+            ->assertSee('<title inertia>Iron Plate: recipes and rates - '.config('app.name').'</title>', false)
+            ->assertSee('Standard recipe: 30 Iron Ingot per minute in a Constructor makes 20 Iron Plate per minute.', false)
+            ->assertInertia(fn ($page) => $page
+                ->component('items/show')
+                ->where('item.name', 'Iron Plate')
+                ->has('madeBy', fn ($recipes) => $recipes->where('0.name', 'Iron Plate')->where('0.building', 'Constructor')->etc())
+                ->where('usedIn.0.is_alternate', false));
+    }
+
+    public function test_unknown_item_is_not_found(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->get('/items/not-an-item')->assertNotFound();
+    }
+
+    public function test_sitemap_lists_every_item_page(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->get('/items')->assertOk()->assertInertia(fn ($page) => $page->component('items/index')->has('items'));
+        $this->get('/sitemap.xml')->assertSee(route('items.show', 'iron-plate'), false)->assertSee(route('items.index'), false);
+    }
+}

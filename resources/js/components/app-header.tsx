@@ -16,6 +16,7 @@ export function AppHeader() {
     const url = usePage().url;
     const nav = [
         ['Factories', '/factories'],
+        ['Items', '/items'],
         ['Links', '/links'],
         ['Changelog', '/changelog'],
         ...(auth.user?.is_admin ? [['Admin', '/admin']] : []),

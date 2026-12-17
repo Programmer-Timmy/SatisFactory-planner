@@ -9,11 +9,13 @@ use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\FactoryController;
 use App\Http\Controllers\GameDataController;
 use App\Http\Controllers\HelpfulLinkController;
+use App\Http\Controllers\ItemController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PowerPlantController;
 use App\Http\Controllers\ProductionLineController;
 use App\Http\Controllers\UnsubscribeController;
 use App\Models\Item;
+use App\Services\GameData\GameData;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -22,6 +24,8 @@ Route::get('/', function () {
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');
+Route::get('items', [ItemController::class, 'index'])->name('items.index');
+Route::get('items/{slug}', [ItemController::class, 'show'])->name('items.show');
 Route::get('links', [HelpfulLinkController::class, 'index'])->name('links.index');
 Route::get('changelog', ChangelogController::class)->name('changelog');
 Route::get('unsubscribe/{user}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe');
@@ -33,7 +37,10 @@ Route::get('robots.txt', fn () => response(
     200,
     ['Content-Type' => 'text/plain'],
 ));
-Route::get('sitemap.xml', fn () => response()->view('sitemap', ['urls' => array_map('route', ['home', 'demo', 'links.index', 'changelog', 'privacy'])], 200, ['Content-Type' => 'application/xml']))->name('sitemap');
+Route::get('sitemap.xml', fn (GameData $gameData) => response()->view('sitemap', ['urls' => array_merge(
+    array_map('route', ['home', 'demo', 'items.index', 'links.index', 'changelog', 'privacy']),
+    ItemController::pages($gameData)->map(fn ($item) => route('items.show', $item['slug']))->all(),
+)], 200, ['Content-Type' => 'application/xml']))->name('sitemap');
 
 Route::get('demo', fn () => Inertia::render('lines/show', [
     'factory' => ['id' => 0, 'name' => 'Demo'],
