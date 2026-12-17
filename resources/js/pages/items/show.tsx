@@ -74,29 +74,13 @@ function Inline({ lines, current }: { lines: Line[]; current: string }) {
     );
 }
 
-const Arrow = () => <span className="text-muted-foreground">→</span>;
-
-function Building({ recipe }: { recipe: Recipe }) {
-    const group = recipe.mined ?? [];
-    const name = group.length > 1 ? `${group[0].building} to ${group.at(-1)?.building.replace('Miner ', '')}` : recipe.building;
-
-    return (
-        <span className="text-muted-foreground inline-flex items-center gap-1.5 text-sm">
-            <img src={buildingIconUrl(recipe.building_class)} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0" />
-            {name}
-        </span>
-    );
-}
-
 function Flow({ recipe, current }: { recipe: Recipe; current: string }) {
     const product = recipe.products[0];
 
     return (
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             {recipe.mined ? <span className="text-muted-foreground">Resource node</span> : <Inline lines={recipe.ingredients} current={current} />}
-            <Arrow />
-            <Building recipe={recipe} />
-            <Arrow />
+            <span className="text-muted-foreground">→</span>
             {recipe.mined ? (
                 <span className="inline-flex items-center gap-1.5">
                     <img src={iconUrl(product.class_name)} alt="" width={20} height={20} className="size-5" />
@@ -110,18 +94,25 @@ function Flow({ recipe, current }: { recipe: Recipe; current: string }) {
     );
 }
 
-function Power({ recipe }: { recipe: Recipe }) {
+function Machine({ recipe }: { recipe: Recipe }) {
     const group = recipe.mined ?? [];
-    if (group.length > 1) {
-        return (
-            <Num
-                value={`${fmt(group[0].power_used, 1)} to ${fmt(group.at(-1)?.power_used ?? 0, 1)}`}
-                unit="MW"
-                className="text-muted-foreground text-sm"
-            />
-        );
-    }
-    return recipe.power_used > 0 ? <Num value={fmt(recipe.power_used, 1)} unit="MW" className="text-muted-foreground text-sm" /> : null;
+    const range = group.length > 1;
+    const name = range ? `${group[0].building} to ${group.at(-1)?.building.replace('Miner ', '')}` : recipe.building;
+    const power = range ? `${fmt(group[0].power_used, 1)} to ${fmt(group.at(-1)?.power_used ?? 0, 1)}` : fmt(recipe.power_used, 1);
+
+    return (
+        <span className="text-muted-foreground flex items-center gap-2 text-sm">
+            <img src={buildingIconUrl(recipe.building_class)} alt="" width={32} height={32} loading="lazy" className="size-8 shrink-0" />
+            <span>
+                {name}
+                {(range || recipe.power_used > 0) && (
+                    <>
+                        , <Num value={power} unit="MW" />
+                    </>
+                )}
+            </span>
+        </span>
+    );
 }
 
 function RecipeList({ title, recipes, current }: { title: string; recipes: Recipe[]; current: string }) {
@@ -137,7 +128,7 @@ function RecipeList({ title, recipes, current }: { title: string; recipes: Recip
                                 <span className="font-semibold">{recipe.name}</span>
                                 <Flow recipe={recipe} current={current} />
                             </div>
-                            <Power recipe={recipe} />
+                            <Machine recipe={recipe} />
                         </li>
                     ))}
                 </ul>
