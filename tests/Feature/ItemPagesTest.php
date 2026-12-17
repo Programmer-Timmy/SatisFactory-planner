@@ -16,7 +16,7 @@ class ItemPagesTest extends TestCase
         $this->get('/items/iron-plate')
             ->assertOk()
             ->assertSee('<title inertia>Iron Plate: recipes and rates - '.config('app.name').'</title>', false)
-            ->assertSee('Standard recipe: 30 Iron Ingot per minute in a Constructor makes 20 Iron Plate per minute.', false)
+            ->assertSee('Iron Plate in Satisfactory. Used for crafting. One of the most basic parts. Standard recipe: 30 Iron Ingot per minute in a Constructor makes 20 Iron Plate per minute.', false)
             ->assertInertia(fn ($page) => $page
                 ->component('items/show')
                 ->where('item.name', 'Iron Plate')

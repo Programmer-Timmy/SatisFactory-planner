@@ -51,12 +51,12 @@ class ItemController extends Controller
         $details = Arr::only(collect($data['items'])->firstWhere('id', $item['id']), ['form', 'description', 'stack_size', 'sink_points', 'energy']);
 
         return Inertia::render('items/show', ['item' => $item + $details, 'madeBy' => $madeBy, 'usedIn' => $usedIn])
-            ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $madeBy, $usedIn)]);
+            ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $details['description'], $madeBy, $usedIn)]);
     }
 
-    private function description(string $name, Collection $madeBy, Collection $usedIn): string
+    private function description(string $name, ?string $about, Collection $madeBy, Collection $usedIn): string
     {
-        $text = "How to make {$name} in Satisfactory.";
+        $text = trim("{$name} in Satisfactory. {$about}");
         $standard = $madeBy->firstWhere('is_alternate', false);
 
         if ($standard) {
