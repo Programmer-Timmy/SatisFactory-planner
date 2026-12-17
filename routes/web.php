@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function () {
-    return Inertia::render('welcome');
+    return Inertia::render('welcome')->withViewData(['seoTitle' => 'Plan your factories']);
 })->name('home');
 
 Route::get('game-data', GameDataController::class)->name('game-data');
@@ -26,7 +26,7 @@ Route::get('links', [HelpfulLinkController::class, 'index'])->name('links.index'
 Route::get('changelog', ChangelogController::class)->name('changelog');
 Route::get('unsubscribe/{user}', [UnsubscribeController::class, 'show'])->middleware('signed')->name('unsubscribe');
 Route::post('unsubscribe/{user}', [UnsubscribeController::class, 'store'])->middleware('signed');
-Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email'), 'analytics' => (bool) config('services.umami.id')]))->name('privacy');
+Route::get('privacy', fn () => Inertia::render('privacy', ['contact' => config('app.privacy_email'), 'analytics' => (bool) config('services.umami.id')])->withViewData(['seoTitle' => 'Privacy statement', 'seoDescription' => 'How Satisfactory Planner handles your data.']))->name('privacy');
 
 Route::get('robots.txt', fn () => response(
     "User-agent: *\n".collect(['admin', 'factories', 'settings', 'game-data', 'invites', 'unsubscribe', 'login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'confirm-password', 'auth'])->map(fn ($path) => "Disallow: /$path\n")->implode('').'Sitemap: '.route('sitemap')."\n",
@@ -50,7 +50,7 @@ Route::get('demo', fn () => Inertia::render('lines/show', [
     ],
     'otherLines' => [],
     'demo' => true,
-]))->name('demo');
+])->withViewData(['seoTitle' => 'Demo', 'seoDescription' => 'Try the production line planner without an account. Pick a goal and see the machines and power you need.']))->name('demo');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('factories', [FactoryController::class, 'index'])->name('factories.index');

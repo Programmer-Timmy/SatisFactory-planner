@@ -73,13 +73,7 @@ export default function Welcome() {
 
     return (
         <>
-            <Head title="Plan your factories">
-                <meta
-                    head-key="description"
-                    name="description"
-                    content="Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends."
-                />
-            </Head>
+            <Head title="Plan your factories" />
             <AppHeader />
 
             <main id="main" tabIndex={-1} className="mx-auto grid w-full max-w-[1280px] gap-20 px-4 pt-12 pb-20">

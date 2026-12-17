@@ -27,6 +27,7 @@ class SeoTest extends TestCase
     {
         $this->get('/links?page=2')
             ->assertSee('<link rel="canonical" href="'.route('links.index').'">', false)
+            ->assertSee('<title inertia>Helpful links - '.config('app.name').'</title>', false)
             ->assertSee('<meta property="og:site_name" content="'.config('app.name').'">', false);
     }
 

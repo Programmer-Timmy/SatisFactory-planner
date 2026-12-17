@@ -17,7 +17,7 @@ class HelpfulLinkController extends Controller
         return Inertia::render('links', [
             'links' => $links->where('approved', true)->values(),
             'pending' => $request->user()?->is_admin ? $links->where('approved', false)->values() : [],
-        ]);
+        ])->withViewData(['seoTitle' => 'Helpful links', 'seoDescription' => 'Tools and guides other Satisfactory players use next to the planner.']);
     }
 
     public function store(Request $request): RedirectResponse
