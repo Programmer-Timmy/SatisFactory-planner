@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
 import { Menu, Moon, Sun, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export function AppHeader() {
     const { auth } = usePage<SharedData>().props;
@@ -16,6 +16,12 @@ export function AppHeader() {
     const { appearance, updateAppearance } = useAppearance();
     const url = usePage().url;
     const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        const close = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+        document.addEventListener('keydown', close);
+        return () => document.removeEventListener('keydown', close);
+    }, []);
     const nav = [
         ['Factories', '/factories'],
         ['Items', '/items'],
