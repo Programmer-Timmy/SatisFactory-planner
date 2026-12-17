@@ -56,7 +56,7 @@ class ItemController extends Controller
 
     private function description(string $name, ?string $about, Collection $madeBy, Collection $usedIn): string
     {
-        $text = trim("{$name} in Satisfactory. {$about}");
+        $text = "{$name} in Satisfactory.";
         $standard = $madeBy->firstWhere('is_alternate', false);
 
         if ($standard) {
@@ -65,6 +65,6 @@ class ItemController extends Controller
             $text .= ' Standard recipe: '.collect($standard['ingredients'])->map($rate)->implode(' and ')." per minute in a {$standard['building']} makes {$rate($product)} per minute.";
         }
 
-        return $text.' '.$madeBy->count().' recipes make it and '.$usedIn->count().' use it.';
+        return trim("{$text} {$about}").' '.$madeBy->count().' recipes make it and '.$usedIn->count().' use it.';
     }
 }
