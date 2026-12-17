@@ -97,7 +97,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 - The home page shows the planner with real screenshots from `public/images/home` (WebP, 1280 px wide), taken from the Big Little Factory seed. No illustrations. Retake them when the screens change.
 - `/demo` renders the real line editor (`lines/show` with `demo`) for guests. Saving and deleting are off, and the Save button becomes Create an account, or Open your factories when signed in.
-- The app header works for guests too, with Log in and Register instead of the account menu.
+- The app header works for guests too, with Log in and Register instead of the account menu. Below the sm breakpoint the main navigation is a menu button that opens a full-width panel, because the links do not fit next to the account buttons.
 
 - `/privacy` describes only what the site really does. Update it in the same commit when data, cookies, third parties or retention change. The contact address comes from `PRIVACY_EMAIL`.
 

@@ -7,13 +7,21 @@ import { useInitials } from '@/hooks/use-initials';
 import { cn } from '@/lib/utils';
 import { type SharedData } from '@/types';
 import { Link, usePage } from '@inertiajs/react';
-import { Moon, Sun } from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 export function AppHeader() {
     const { auth } = usePage<SharedData>().props;
     const getInitials = useInitials();
     const { appearance, updateAppearance } = useAppearance();
     const url = usePage().url;
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        const close = (event: KeyboardEvent) => event.key === 'Escape' && setOpen(false);
+        document.addEventListener('keydown', close);
+        return () => document.removeEventListener('keydown', close);
+    }, []);
     const nav = [
         ['Factories', '/factories'],
         ['Items', '/items'],
@@ -42,7 +50,18 @@ export function AppHeader() {
                         </span>
                         <span className="sr-only sm:not-sr-only">Satisfactory Planner</span>
                     </Link>
-                    <nav className="flex flex-1 gap-1 overflow-x-auto" aria-label="Main">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        className="sm:hidden"
+                        aria-label="Menu"
+                        aria-expanded={open}
+                        aria-controls="mobile-nav"
+                        onClick={() => setOpen(!open)}
+                    >
+                        {open ? <X /> : <Menu />}
+                    </Button>
+                    <nav className="hidden flex-1 gap-1 overflow-x-auto sm:flex" aria-label="Main">
                         {nav.map(([label, href]) => (
                             <Link
                                 key={href}
@@ -96,6 +115,20 @@ export function AppHeader() {
                         )}
                     </div>
                 </div>
+                {open && (
+                    <nav id="mobile-nav" className="bg-card absolute inset-x-0 top-full grid border-b shadow-md sm:hidden" aria-label="Sections">
+                        {nav.map(([label, href]) => (
+                            <Link
+                                key={href}
+                                href={href}
+                                onClick={() => setOpen(false)}
+                                className={cn('px-4 py-3 text-base font-medium', url.startsWith(href) && 'bg-muted')}
+                            >
+                                {label}
+                            </Link>
+                        ))}
+                    </nav>
+                )}
             </header>
         </>
     );

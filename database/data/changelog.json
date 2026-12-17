@@ -1,5 +1,84 @@
 [
   {
+    "version": "2.0.0",
+    "date": "December 17, 2026",
+    "changes": [
+      "Changed: The whole site is rebuilt on Laravel and React. Links to your old game saves and production lines redirect to the new pages.",
+      "Added: A new home page with a live demo of the line editor. No account needed and nothing you do in the demo is saved.",
+      "Added: Undo and redo in the line editor.",
+      "Added: Balance recalculates the step rates around the recipes you chose.",
+      "Added: A line can mine its inputs with groups of resource nodes of different purity, and with resource wells using a Pressurizer and Resource Well Extractors.",
+      "Added: Somersloops are set per machine, with the slots taken from the game data.",
+      "Added: A plus button on left over items to add them as a goal.",
+      "Added: A warning when a factory uses more power than it makes.",
+      "Added: An Alien Power Augmenter can be fueled with Alien Power Matrix for +30%.",
+      "Added: Public item pages with the recipes that make and use each item, and an overview with search.",
+      "Improved: The diagram draws smoother edges with item icons, shows miners and draws one line per consumer from an input block.",
+      "Improved: The building picker is searchable and shows icons.",
+      "Improved: A line is no longer saved over a newer save made in another tab or by another member.",
+      "Improved: Clock speed is hidden for buildings that cannot be overclocked.",
+      "Improved: Every control has a name and the site works with a keyboard and a screen reader.",
+      "Changed: Fonts are served from this site instead of Google. Analytics only run after you accept the cookie banner.",
+      "Removed: The dedicated server pages are not part of the new site."
+    ]
+  },
+  {
+    "version": "1.17.5",
+    "date": "July 25, 2026",
+    "changes": [
+      "Fixed: Wrong icon displayed on import connections between import nodes and production nodes in the production line visualization."
+    ]
+  },
+  {
+    "version": "1.17.4",
+    "date": "July 24, 2026",
+    "changes": [
+      "Improved: Legacy production-line Bootstrap toggle behavior is now isolated in a React adapter component.",
+      "Improved: Settings and checklist modals no longer bind bootstrap-toggle handlers directly.",
+      "Improved: Added a production-line verification script for TypeScript checks and generated JavaScript builds.",
+      "Improved: Production-line editor orchestration is now extracted into a dedicated React hook so the app component focuses on UI composition.",
+      "Improved: Production-line analytics tracking now uses a shared helper with consistent event payloads.",
+      "Improved: Visualization creation now uses a typed adapter facade with the legacy loose table-handler boundary isolated."
+    ]
+  },
+  {
+    "version": "1.17.3",
+    "date": "July 24, 2026",
+    "changes": [
+      "Improved: Added a TypeScript/React pain-point tracker for production-line editor cleanup work.",
+      "Improved: Production-line editor calculations now use a shared production plan so rendering and saving use the same import, usage, and export values.",
+      "Improved: Production-line save logic is split into typed payload building and the ajax posting boundary for safer future changes.",
+      "Fixed: Alert messages now render as text instead of raw HTML."
+    ]
+  },
+  {
+    "version": "1.17.2",
+    "date": "July 24, 2026",
+    "changes": [
+      "Fixed: Production row export amounts are now recalculated in state before saving so saved exports match the values shown in the editor.",
+      "Improved: Power production now uses the globally available game save id instead of deriving it from the current URL."
+    ]
+  },
+  {
+    "version": "1.17.1",
+    "date": "July 21, 2026",
+    "changes": [
+      "Improved: Import source badges now adapt correctly in dark mode.",
+      "Improved: Production line import sources are now shown in the production line visualization import nodes and tooltips."
+    ]
+  },
+  {
+    "version": "1.17.0",
+    "date": "July 21, 2026",
+    "changes": [
+      "Added: Imports can now be sourced from exports of other active production lines in the same game save.",
+      "Added: Import rows now show subtle source badges with the production line and amount imported from it.",
+      "Added: Combined import modal for sourcing from other production lines or adding a local production recipe.",
+      "Improved: Game save outputs now subtract only explicitly assigned cross-line imports from the exporting production line.",
+      "Improved: Source imports are capped to available exports and shortages remain visible."
+    ]
+  },
+  {
     "version": "1.16.2",
     "date": "May 5, 2026",
     "changes": [
