@@ -40,6 +40,7 @@ class ItemController extends Controller
             'name' => $recipe['name'],
             'is_alternate' => $recipe['is_alternate'],
             'building' => $buildings[$recipe['building_id']]['name'],
+            'building_class' => $buildings[$recipe['building_id']]['class_name'],
             'power_used' => $recipe['power_used'] ?? (float) $buildings[$recipe['building_id']]['power_used'],
             'ingredients' => array_map($line, $recipe['ingredients']),
             'products' => array_map($line, $recipe['products']),
@@ -49,9 +50,11 @@ class ItemController extends Controller
         $usedIn = $recipes->filter($contains('ingredients'))->sortBy('is_alternate')->values();
 
         $extractor = $buildings->filter(fn ($building) => in_array($item['class_name'], $building['extracts']))->sortBy(fn ($building) => count($building['extracts']))->first();
+        $mined = $buildings->filter(fn ($building) => $building['extraction_rate'] > 0 && in_array($item['class_name'], $building['extracts']))
+            ->sortBy('extraction_rate')->map(fn ($building) => ['building' => $building['name'], 'building_class' => $building['class_name'], 'rate' => (float) $building['extraction_rate'], 'power_used' => (float) $building['power_used']])->values();
         $details = Arr::only(collect($data['items'])->firstWhere('id', $item['id']), ['form', 'description', 'stack_size', 'sink_points', 'energy']);
 
-        return Inertia::render('items/show', ['item' => $item + $details, 'madeBy' => $madeBy, 'usedIn' => $usedIn])
+        return Inertia::render('items/show', ['item' => $item + $details, 'madeBy' => $madeBy, 'usedIn' => $usedIn, 'mined' => $mined])
             ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $details['description'], $extractor['name'] ?? null, $madeBy, $usedIn)]);
     }
 

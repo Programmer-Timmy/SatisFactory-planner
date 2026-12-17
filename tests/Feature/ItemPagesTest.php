@@ -34,6 +34,12 @@ class ItemPagesTest extends TestCase
             ->where('item.sink_points', 3)
             ->where('item.energy', fn ($energy) => (float) $energy === 300.0)
             ->where('item.description', fn ($text) => str_contains($text, 'Coal-Powered Generators') && ! str_contains($text, "\n")));
+        $this->get('/items/coal')->assertInertia(fn ($page) => $page
+            ->where('mined.0.building', 'Miner Mk.1')
+            ->where('mined.0.rate', 60)
+            ->where('mined.0.building_class', 'Build_MinerMk1_C')
+            ->where('madeBy.0.building_class', fn ($class) => str_starts_with($class, 'Build_')));
+        $this->get('/items/iron-plate')->assertInertia(fn ($page) => $page->where('mined', []));
         $this->get('/items/water')->assertSee('Water in Satisfactory. Extracted by the Water Extractor. It&#039;s water.', false)->assertInertia(fn ($page) => $page->where('item.form', 'RF_LIQUID')->where('item.stack_size', 50000));
     }
 
