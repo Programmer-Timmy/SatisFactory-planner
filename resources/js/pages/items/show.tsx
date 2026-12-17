@@ -1,5 +1,4 @@
 import { Crumbs, Num, Panel } from '@/components/panel';
-import { Badge } from '@/components/ui/badge';
 import { CardContent } from '@/components/ui/card';
 import AppLayout from '@/layouts/app-layout';
 import { fmt, iconUrl } from '@/lib/format';
@@ -14,7 +13,6 @@ interface Line {
 
 interface Recipe {
     name: string;
-    is_alternate: boolean;
     building: string;
     power_used: number;
     ingredients: Line[];
@@ -49,10 +47,7 @@ function RecipeList({ title, recipes, current }: { title: string; recipes: Recip
             {recipes.map((recipe) => (
                 <Panel key={recipe.name}>
                     <CardContent className="grid gap-3 p-3.5">
-                        <h3 className="flex flex-wrap items-center gap-2 font-semibold">
-                            {recipe.name}
-                            {recipe.is_alternate && <Badge variant="outline">Alternate</Badge>}
-                        </h3>
+                        <h3 className="font-semibold">{recipe.name}</h3>
                         <div className="grid gap-4 sm:grid-cols-2">
                             <div className="grid gap-1">
                                 <span className="text-muted-foreground text-sm">Needs</span>
