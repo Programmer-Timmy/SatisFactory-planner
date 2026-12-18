@@ -55,7 +55,18 @@ class ItemController extends Controller
         $details = Arr::only(collect($data['items'])->firstWhere('id', $item['id']), ['form', 'description', 'stack_size', 'sink_points', 'energy']);
 
         return Inertia::render('items/show', ['item' => $item + $details, 'madeBy' => $madeBy, 'usedIn' => $usedIn, 'mined' => $mined])
-            ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $details['description'], $extractor['name'] ?? null, $madeBy, $usedIn)]);
+            ->withViewData(['seoTitle' => "{$item['name']}: recipes and rates", 'seoDescription' => $this->description($item['name'], $details['description'], $extractor['name'] ?? null, $madeBy, $usedIn), 'jsonLd' => $this->breadcrumbs($item)]);
+    }
+
+    private function breadcrumbs(array $item): array
+    {
+        $trail = [['Home', route('home')], ['Items', route('items.index')], [$item['name'], route('items.show', $item['slug'])]];
+
+        return [
+            '@context' => 'https://schema.org',
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => collect($trail)->map(fn ($crumb, $index) => ['@type' => 'ListItem', 'position' => $index + 1, 'name' => $crumb[0], 'item' => $crumb[1]])->all(),
+        ];
     }
 
     private function description(string $name, ?string $about, ?string $extractor, Collection $madeBy, Collection $usedIn): string

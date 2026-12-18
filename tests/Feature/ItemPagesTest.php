@@ -43,6 +43,16 @@ class ItemPagesTest extends TestCase
         $this->get('/items/water')->assertSee('Water in Satisfactory. Extracted by the Water Extractor. It&#039;s water.', false)->assertInertia(fn ($page) => $page->where('item.form', 'RF_LIQUID')->where('item.stack_size', 50000));
     }
 
+    public function test_item_page_has_breadcrumb_structured_data(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->get('/items/iron-plate')
+            ->assertSee('"@type":"BreadcrumbList"', false)
+            ->assertSee('"position":3,"name":"Iron Plate","item":"'.route('items.show', 'iron-plate').'"', false);
+        $this->get('/items')->assertDontSee('BreadcrumbList', false);
+    }
+
     public function test_unknown_item_is_not_found(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();
