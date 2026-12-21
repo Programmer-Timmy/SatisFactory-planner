@@ -12,10 +12,10 @@
         <meta property="og:title" content="{{ $seoTitle ?? config('app.name') }}">
         <meta property="og:description" content="{{ $seoDescription ?? 'Plan Satisfactory production lines, see the machines, power and imports you need, and share factories with your friends.' }}">
         <meta property="og:url" content="{{ url()->current() }}">
-        <meta property="og:image" content="{{ asset('images/og.jpg') }}">
-        <meta property="og:image:width" content="1200">
-        <meta property="og:image:height" content="630">
-        <meta name="twitter:card" content="summary_large_image">
+        <meta property="og:image" content="{{ $seoImage ?? asset('images/og.jpg') }}">
+        <meta property="og:image:width" content="{{ isset($seoImage) ? 64 : 1200 }}">
+        <meta property="og:image:height" content="{{ isset($seoImage) ? 64 : 630 }}">
+        <meta name="twitter:card" content="{{ isset($seoImage) ? 'summary' : 'summary_large_image' }}">
         <link rel="icon" href="/favicon.ico" sizes="48x48">
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="apple-touch-icon" href="/apple-touch-icon.png">

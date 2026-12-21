@@ -24,6 +24,15 @@ class ItemPagesTest extends TestCase
                 ->where('usedIn.0.is_alternate', false));
     }
 
+    public function test_item_page_uses_the_item_icon_as_preview_image(): void
+    {
+        $this->artisan('game-data:import')->assertSuccessful();
+
+        $this->get('/items/iron-plate')
+            ->assertSee('<meta property="og:image" content="'.asset('images/items/desc-ironplate-c_64.png').'">', false)
+            ->assertSee('<meta name="twitter:card" content="summary">', false);
+    }
+
     public function test_item_page_has_the_item_details(): void
     {
         $this->artisan('game-data:import')->assertSuccessful();
