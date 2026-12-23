@@ -134,11 +134,14 @@ The queue worker for mails is not part of the schedule. Run `php artisan queue:w
 ```
 git pull
 composer install --no-dev --optimize-autoloader
+npm ci && npm run build
 php artisan migrate --force
 php artisan game-data:import
 php artisan queue:restart
 php artisan config:cache && php artisan route:cache && php artisan view:cache
 ```
+
+Without Node on the server, upload a new `public/build` instead of building there.
 
 Use `php artisan down` before and `php artisan up` after for a longer update. After the first release every database change must be a new migration. Never use `migrate:fresh` on the live database.
 
