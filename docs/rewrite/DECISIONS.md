@@ -53,6 +53,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Helpful links and the changelog are public. A link suggested by a user waits for an admin to approve it, a link suggested by an admin is approved at once. The changelog comes from `database/data/changelog.json`, newest first.
 - Admin pages sit behind the `admin` middleware (`users.is_admin`). There is no separate site owner. An admin cannot change or delete their own account there.
 - Login attempts and 403 or 404 responses are logged in the database and pruned after 90 days (`model:prune`, scheduled daily). Unknown URLs reach the logger through a fallback route.
+- The 403, 404 and 503 pages are Blade views in `resources/views/errors` with one shared `terminal` layout, so they work without React.
 - The admin overview shows daily charts (7, 30 or 90 days) of new users, logins and errors, built from plain HTML with the fixed series colors. Each chart has a hover tooltip and a hidden table for screen readers.
 - Every admin list page has a summary row, a daily chart, a period choice (7, 30 or 90 days) and filters kept in the address, so a view can be shared as a link.
 - Users can switch update mails on or off in their profile (`wants_updates`). An account without a password (Google sign-in) sets a password without a current one and confirms deleting by typing its email address.
