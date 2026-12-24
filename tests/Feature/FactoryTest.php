@@ -193,6 +193,23 @@ class FactoryTest extends TestCase
         $this->assertFalse($first->fresh()->is_built);
     }
 
+    public function test_a_step_keeps_its_group_name_and_can_leave_the_group(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Plastic']);
+        $step = ['recipe_id' => Recipe::where('class_name', 'Recipe_Plastic_C')->firstOrFail()->id, 'rate' => 40, 'clock_speed' => 100];
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [$step + ['group_name' => 'Plastic and rubber']]])->assertSessionHasNoErrors();
+        $saved = $line->steps()->sole();
+        $this->assertSame('Plastic and rubber', $saved->group_name);
+
+        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [['id' => $saved->id, 'group_name' => null] + $step]]);
+        $this->assertNull($saved->fresh()->group_name);
+    }
+
     public function test_a_factory_worker_gets_a_read_only_line(): void
     {
         $worker = User::factory()->create();

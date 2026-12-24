@@ -19,7 +19,7 @@ class SaveProductionLine
             $line->fill(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true])->touch();
 
             $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
-            $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'somersloops', 'is_built', 'is_tested']);
+            $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'somersloops', 'is_built', 'is_tested', 'group_name']);
             $this->sync($line->extractors(), $data['extractors'] ?? [], ['item_id', 'building_id', 'purity', 'count', 'clock_speed'], positioned: false);
             $this->sync($line->extraPower(), $data['extra_power'] ?? [], ['building_id', 'count', 'clock_speed'], positioned: false);
 
