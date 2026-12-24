@@ -26,6 +26,7 @@ type Props = {
     isGoal: boolean;
     canEdit: boolean;
     defaultOpen: boolean;
+    onOpenChange: (open: boolean) => void;
     groups: string[];
     onGroup: (group: string | null) => void;
     onNewGroup: () => void;
@@ -33,7 +34,21 @@ type Props = {
     onRemove: () => void;
 };
 
-export function StepCard({ game, step, result, tracking, isGoal, canEdit, defaultOpen, groups, onGroup, onNewGroup, onChange, onRemove }: Props) {
+export function StepCard({
+    game,
+    step,
+    result,
+    tracking,
+    isGoal,
+    canEdit,
+    defaultOpen,
+    onOpenChange,
+    groups,
+    onGroup,
+    onNewGroup,
+    onChange,
+    onRemove,
+}: Props) {
     const [open, setOpen] = useState(defaultOpen);
     const recipe = game.recipe.get(step.recipe_id);
     const building = recipe ? game.building.get(recipe.building_id) : undefined;
@@ -44,7 +59,16 @@ export function StepCard({ game, step, result, tracking, isGoal, canEdit, defaul
     return (
         <Panel>
             <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
-                <Button variant="ghost" size="icon" aria-label={`Details of ${recipeName}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Details of ${recipeName}`}
+                    aria-expanded={open}
+                    onClick={() => {
+                        setOpen(!open);
+                        onOpenChange(!open);
+                    }}
+                >
                     <ChevronDown className={cn('transition-transform', open && 'rotate-180')} />
                 </Button>
                 <fieldset disabled={!canEdit} className="min-w-[220px] flex-1">

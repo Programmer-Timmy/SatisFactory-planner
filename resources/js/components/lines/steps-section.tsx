@@ -8,7 +8,7 @@ import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingCount, type Keyed } from '@/lib/lines';
 import type { StepRow } from '@/types/models';
 import { ChevronsUpDown, LayoutGrid, List, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 type Props = {
     game: GameLookup;
@@ -41,6 +41,7 @@ export function StepsSection({
 }: Props) {
     const [allOpen, setAllOpen] = useState({ open: steps.length <= 5, version: 0 });
     const [closedGroups, setClosedGroups] = useState<string[]>([]);
+    const openSteps = useRef(new Map<string, boolean>());
 
     const groups = [...new Set(steps.flatMap((step) => (step.group_name ? [step.group_name] : [])))];
     const sections = steps.reduce<{ name: string | null; indexes: number[] }[]>((list, step, index) => {
@@ -57,6 +58,15 @@ export function StepsSection({
         onUpdate(uid, { group_name: `Group ${number}` });
     };
 
+    const renameGroup = (name: string, next: string, indexes: number[]) => {
+        const merges = next !== name && groups.includes(next);
+        if (merges && !confirm(`Merge ${name} into ${next}?`)) return false;
+        if (!merges) setClosedGroups((closed) => closed.map((item) => (item === name ? next : item)));
+        indexes.forEach((i) => onUpdate(steps[i].uid, { group_name: next }));
+
+        return true;
+    };
+
     const card = (index: number) => {
         const step = steps[index];
 
@@ -68,7 +78,8 @@ export function StepsSection({
                 result={results[index]}
                 tracking={tracking}
                 canEdit={canEdit}
-                defaultOpen={allOpen.open || addedSteps.includes(step.uid)}
+                defaultOpen={openSteps.current.get(step.uid) ?? (allOpen.open || addedSteps.includes(step.uid))}
+                onOpenChange={(open) => openSteps.current.set(step.uid, open)}
                 isGoal={results[index].left > 0 && goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)}
                 groups={groups}
                 onGroup={(group_name) => onUpdate(step.uid, { group_name })}
@@ -92,7 +103,10 @@ export function StepsSection({
                             variant="ghost"
                             size="sm"
                             data-shortcut="e"
-                            onClick={() => setAllOpen((all) => ({ open: !all.open, version: all.version + 1 }))}
+                            onClick={() => {
+                                openSteps.current.clear();
+                                setAllOpen((all) => ({ open: !all.open, version: all.version + 1 }));
+                            }}
                         >
                             <ChevronsUpDown />
                             {allOpen.open ? 'Collapse all' : 'Expand all'}
@@ -146,7 +160,7 @@ export function StepsSection({
                             onToggle={() =>
                                 setClosedGroups((closed) => (closed.includes(name) ? closed.filter((item) => item !== name) : [...closed, name]))
                             }
-                            onRename={(group_name) => indexes.forEach((i) => onUpdate(steps[i].uid, { group_name }))}
+                            onRename={(next) => renameGroup(name, next, indexes)}
                         >
                             {indexes.map(card)}
                         </StepGroup>

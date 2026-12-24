@@ -27,7 +27,7 @@ type Props = {
     open: boolean;
     canEdit: boolean;
     onToggle: () => void;
-    onRename: (name: string) => void;
+    onRename: (name: string) => boolean;
     children: ReactNode;
 };
 
@@ -51,7 +51,10 @@ export function StepGroup({ game, name, itemIds, machines, power, open, canEdit,
                     disabled={!canEdit}
                     aria-label="Group name"
                     className="font-display h-8 w-48 text-base font-semibold tracking-[0.04em]"
-                    onBlur={(event) => (event.target.value.trim() ? onRename(event.target.value.trim()) : (event.target.value = name))}
+                    onBlur={(event) => {
+                        const next = event.target.value.trim();
+                        if (!next || !onRename(next)) event.target.value = name;
+                    }}
                     onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
                 />
                 <div className="flex items-center gap-1">
