@@ -2,12 +2,13 @@ import type { LineResult } from '@/calc';
 import { RecipeSelect } from '@/components/game/recipe-select';
 import { StepsTable } from '@/components/game/steps-table';
 import { StepCard } from '@/components/lines/step-card';
+import { StepGroup } from '@/components/lines/step-group';
 import { Button } from '@/components/ui/button';
 import type { GameLookup } from '@/hooks/use-game-data';
-import type { Keyed } from '@/lib/lines';
+import { buildingCount, type Keyed } from '@/lib/lines';
 import type { StepRow } from '@/types/models';
 import { ChevronsUpDown, LayoutGrid, List, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 type Props = {
     game: GameLookup;
@@ -39,6 +40,55 @@ export function StepsSection({
     onAdd,
 }: Props) {
     const [allOpen, setAllOpen] = useState({ open: steps.length <= 5, version: 0 });
+    const [closedGroups, setClosedGroups] = useState<string[]>([]);
+    const openSteps = useRef(new Map<string, boolean>());
+
+    const groups = [...new Set(steps.flatMap((step) => (step.group_name ? [step.group_name] : [])))];
+    const sections = steps.reduce<{ name: string | null; indexes: number[] }[]>((list, step, index) => {
+        const section = step.group_name ? list.find((item) => item.name === step.group_name) : undefined;
+        if (section) section.indexes.push(index);
+        else list.push({ name: step.group_name ?? null, indexes: [index] });
+
+        return list;
+    }, []);
+
+    const newGroup = (uid: string) => {
+        let number = groups.length + 1;
+        while (groups.includes(`Group ${number}`)) number++;
+        onUpdate(uid, { group_name: `Group ${number}` });
+    };
+
+    const renameGroup = (name: string, next: string, indexes: number[]) => {
+        const merges = next !== name && groups.includes(next);
+        if (merges && !confirm(`Merge ${name} into ${next}?`)) return false;
+        if (!merges) setClosedGroups((closed) => closed.map((item) => (item === name ? next : item)));
+        indexes.forEach((i) => onUpdate(steps[i].uid, { group_name: next }));
+
+        return true;
+    };
+
+    const card = (index: number) => {
+        const step = steps[index];
+
+        return (
+            <StepCard
+                key={`${step.uid}:${allOpen.version}`}
+                game={game}
+                step={step}
+                result={results[index]}
+                tracking={tracking}
+                canEdit={canEdit}
+                defaultOpen={openSteps.current.get(step.uid) ?? (allOpen.open || addedSteps.includes(step.uid))}
+                onOpenChange={(open) => openSteps.current.set(step.uid, open)}
+                isGoal={results[index].left > 0 && goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)}
+                groups={groups}
+                onGroup={(group_name) => onUpdate(step.uid, { group_name })}
+                onNewGroup={() => newGroup(step.uid)}
+                onChange={(patch) => onUpdate(step.uid, patch)}
+                onRemove={() => onRemove(step.uid)}
+            />
+        );
+    };
 
     return (
         <>
@@ -53,7 +103,10 @@ export function StepsSection({
                             variant="ghost"
                             size="sm"
                             data-shortcut="e"
-                            onClick={() => setAllOpen((all) => ({ open: !all.open, version: all.version + 1 }))}
+                            onClick={() => {
+                                openSteps.current.clear();
+                                setAllOpen((all) => ({ open: !all.open, version: all.version + 1 }));
+                            }}
                         >
                             <ChevronsUpDown />
                             {allOpen.open ? 'Collapse all' : 'Expand all'}
@@ -91,20 +144,28 @@ export function StepsSection({
                     onChange={(index, patch) => onUpdate(steps[index].uid, patch)}
                 />
             ) : (
-                steps.map((step, index) => (
-                    <StepCard
-                        key={`${step.uid}:${allOpen.version}`}
-                        game={game}
-                        step={step}
-                        result={results[index]}
-                        tracking={tracking}
-                        canEdit={canEdit}
-                        defaultOpen={allOpen.open || addedSteps.includes(step.uid)}
-                        isGoal={results[index].left > 0 && goalItems.has(game.recipe.get(step.recipe_id)?.products[0]?.item_id ?? -1)}
-                        onChange={(patch) => onUpdate(step.uid, patch)}
-                        onRemove={() => onRemove(step.uid)}
-                    />
-                ))
+                sections.map(({ name, indexes }) =>
+                    name === null ? (
+                        card(indexes[0])
+                    ) : (
+                        <StepGroup
+                            key={`group:${name}`}
+                            game={game}
+                            name={name}
+                            itemIds={[...new Set(indexes.flatMap((i) => game.recipe.get(steps[i].recipe_id)?.products[0]?.item_id ?? []))]}
+                            machines={indexes.reduce((sum, i) => sum + buildingCount(results[i].build), 0)}
+                            power={indexes.reduce((sum, i) => sum + results[i].power, 0)}
+                            open={!closedGroups.includes(name)}
+                            canEdit={canEdit}
+                            onToggle={() =>
+                                setClosedGroups((closed) => (closed.includes(name) ? closed.filter((item) => item !== name) : [...closed, name]))
+                            }
+                            onRename={(next) => renameGroup(name, next, indexes)}
+                        >
+                            {indexes.map(card)}
+                        </StepGroup>
+                    ),
+                )
             )}
             {canEdit && (
                 <RecipeSelect game={game} onSelect={onAdd}>

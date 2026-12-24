@@ -27,6 +27,7 @@ class SaveProductionLineRequest extends FormRequest
             'steps.*.somersloops' => ['integer', 'min:0', 'max:4'],
             'steps.*.is_built' => ['boolean'],
             'steps.*.is_tested' => ['boolean'],
+            'steps.*.group_name' => ['nullable', 'string', 'max:50'],
             'extra_power' => ['array'],
             'extra_power.*.id' => ['nullable', 'integer'],
             'extra_power.*.building_id' => ['required', 'exists:buildings,id'],
