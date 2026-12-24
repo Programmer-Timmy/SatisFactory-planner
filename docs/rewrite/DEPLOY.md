@@ -12,7 +12,7 @@ Steps for a Virtualmin host with PHP, MySQL or MariaDB and SSH. The old site sta
 ## 2. Server setup
 
 - PHP 8.2 or newer. Set it under Server Configuration, PHP Options.
-- PHP extensions: `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `intl`.
+- PHP extensions: `pdo_mysql`, `mbstring`, `xml`, `curl`, `zip`, `bcmath`, `intl`, and `pcntl` for Reverb.
 - Composer on the server, run as the domain user.
 - Put the app in the home directory of the virtual server, for example `~/app`, not in `public_html`.
 - Set the website document root to `~/app/public` (Server Configuration, Website Options, Website documents sub-directory). Only `public/` may be reachable from the web. `.env` and `vendor` must stay outside it.
@@ -25,7 +25,7 @@ Over SSH as the domain user:
 ```
 git clone <repository> ~/app
 cd ~/app
-git checkout feature/laravel-rewrite
+git checkout main
 ```
 
 Without git, upload the files yourself. Never upload `.env`, `node_modules`, `vendor` or `database/database.sqlite`.
@@ -121,7 +121,64 @@ Add it under Scheduled Cron Jobs in Virtualmin, as the domain user.
 
 The queue worker for mails is not part of the schedule. Run `php artisan queue:work --tries=3 --backoff=60` continuously as a service.
 
-## 10. Check
+## 10. Reverb (live updates)
+
+Reverb is optional. With `BROADCAST_CONNECTION=log` the site works without it.
+
+Add to `.env`, then run `php artisan config:cache`:
+
+```
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=<random number>
+REVERB_APP_KEY=<openssl rand -hex 16>
+REVERB_APP_SECRET=<openssl rand -hex 32>
+REVERB_HOST=127.0.0.1
+REVERB_PORT=8080
+REVERB_SCHEME=http
+REVERB_SERVER_HOST=127.0.0.1
+REVERB_SERVER_PORT=8080
+```
+
+Reverb only listens on the server itself. If port 8080 is taken, change both ports and the proxy rule.
+
+Run it as a service next to the queue worker, for example `/etc/systemd/system/satisfactory-reverb.service`:
+
+```
+[Unit]
+Description=Satisfactory Planner Reverb
+After=network.target
+
+[Service]
+User=<domain user>
+WorkingDirectory=/home/<domain user>/app
+ExecStart=/usr/bin/php artisan reverb:start
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```
+systemctl daemon-reload
+systemctl enable --now satisfactory-reverb
+```
+
+Browsers connect over the normal https address, so the web server passes the websocket on. For Apache, enable the modules as root:
+
+```
+a2enmod proxy proxy_http proxy_wstunnel
+```
+
+Then add this to the SSL virtual host (in Virtualmin: Configure SSL Website, Edit Directives) and restart Apache:
+
+```
+ProxyPass "/app/" "ws://127.0.0.1:8080/app/"
+ProxyPassReverse "/app/" "ws://127.0.0.1:8080/app/"
+```
+
+Check with `curl -i https://<your domain>/app/<key> --http1.1 -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Sec-WebSocket-Version: 13" -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="`. The answer starts with `101 Switching Protocols` and `pusher:connection_established`. Stop it with Ctrl+C.
+
+## 11. Check
 
 - Open the site over https and sign in.
 - Sign in with Google.
@@ -139,6 +196,7 @@ php artisan migrate --force
 php artisan game-data:import
 php artisan queue:restart
 php artisan config:cache && php artisan route:cache && php artisan view:cache
+php artisan reverb:restart
 ```
 
 Without Node on the server, upload a new `public/build` instead of building there.
