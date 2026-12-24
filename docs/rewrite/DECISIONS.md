@@ -131,5 +131,5 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 ## Git
 
-- Work on `feature/laravel-rewrite`. Other work gets `feature/`, `bug/` or `task/` branches in kebab-case, linked to an issue.
+- Work gets `feature/`, `bug/` or `task/` branches in kebab-case, linked to an issue. A large feature gets one `feature/` branch that the pull requests of its sub-issues merge into, before one pull request to `main`.
 - A pull request description has `Closes #<issue>`. Do not open a pull request unless asked.
