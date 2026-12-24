@@ -125,7 +125,7 @@ The queue worker for mails is not part of the schedule. Run `php artisan queue:w
 
 Reverb is optional. With `BROADCAST_CONNECTION=log` the site works without it.
 
-Add to `.env`, then run `php artisan config:cache`:
+Add to `.env`, then run `php artisan config:cache` and `php artisan queue:restart`, so the queue worker uses the new settings:
 
 ```
 BROADCAST_CONNECTION=reverb
@@ -141,18 +141,19 @@ REVERB_SERVER_PORT=8080
 
 Reverb only listens on the server itself. If port 8080 is taken, change both ports and the proxy rule.
 
-Run it as a service next to the queue worker, for example `/etc/systemd/system/satisfactory-reverb.service`:
+Run it as a service next to the queue worker, for example `/etc/systemd/system/satisfactory-reverb.service`. `/usr/bin/php` may be another version than the one chosen in Virtualmin, so use the versioned binary, such as `/usr/bin/php8.4`:
 
 ```
 [Unit]
 Description=Satisfactory Planner Reverb
-After=network.target
+After=network.target mariadb.service mysql.service
 
 [Service]
 User=<domain user>
 WorkingDirectory=/home/<domain user>/app
-ExecStart=/usr/bin/php artisan reverb:start
+ExecStart=/usr/bin/php8.4 artisan reverb:start
 Restart=always
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

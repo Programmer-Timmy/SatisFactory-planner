@@ -50,7 +50,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 
 ## Live collaboration
 
-- Several people edit one production line at the same time through Laravel Reverb (#124). Each step can go live on its own: presence on a line, then changes per field after about 0.3 s (also in the diagram and in imports from other lines of the factory), then live typing with a colored border and name on the field or step.
+- Several people edit one production line at the same time through Laravel Reverb (#124). It is built in three phases that can each go live on their own: first presence on a line, then changes per field after about 0.3 s (also in the diagram and in imports from other lines of the factory), then live typing with a colored border and name on the field or step.
 - The server decides the order and the last change to a field wins. Deleting beats editing. No CRDT.
 - After a lost connection every change carries the old value. If someone else changed the field in the meantime, their value stays and the user is told what was not applied. A removed step stays removed.
 - Undo only reverts your own changes and skips fields that someone else changed afterwards.
