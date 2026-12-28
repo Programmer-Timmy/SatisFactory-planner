@@ -6,14 +6,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class ProductionLine extends Model
 {
     protected $guarded = [];
 
+    protected $dateFormat = 'Y-m-d H:i:s.u';
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
+    }
+
+    public function nextVersion(): Carbon
+    {
+        return max(now(), $this->updated_at?->copy()->addMicrosecond());
     }
 
     public function scopeWithDetails(Builder $query): void

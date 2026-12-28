@@ -114,6 +114,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::middleware('can:update,factory')->group(function () {
             Route::post('factories/{factory}/lines', [ProductionLineController::class, 'store'])->name('factories.lines.store');
             Route::match(['put', 'patch'], 'factories/{factory}/lines/{line}', [ProductionLineController::class, 'update'])->name('factories.lines.update');
+            Route::patch('factories/{factory}/lines/{line}/changes', [ProductionLineController::class, 'changes'])->name('factories.lines.changes');
             Route::delete('factories/{factory}/lines/{line}', [ProductionLineController::class, 'destroy'])->name('factories.lines.destroy');
         });
     });

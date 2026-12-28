@@ -42,6 +42,7 @@ class FactoryAuthorizationTest extends TestCase
             ['put', "/factories/{$f}/power-plants", 'supervisor'],
             ['post', "/factories/{$f}/lines", 'supervisor'],
             ['put', "/factories/{$f}/lines/{$this->lineId}", 'supervisor'],
+            ['patch', "/factories/{$f}/lines/{$this->lineId}/changes", 'supervisor'],
             ['delete', "/factories/{$f}/lines/{$this->lineId}", 'supervisor'],
             ['post', "/factories/{$f}/members", 'engineer'],
             ['patch', "/factories/{$f}/members/{$this->member->id}", 'engineer'],

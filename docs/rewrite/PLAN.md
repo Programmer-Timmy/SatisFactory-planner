@@ -5,7 +5,7 @@ The visual direction is in [`mockup.html`](mockup.html). Open it in a browser fr
 
 ## Status
 
-Phases 1 to 8 and 10 are done in a first version. Phase 9 is dropped. Phase 11 has the import and redirects, the cutover itself is not done.
+The new site is live. Phases 1 to 8, 10 and 11 are done in a first version and phase 9 is dropped. New features are now being added, starting with live collaboration on a production line (#124).
 
 | Phase | State |
 |-------|-------|
@@ -19,7 +19,7 @@ Phases 1 to 8 and 10 are done in a first version. Phase 9 is dropped. Phase 11 h
 | 8 Diagram and checklist | Done, with build progress in the diagram |
 | 9 Dedicated server | Dropped, it does not fit a planner |
 | 10 Admin | Done: users, logins, errors, site settings, update mail |
-| 11 Legacy import and cutover | `legacy:import` and the old URL redirects are done. The trial run on a production dump and the switch of the domain are not. |
+| 11 Legacy import and cutover | Done |
 
 ### Decisions that differ from the plan
 

@@ -4,6 +4,7 @@ import { ConfirmFillDialog } from '@/components/lines/confirm-fill-dialog';
 import { GoalsPanel } from '@/components/lines/goals-panel';
 import { InputsPanel } from '@/components/lines/inputs-panel';
 import { LeftOverPanel } from '@/components/lines/left-over-panel';
+import { LinePresence } from '@/components/lines/line-presence';
 import { LineSummary } from '@/components/lines/line-summary';
 import { LineTitle } from '@/components/lines/line-title';
 import { LineToolbar } from '@/components/lines/line-toolbar';
@@ -12,6 +13,7 @@ import { Crumbs } from '@/components/panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useGameData } from '@/hooks/use-game-data';
 import { useLineInputs } from '@/hooks/use-line-inputs';
+import { useLinePresence } from '@/hooks/use-line-presence';
 import { useLineSave } from '@/hooks/use-line-save';
 import { useLineState } from '@/hooks/use-line-state';
 import { useLineSteps } from '@/hooks/use-line-steps';
@@ -36,7 +38,10 @@ interface Props {
 
 export default function Show({ factory, role, line, otherLines, demo = false }: Props) {
     const canEdit = role !== 'factory_worker';
-    const { user } = usePage<SharedData>().props.auth;
+    const {
+        auth: { user },
+        reverbKey,
+    } = usePage<SharedData>().props;
     const { game, error } = useGameData();
     const lineState = useLineState(line);
     const { name, isActive, goals, steps, extraPower, extractors, imports } = lineState;
@@ -45,13 +50,22 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
     const [importOpen, setImportOpen] = useState(false);
     const [table, setTable] = useLineViewPreference();
 
-    const { state, saveError, save } = useLineSave({
+    const { state, saveError, save, refresh, markDeleted } = useLineSave({
         demo,
         factoryId: factory.id,
         lineId: line.id,
         updatedAt: line.updated_at,
         payload: lineState.payload,
         contentKey: lineState.contentKey,
+        replaceLine: lineState.replaceLine,
+    });
+    const present = useLinePresence(demo ? null : reverbKey, factory.id, line.id, {
+        onSaved: refresh,
+        onDeleted: () => {
+            const clean = markDeleted();
+            alert('This line was deleted.');
+            if (clean) openFactory(factory.id);
+        },
     });
     useShortcuts({ f: () => save(() => (demo ? openHome() : openFactory(factory.id))) });
 
@@ -109,6 +123,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                     />
                 </div>
 
+                <LinePresence users={present} userId={user?.id} />
                 {!canEdit && (
                     <Alert className="mb-4">
                         <AlertDescription>You can only view this production line.</AlertDescription>
