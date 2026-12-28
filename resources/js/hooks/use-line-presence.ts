@@ -45,16 +45,19 @@ export function useLinePresence(key: string | null, factoryId: number, lineId: n
                 },
             });
             echo.connector.onConnectionChange((status) => {
-                latest.current.onConnection(status === 'connected');
-                if (status !== 'connected') setUsers([]);
+                if (status === 'connected') return;
+                latest.current.onConnection(false);
+                setUsers([]);
             });
             echo.join(`factories.${factoryId}.lines.${lineId}`)
                 .here((all: PresentUser[]) => {
                     setUsers(all);
+                    latest.current.onConnection(true);
                     latest.current.onJoin();
                 })
                 .joining((user: PresentUser) => setUsers((all) => [...all, user]))
                 .leaving((user: PresentUser) => setUsers((all) => all.filter(({ id }) => id !== user.id)))
+                .error(() => latest.current.onConnection(false))
                 .listen('.LineSaved', () => latest.current.onSaved())
                 .listen('.LineDeleted', () => latest.current.onDeleted());
         });

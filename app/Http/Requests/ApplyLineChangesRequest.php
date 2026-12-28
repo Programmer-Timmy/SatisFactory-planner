@@ -30,6 +30,8 @@ class ApplyLineChangesRequest extends SaveProductionLineRequest
             }
         }
 
+        $rules['goals.add.*.position'] = $rules['steps.add.*.position'] = ['integer', 'min:0'];
+
         $rules['imports.add.*.exporting_line_id'] = [
             'required',
             'integer',
@@ -38,6 +40,14 @@ class ApplyLineChangesRequest extends SaveProductionLineRequest
         ];
 
         return $rules;
+    }
+
+    public function attributes(): array
+    {
+        return collect($this->rules())->keys()
+            ->reject(fn ($key) => str_ends_with($key, '*'))
+            ->mapWithKeys(fn ($key) => [$key => str($key)->replaceMatches('/\.(old|value)$/', '')->afterLast('.')->replace('_', ' ')->value()])
+            ->all();
     }
 
     private function updateRules(string $prefix, array $fields): array

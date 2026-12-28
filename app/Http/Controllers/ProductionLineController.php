@@ -27,18 +27,14 @@ class ProductionLineController extends Controller
 
     public function show(Request $request, Factory $factory, ProductionLine $line): Response|JsonResponse
     {
-        $line->load(['goals', 'steps', 'extraPower', 'extractors', 'imports']);
-
         if ($request->wantsJson()) {
-            return response()->json(['line' => $line]);
+            return response()->json($this->lineProps($factory, $line));
         }
 
         return Inertia::render('lines/show', [
             'factory' => ['id' => $factory->id, 'name' => $factory->name],
             'role' => $factory->roleOf($request->user())->value,
-            'line' => $line,
-            'otherLines' => $factory->lines()->whereKeyNot($line->id)->withDetails()->get(),
-        ]);
+        ] + $this->lineProps($factory, $line));
     }
 
     public function update(SaveProductionLineRequest $request, SaveProductionLine $save, Factory $factory, ProductionLine $line): RedirectResponse
@@ -57,7 +53,7 @@ class ProductionLineController extends Controller
         $result = $apply->handle($line, $request->validated());
         $this->signal($line, 'LineSaved');
 
-        return response()->json($result);
+        return response()->json($result + $this->lineProps($factory, $line->refresh()));
     }
 
     public function destroy(Factory $factory, ProductionLine $line): RedirectResponse
@@ -66,6 +62,14 @@ class ProductionLineController extends Controller
         $this->signal($line, 'LineDeleted');
 
         return to_route('factories.show', $factory);
+    }
+
+    private function lineProps(Factory $factory, ProductionLine $line): array
+    {
+        return [
+            'line' => $line->load(['goals', 'steps', 'extraPower', 'extractors', 'imports']),
+            'otherLines' => $factory->lines()->whereKeyNot($line->id)->withDetails()->get(),
+        ];
     }
 
     private function signal(ProductionLine $line, string $event): void

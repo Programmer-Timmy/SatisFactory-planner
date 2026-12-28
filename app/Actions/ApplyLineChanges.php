@@ -5,6 +5,7 @@ namespace App\Actions;
 use App\Http\Requests\SaveProductionLineRequest;
 use App\Models\ProductionLine;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -35,13 +36,18 @@ class ApplyLineChanges
                         continue;
                     }
 
-                    $position = in_array($kind, ['goals', 'steps']) ? ['position' => $line->$relation()->reorder()->max('position') + 1] : [];
-                    $added = $line->$relation()->firstOrCreate(Arr::only($row, $keys), $row + $position)->wasRecentlyCreated;
-                    $changed += $added;
+                    if ($line->$relation()->where(Arr::only($row, $keys))->exists()) {
+                        $values = Arr::except($row, [...$keys, 'position']);
+                        $changes[$kind]['update'][] = Arr::only($row, $keys) + array_map(fn ($value) => ['old' => null, 'value' => $value], $values);
 
-                    if (! $added && $kind === 'imports') {
-                        $changes[$kind]['update'][] = ['rate' => ['old' => null, 'value' => $row['rate']]] + $row;
+                        continue;
                     }
+
+                    if (in_array($kind, ['goals', 'steps'])) {
+                        $row['position'] = $this->makeRoom($line->$relation(), $row['position'] ?? null);
+                    }
+                    $line->$relation()->create($row);
+                    $changed++;
                 }
 
                 foreach ($changes[$kind]['update'] ?? [] as $row) {
@@ -67,6 +73,17 @@ class ApplyLineChanges
 
             return ['updated_at' => $line->updated_at?->toJSON(), 'skipped' => $skipped];
         });
+    }
+
+    private function makeRoom(HasMany $rows, ?int $index): int
+    {
+        $at = $index === null ? null : $rows->clone()->skip($index)->value('position');
+        if ($at === null) {
+            return $rows->clone()->reorder()->max('position') + 1;
+        }
+        $rows->clone()->reorder()->where('position', '>=', $at)->increment('position');
+
+        return $at;
     }
 
     private function update(Model $model, array $fields, bool $live): array

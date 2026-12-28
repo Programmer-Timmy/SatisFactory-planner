@@ -1,12 +1,13 @@
 import { useLineSave } from '@/hooks/use-line-save';
 import { payloadOf, useLineState } from '@/hooks/use-line-state';
 import type { Skipped } from '@/lib/line-changes';
-import { fetchLine, HttpError, sendChanges } from '@/services/lines';
+import { fetchLine, HttpError, keepPage, sendChanges } from '@/services/lines';
 import type { LineData } from '@/types/models';
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/services/lines', async (original) => ({
+    keepPage: vi.fn(),
     HttpError: (await original<typeof import('@/services/lines')>()).HttpError,
     fetchLine: vi.fn(),
     sendChanges: vi.fn(),
@@ -26,7 +27,8 @@ const line: LineData = {
     imports: [],
 };
 const skipped: Skipped = { line: [], goals: [], steps: [], extractors: [], extra_power: [], imports: [] };
-const ok = { updated_at: '2026-01-01T10:00:01.000000Z', skipped };
+const page = (line: LineData) => ({ line, otherLines: [] });
+const ok = () => ({ ...page(server), skipped });
 
 let server: LineData;
 
@@ -55,10 +57,12 @@ describe('saving changes', () => {
     beforeEach(() => {
         vi.useFakeTimers();
         server = { ...line, updated_at: '2026-01-01T10:00:05.000000Z' };
-        vi.mocked(sendChanges).mockReset().mockResolvedValue(ok);
+        vi.mocked(sendChanges)
+            .mockReset()
+            .mockImplementation(async () => ok());
         vi.mocked(fetchLine)
             .mockReset()
-            .mockImplementation(async () => server);
+            .mockImplementation(async () => page(server));
     });
     afterEach(() => vi.useRealTimers());
 
@@ -105,14 +109,14 @@ describe('saving changes', () => {
     it('drops a fetch that was overtaken by a save', async () => {
         const { result } = setup();
         await wait();
-        let answer: (next: LineData) => void;
+        let answer: (next: ReturnType<typeof page>) => void;
         vi.mocked(fetchLine).mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
         act(() => result.current.refresh());
         act(() => result.current.setName('Mine'));
         server = { ...server, name: 'Mine' };
         await wait();
 
-        await act(async () => answer({ ...line, updated_at: '2026-01-01T10:00:09.000000Z' }));
+        await act(async () => answer(page({ ...line, updated_at: '2026-01-01T10:00:09.000000Z' })));
 
         expect(result.current.name).toBe('Mine');
     });
@@ -136,7 +140,7 @@ describe('saving changes', () => {
     it('takes the value of someone else when it is refused', async () => {
         const { result } = setup();
         await wait();
-        vi.mocked(sendChanges).mockResolvedValueOnce({ ...ok, skipped: { ...skipped, line: [{ field: 'name', current: 'Theirs' }] } });
+        vi.mocked(sendChanges).mockImplementationOnce(async () => ({ ...ok(), skipped: { ...skipped, line: [{ field: 'name' }] } }));
         act(() => result.current.setName('Mine'));
         server = { ...server, name: 'Theirs' };
         await wait();
@@ -168,7 +172,7 @@ describe('saving changes', () => {
         server = { ...server, goals: [{ uid, item_id: 1, rate: 5 }] };
         await wait();
 
-        expect(sent(0).goals).toEqual({ add: [{ uid, item_id: 1, rate: 5 }], update: [], delete: [] });
+        expect(sent(0).goals).toEqual({ add: [{ uid, item_id: 1, rate: 5, position: 0 }], update: [], delete: [] });
         expect(result.current.goals.map((goal) => goal.uid)).toEqual([uid]);
     });
 
@@ -180,11 +184,65 @@ describe('saving changes', () => {
             { ...line, updated_at: '2025-01-01T10:00:00.000000Z', name: 'Old' },
             { ...server, id: 3, name: 'Other' },
         ]) {
-            vi.mocked(fetchLine).mockResolvedValueOnce(answer);
+            vi.mocked(fetchLine).mockResolvedValueOnce(page(answer));
             await act(async () => result.current.refresh());
         }
 
         expect(result.current.name).toBe('Plates');
+    });
+
+    it('does not fetch again after a save and keeps the page current', async () => {
+        const { result } = setup();
+        await wait();
+        act(() => result.current.setName('Mine'));
+        server = { ...server, name: 'Mine' };
+        await wait();
+
+        expect(fetchLine).toHaveBeenCalledTimes(1);
+        expect(keepPage).toHaveBeenLastCalledWith(expect.objectContaining({ line: server }));
+    });
+
+    it('fetches again when a signal arrived during a save', async () => {
+        const { result } = setup();
+        await wait();
+        let answer: () => void;
+        vi.mocked(sendChanges).mockImplementationOnce(() => new Promise((resolve) => (answer = () => resolve(ok()))));
+        act(() => result.current.setName('Mine'));
+        server = { ...server, name: 'Mine' };
+        await wait();
+        act(() => result.current.refresh());
+
+        await act(async () => answer());
+
+        expect(fetchLine).toHaveBeenCalledTimes(2);
+    });
+
+    it('tries a failed fetch again', async () => {
+        vi.mocked(fetchLine).mockRejectedValueOnce(new TypeError('offline'));
+        const { result } = setup();
+        server = { ...server, name: 'Theirs' };
+        await wait(2500);
+
+        expect(result.current.name).toBe('Theirs');
+    });
+
+    it('adds a goal again that was brought back after a delete without an answer', async () => {
+        const { result } = setup();
+        await wait();
+        act(() => result.current.addGoal(1, 5));
+        const goals = result.current.goals;
+        server = { ...server, goals };
+        await wait(1000);
+        vi.mocked(sendChanges).mockRejectedValueOnce(new TypeError('offline'));
+        act(() => result.current.setGoals([]));
+        server = { ...server, goals: [] };
+        await wait();
+        act(() => result.current.history.undo());
+        vi.mocked(sendChanges).mockImplementationOnce(async () => ({ ...page({ ...server, goals }), skipped }));
+        await wait(2500);
+
+        expect(sent(2).goals).toMatchObject({ add: [{ uid: goals[0].uid }] });
+        expect(result.current.goals).toHaveLength(1);
     });
 
     it('stops saving a deleted line', async () => {

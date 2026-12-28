@@ -1,4 +1,4 @@
-import { applySkipped, describeRefused, diffLine, rebaseLine, type Skipped } from '@/lib/line-changes';
+import { describeRefused, diffLine, rebaseLine, refusedOf, type Skipped } from '@/lib/line-changes';
 import type { LinePayload } from '@/services/lines';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +23,7 @@ describe('diffLine', () => {
         const next = { ...line, steps: [{ ...step, uid: 'b' }], imports: [input] };
 
         expect(diffLine(line, next)).toEqual({
-            steps: { add: [{ ...step, uid: 'b' }], update: [], delete: ['a'] },
+            steps: { add: [{ ...step, uid: 'b', position: 0 }], update: [], delete: ['a'] },
             imports: { add: [input], update: [], delete: [] },
         });
         expect(diffLine(next, { ...next, imports: [] })).toEqual({
@@ -51,7 +51,7 @@ describe('rebaseLine', () => {
     });
 
     it('knows its own value from a request without an answer', () => {
-        const merged = rebaseLine(line, withStep({ rate: 25 }), withStep({ rate: 20 }), [withStep({ rate: 20 })]);
+        const merged = rebaseLine(line, withStep({ rate: 25 }), withStep({ rate: 20 }), [{ base: line, sent: withStep({ rate: 20 }) }]);
 
         expect(diffLine(merged.base, merged.local)).toEqual({
             steps: { add: [], update: [{ uid: 'a', rate: { old: 20, value: 25 } }], delete: [] },
@@ -61,10 +61,20 @@ describe('rebaseLine', () => {
     it('does not add a row twice and still deletes one that was added without an answer', () => {
         const empty = { ...line, steps: [] };
 
-        expect(diffLine(rebaseLine(empty, line, line, [line]).base, line)).toBeNull();
-        const deleted = rebaseLine(empty, empty, line, [line]);
+        const lost = [{ base: empty, sent: line }];
+
+        expect(diffLine(rebaseLine(empty, line, line, lost).base, line)).toBeNull();
+        const deleted = rebaseLine(empty, empty, line, lost);
         expect(deleted.local.steps).toEqual([]);
         expect(diffLine(deleted.base, deleted.local)?.steps).toMatchObject({ delete: ['a'] });
+    });
+
+    it('adds a row again that was brought back after a delete without an answer', () => {
+        const gone = { ...line, steps: [] };
+        const merged = rebaseLine(line, line, gone, [{ base: line, sent: gone }]);
+
+        expect(merged.local.steps).toEqual([step]);
+        expect(diffLine(merged.base, merged.local)?.steps).toMatchObject({ add: [{ uid: 'a', position: 0 }] });
     });
 
     it('lets a delete win over an edit', () => {
@@ -79,31 +89,21 @@ describe('rebaseLine', () => {
     });
 });
 
-describe('applySkipped', () => {
+describe('refusedOf', () => {
     const sent = withStep({ rate: 20 });
-    const skipped = { ...none, steps: [{ uid: 'a', field: 'rate', current: '30.0000' }] };
+    const theirs = withStep({ rate: 30 });
+    const skipped = { ...none, steps: [{ uid: 'a', field: 'rate' }] };
 
-    it('takes the value of the other and reports it', () => {
-        const applied = applySkipped(sent, sent, skipped, []);
+    it('names what was not applied', () => {
+        const names = { recipe: new Map([[1, { name: 'Iron Plate' }]]), item: new Map(), building: new Map() };
 
-        expect(applied.local.steps[0].rate).toBe(30);
-        expect(diffLine(applied.base, applied.local)).toBeNull();
-        expect(describeRefused(applied.refused, { recipe: new Map([[1, { name: 'Iron Plate' }]]), item: new Map(), building: new Map() })).toBe(
-            'Iron Plate step (rate)',
-        );
+        expect(describeRefused(refusedOf(sent, theirs, skipped, []), names)).toBe('Iron Plate step (rate)');
+        expect(refusedOf(sent, { ...line, steps: [] }, { ...none, steps: [{ uid: 'a', deleted: true }] }, [])).toEqual([
+            { kind: 'steps', row: sent.steps[0], field: undefined },
+        ]);
     });
 
-    it('keeps the newest value when the other value was its own', () => {
-        const applied = applySkipped(sent, sent, skipped, [withStep({ rate: 30 })]);
-
-        expect(applied.refused).toEqual([]);
-        expect(diffLine(applied.base, applied.local)?.steps).toMatchObject({ update: [{ rate: { old: 30, value: 20 } }] });
-    });
-
-    it('drops a removed row', () => {
-        const applied = applySkipped(sent, sent, { ...none, steps: [{ uid: 'a', deleted: true }] }, []);
-
-        expect(applied.local.steps).toEqual([]);
-        expect(diffLine(applied.base, applied.local)).toBeNull();
+    it('leaves out its own value', () => {
+        expect(refusedOf(sent, theirs, skipped, [{ base: line, sent: theirs }])).toEqual([]);
     });
 });

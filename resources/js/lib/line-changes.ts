@@ -16,7 +16,8 @@ type Row = Record<string, unknown>;
 type Rows = Record<Kind, Row[]>;
 
 export type Refused = { kind: Kind | 'line'; row: Row; field?: string };
-export type Skipped = Record<Kind | 'line', (Row & { field?: string; current?: unknown; deleted?: boolean })[]>;
+export type Skipped = Record<Kind | 'line', (Row & { field?: string; deleted?: boolean })[]>;
+export type Lost = { base: LinePayload; sent: LinePayload };
 export type LineChanges = Record<string, unknown>;
 
 const rowsOf = (content: LinePayload) => content as unknown as Rows & Row;
@@ -42,13 +43,14 @@ export function diffLine(base: LinePayload, next: LinePayload): LineChanges | nu
     for (const kind of KINDS) {
         const before = byKey(kind, rowsOf(base)[kind]);
         const after = byKey(kind, rowsOf(next)[kind]);
+        const positioned = kind === 'goals' || kind === 'steps';
         const add: Row[] = [];
         const update: Row[] = [];
 
-        for (const [key, row] of after) {
+        for (const [position, [key, row]] of [...after].entries()) {
             const old = before.get(key);
             if (!old) {
-                add.push({ ...keysOf(kind, row), ...pick(row, FIELDS[kind]) });
+                add.push({ ...keysOf(kind, row), ...pick(row, FIELDS[kind]), ...(positioned && { position }) });
                 continue;
             }
             const fields = changedFields(old, row, FIELDS[kind]);
@@ -80,16 +82,23 @@ function mergeRow(base: Row, local: Row, server: Row, fields: string[], sent: (R
     return [nextBase, nextLocal] as const;
 }
 
-export function rebaseLine(base: LinePayload, local: LinePayload, server: LinePayload, lost: LinePayload[]) {
+export function rebaseLine(base: LinePayload, local: LinePayload, server: LinePayload, lost: Lost[]) {
     const removed: Refused[] = [];
-    const [nextBase, nextLocal] = mergeRow(rowsOf(base), rowsOf(local), rowsOf(server), LINE, lost.map(rowsOf)) as unknown as (Rows & Row)[];
+    const [nextBase, nextLocal] = mergeRow(
+        rowsOf(base),
+        rowsOf(local),
+        rowsOf(server),
+        LINE,
+        lost.map((request) => rowsOf(request.sent)),
+    ) as unknown as (Rows & Row)[];
     const merged = { base: { ...nextBase }, local: { ...nextLocal } };
 
     for (const kind of KINDS) {
         const known = byKey(kind, rowsOf(base)[kind]);
         const theirs = byKey(kind, rowsOf(server)[kind]);
         const mine = byKey(kind, rowsOf(local)[kind]);
-        const sent = lost.map((content) => byKey(kind, rowsOf(content)[kind]));
+        const sent = lost.map((request) => byKey(kind, rowsOf(request.sent)[kind]));
+        const deleted = (key: string) => lost.some((request, i) => !sent[i].has(key) && byKey(kind, rowsOf(request.base)[kind]).has(key));
         const baseRows: Row[] = [];
         const localRows: Row[] = [];
 
@@ -99,7 +108,7 @@ export function rebaseLine(base: LinePayload, local: LinePayload, server: LinePa
             const before = known.get(key) ?? sentRows.find(Boolean) ?? (kind === 'imports' ? undefined : other);
             if (!other) {
                 const old = known.get(key);
-                if (!old) localRows.push(row);
+                if (!old || deleted(key)) localRows.push(row);
                 else if (Object.keys(changedFields(old, row, FIELDS[kind])).length) removed.push({ kind, row });
             } else if (before) {
                 const [nextRowBase, nextRow] = mergeRow(before, row, other, FIELDS[kind], sentRows);
@@ -124,52 +133,17 @@ export function rebaseLine(base: LinePayload, local: LinePayload, server: LinePa
     return { base: merged.base as unknown as LinePayload, local: merged.local as unknown as LinePayload, removed };
 }
 
-const cast = (value: unknown, like: unknown) =>
-    typeof like === 'number' ? Number(value) : typeof like === 'boolean' ? Boolean(Number(value)) : value;
+export function refusedOf(sent: LinePayload, server: LinePayload, skipped: Skipped, lost: Lost[]) {
+    return (['line', ...KINDS] as const).flatMap((kind) =>
+        skipped[kind].flatMap((skip): Refused[] => {
+            const find = (content: LinePayload) => (kind === 'line' ? rowsOf(content) : byKey(kind, rowsOf(content)[kind]).get(keyOf(kind, skip)));
+            const field = skip.deleted ? undefined : skip.field;
+            const current = field ? find(server)?.[field] : undefined;
+            if (field && lost.some((request) => find(request.sent) && same(find(request.sent)![field], current))) return [];
 
-export function applySkipped(sent: LinePayload, local: LinePayload, skipped: Skipped, lost: LinePayload[]) {
-    const base = { ...rowsOf(sent) };
-    const next = { ...rowsOf(local) };
-    const refused: Refused[] = [];
-    const ours = (find: (content: Rows & Row) => Row | undefined, field: string, value: unknown) =>
-        lost.some((content) => {
-            const row = find(rowsOf(content));
-
-            return row && same(row[field], value);
-        });
-
-    for (const { field, current } of skipped.line) {
-        const value = cast(current, base[field!]);
-        base[field!] = value;
-        if (ours((content) => content, field!, value)) continue;
-        next[field!] = value;
-        refused.push({ kind: 'line', row: {}, field });
-    }
-
-    for (const kind of KINDS) {
-        for (const skip of skipped[kind]) {
-            const key = keyOf(kind, skip);
-            const find = (rows: Row[]) => rows.find((row) => keyOf(kind, row) === key);
-            const row = find(base[kind])!;
-            const replace = (rows: Row[], patch: Row | null) =>
-                rows.flatMap((other) => (keyOf(kind, other) !== key ? [other] : patch ? [{ ...other, ...patch }] : []));
-
-            if (skip.deleted) {
-                refused.push({ kind, row: row ?? skip });
-                base[kind] = replace(base[kind], null);
-                next[kind] = replace(next[kind], null);
-                continue;
-            }
-
-            const value = cast(skip.current, row[skip.field!]);
-            base[kind] = replace(base[kind], { [skip.field!]: value });
-            if (ours((content) => find(content[kind]), skip.field!, value)) continue;
-            next[kind] = replace(next[kind], { [skip.field!]: value });
-            refused.push({ kind, row, field: skip.field });
-        }
-    }
-
-    return { base: base as unknown as LinePayload, local: next as unknown as LinePayload, refused };
+            return [{ kind, row: kind === 'line' ? {} : (find(sent) ?? skip), field }];
+        }),
+    );
 }
 
 type Names = Record<'recipe' | 'item' | 'building', Map<number, { name: string }>>;

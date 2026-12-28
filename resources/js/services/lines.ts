@@ -12,7 +12,7 @@ export type LinePayload = {
     imports: ImportRow[];
 };
 
-type Changed = { updated_at: string; skipped: Skipped };
+type LinePage = { line: LineData; otherLines: LineData[] };
 
 export class HttpError extends Error {
     constructor(
@@ -53,10 +53,13 @@ async function json<T>(url: string, method = 'GET', body?: unknown): Promise<T> 
     return response.json();
 }
 
-export const fetchLine = (factoryId: number, lineId: number) => json<{ line: LineData }>(lineUrl(factoryId, lineId)).then(({ line }) => line);
+export const fetchLine = (factoryId: number, lineId: number) => json<LinePage>(lineUrl(factoryId, lineId));
 
 export const sendChanges = (factoryId: number, lineId: number, changes: LineChanges) =>
-    json<Changed>(`${lineUrl(factoryId, lineId)}/changes`, 'PATCH', changes);
+    json<LinePage & { skipped: Skipped }>(`${lineUrl(factoryId, lineId)}/changes`, 'PATCH', changes);
+
+export const keepPage = ({ line, otherLines }: LinePage) =>
+    router.replace({ props: (props) => ({ ...props, line, otherLines }), preserveState: true, preserveScroll: true });
 
 export const sendSocketId = (getId: () => string | undefined) => {
     socketId = getId;

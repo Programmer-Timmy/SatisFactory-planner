@@ -192,7 +192,11 @@ class LineChangesTest extends TestCase
         $new = ['uid' => 'second', 'recipe_id' => $this->step->recipe_id, 'rate' => 5, 'clock_speed' => 100];
 
         $this->send(['add' => [$new + ['position' => 99, 'production_line_id' => 0]]])->assertOk();
-        $this->send(['add' => [['rate' => 7] + $new]])->assertOk();
+        $this->send(['add' => [$new]])->assertOk()->assertJsonPath('skipped.steps', []);
+        $this->send(['add' => [['rate' => 7] + $new]])
+            ->assertOk()
+            ->assertJsonPath('skipped.steps.0.field', 'rate')
+            ->assertJsonCount(1, 'skipped.steps');
         $this->send(['update' => [[
             'uid' => 'first',
             'rate' => ['old' => '33.33330000', 'value' => 60],
@@ -216,7 +220,32 @@ class LineChangesTest extends TestCase
             ->assertOk()
             ->assertJsonPath('line.updated_at', $this->line->fresh()->updated_at->toJSON())
             ->assertJsonPath('line.steps.0.uid', 'first')
-            ->assertJsonPath('line.extra_power', []);
+            ->assertJsonPath('line.extra_power', [])
+            ->assertJsonPath('otherLines', []);
+    }
+
+    public function test_changes_answer_with_the_line_as_it_is_now(): void
+    {
+        $this->send(['update' => [['uid' => 'first', 'rate' => ['old' => 33.3333, 'value' => 20]]]])
+            ->assertJsonPath('line.steps.0.uid', 'first')
+            ->assertJsonPath('line.steps.0.rate', fn ($rate) => (float) $rate === 20.0)
+            ->assertJsonPath('otherLines', []);
+    }
+
+    public function test_a_row_added_at_a_position_moves_the_rest_down(): void
+    {
+        $add = fn (string $uid, int $position) => ['uid' => $uid, 'recipe_id' => $this->step->recipe_id, 'rate' => 1, 'clock_speed' => 100, 'position' => $position];
+
+        $this->send(['add' => [$add('top', 0)]])->assertOk();
+        $this->send(['add' => [$add('middle', 1), $add('end', 9)]])->assertOk();
+
+        $this->assertSame(['top', 'middle', 'first', 'end'], $this->line->steps()->pluck('uid')->all());
+    }
+
+    public function test_an_empty_name_is_named_in_the_error(): void
+    {
+        $this->change(['name' => ['old' => $this->line->name, 'value' => '']])
+            ->assertJsonPath('errors', ['name.value' => ['The name field is required.']]);
     }
 
     public function test_a_stale_old_value_is_skipped_and_the_rest_applies(): void
