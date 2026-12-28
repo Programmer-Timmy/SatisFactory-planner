@@ -61,6 +61,8 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Out of scope: mouse cursors, a live factory overview and colored borders in the diagram.
 - A line has the presence channel `factories.{factory}.lines.{line}` for accepted members of any role (`routes/channels.php`). The browser gets the app key as the shared `reverbKey` prop, null when Reverb is off, so turning it on or off needs no build. It connects to the host of the page, on port 443 over https and on port 8080 over http (local). Removing or leaving a factory and deleting an account close that user's sockets (`User::disconnectSockets`), so a new join is authorized again.
 - Reverb is optional and off with `BROADCAST_CONNECTION=log`. The app publishes to it on `127.0.0.1` and the web server only passes `/app/` on, so the publish API is not public. The Reverb and broadcasting config of the packages is used unpublished.
+- After a save or delete the server sends `LineSaved` or `LineDeleted` without data to the others on the line (`X-Socket-ID` leaves out the own tab). It is sent in the request, not queued, so it needs no queue worker. It is rescued and times out after 2 s, so saving never depends on Reverb.
+- On `LineSaved` a page with nothing unsaved fetches only its `line` prop again, takes over the new save version and clears the undo history. A change made while that request runs wins and keeps the normal conflict behaviour. On `LineDeleted` the page stops saving and goes to the factory if nothing is unsaved.
 
 ## Site and admin
 

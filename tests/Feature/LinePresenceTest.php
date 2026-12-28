@@ -6,8 +6,10 @@ use App\Actions\DeleteUser;
 use App\Enums\Role;
 use App\Models\Factory;
 use App\Models\User;
+use Illuminate\Broadcasting\AnonymousEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
 use Pusher\Pusher;
 use RuntimeException;
@@ -120,5 +122,47 @@ class LinePresenceTest extends TestCase
         config(['broadcasting.default' => 'log']);
 
         $this->get('/demo')->assertInertia(fn ($page) => $page->where('reverbKey', null));
+    }
+
+    public function test_saving_and_deleting_signal_the_others_on_the_line(): void
+    {
+        $this->actingAs($this->member(Role::Owner));
+        $url = "/factories/{$this->factory->id}/lines/{$this->lineId}";
+        $channel = "presence-factories.{$this->factory->id}.lines.{$this->lineId}";
+        $pusher = $this->mock(Pusher::class);
+        foreach (['LineSaved', 'LineDeleted'] as $event) {
+            $pusher->shouldReceive('trigger')->once()
+                ->withArgs(fn ($channels, $name, $data, $params) => (string) $channels[0] === $channel && $name === $event && $params === ['socket_id' => '1.2'])
+                ->andReturn((object) []);
+        }
+        Broadcast::driver()->setPusher($pusher);
+
+        $this->withHeader('X-Socket-ID', '1.2')->put($url, ['name' => 'New'])->assertSessionHasNoErrors();
+        $this->withHeader('X-Socket-ID', '1.2')->delete($url)->assertRedirect();
+    }
+
+    public function test_no_signal_after_a_conflict_or_with_reverb_off(): void
+    {
+        $this->actingAs($this->member(Role::Owner));
+        $url = "/factories/{$this->factory->id}/lines/{$this->lineId}";
+        Event::fake([AnonymousEvent::class]);
+
+        $this->put($url, ['name' => 'New', 'updated_at' => 'old'])->assertSessionHasErrors('updated_at');
+        config(['broadcasting.default' => 'log']);
+        $this->put($url, ['name' => 'New'])->assertSessionHasNoErrors();
+
+        Event::assertNotDispatched(AnonymousEvent::class);
+    }
+
+    public function test_saving_works_without_a_reachable_reverb(): void
+    {
+        $this->actingAs($this->member(Role::Owner));
+        $pusher = $this->mock(Pusher::class);
+        $pusher->shouldReceive('trigger')->once()->andThrow(new RuntimeException('down'));
+        Broadcast::driver()->setPusher($pusher);
+
+        $this->put("/factories/{$this->factory->id}/lines/{$this->lineId}", ['name' => 'New'])->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('production_lines', ['id' => $this->lineId, 'name' => 'New']);
     }
 }

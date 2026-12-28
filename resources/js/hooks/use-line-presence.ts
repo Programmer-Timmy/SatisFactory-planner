@@ -1,5 +1,6 @@
+import { sendSocketId } from '@/services/lines';
 import type Echo from 'laravel-echo';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export interface PresentUser {
     id: number;
@@ -8,14 +9,19 @@ export interface PresentUser {
 
 const xsrfToken = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
 
-export function useLinePresence(key: string | null, factoryId: number, lineId: number) {
+type Signals = { onSaved: () => void; onDeleted: () => void };
+
+export function useLinePresence(key: string | null, factoryId: number, lineId: number, signals: Signals) {
     const [users, setUsers] = useState<PresentUser[]>([]);
+    const latest = useRef(signals);
+    latest.current = signals;
 
     useEffect(() => {
         if (!key) return;
 
         let echo: Echo<'reverb'> | undefined;
         let cancelled = false;
+        const stopSending = sendSocketId(() => echo?.socketId());
 
         Promise.all([import('laravel-echo'), import('pusher-js')]).then(([{ default: Echo }, { default: Pusher }]) => {
             if (cancelled) return;
@@ -39,11 +45,14 @@ export function useLinePresence(key: string | null, factoryId: number, lineId: n
             echo.join(`factories.${factoryId}.lines.${lineId}`)
                 .here(setUsers)
                 .joining((user: PresentUser) => setUsers((all) => [...all, user]))
-                .leaving((user: PresentUser) => setUsers((all) => all.filter(({ id }) => id !== user.id)));
+                .leaving((user: PresentUser) => setUsers((all) => all.filter(({ id }) => id !== user.id)))
+                .listen('.LineSaved', () => latest.current.onSaved())
+                .listen('.LineDeleted', () => latest.current.onDeleted());
         });
 
         return () => {
             cancelled = true;
+            stopSending();
             echo?.disconnect();
             setUsers([]);
         };

@@ -42,7 +42,6 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
         auth: { user },
         reverbKey,
     } = usePage<SharedData>().props;
-    const present = useLinePresence(demo ? null : reverbKey, factory.id, line.id);
     const { game, error } = useGameData();
     const lineState = useLineState(line);
     const { name, isActive, goals, steps, extraPower, extractors, imports } = lineState;
@@ -51,13 +50,22 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
     const [importOpen, setImportOpen] = useState(false);
     const [table, setTable] = useLineViewPreference();
 
-    const { state, saveError, save } = useLineSave({
+    const { state, saveError, save, refresh, markDeleted } = useLineSave({
         demo,
         factoryId: factory.id,
         lineId: line.id,
         updatedAt: line.updated_at,
         payload: lineState.payload,
         contentKey: lineState.contentKey,
+        replaceLine: lineState.replaceLine,
+    });
+    const present = useLinePresence(demo ? null : reverbKey, factory.id, line.id, {
+        onSaved: refresh,
+        onDeleted: () => {
+            const clean = markDeleted();
+            alert('This line was deleted.');
+            if (clean) openFactory(factory.id);
+        },
     });
     useShortcuts({ f: () => save(() => (demo ? openHome() : openFactory(factory.id))) });
 

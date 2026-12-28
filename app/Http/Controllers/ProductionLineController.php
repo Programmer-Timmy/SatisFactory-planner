@@ -9,6 +9,7 @@ use App\Models\Factory;
 use App\Models\ProductionLine;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Broadcast;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,13 +38,23 @@ class ProductionLineController extends Controller
             return back()->withErrors(['updated_at' => 'Someone else saved this line in the meantime. Reload the page to see their changes.']);
         }
 
+        $this->signal($line, 'LineSaved');
+
         return back();
     }
 
     public function destroy(Factory $factory, ProductionLine $line): RedirectResponse
     {
         $line->delete();
+        $this->signal($line, 'LineDeleted');
 
         return to_route('factories.show', $factory);
+    }
+
+    private function signal(ProductionLine $line, string $event): void
+    {
+        if (config('broadcasting.default') === 'reverb') {
+            rescue(fn () => Broadcast::presence("factories.{$line->factory_id}.lines.{$line->id}")->as($event)->toOthers()->sendNow());
+        }
     }
 }
