@@ -24,5 +24,6 @@ class DeleteUser
 
             $user->delete();
         });
+        $user->disconnectSockets();
     }
 }

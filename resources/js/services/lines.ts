@@ -1,4 +1,4 @@
-import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, StepRow } from '@/types/models';
+import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { router } from '@inertiajs/react';
 
 export type LinePayload = {
@@ -32,6 +32,15 @@ export function saveLine(factoryId: number, lineId: number, payload: LinePayload
         },
     );
 }
+
+export const reloadLine = (onSuccess: (line: LineData) => void) =>
+    router.reload({ only: ['line'], onSuccess: (page) => onSuccess((page.props as unknown as { line: LineData }).line) });
+
+export const sendSocketId = (socketId: () => string | undefined) =>
+    router.on('before', (event) => {
+        const id = socketId();
+        if (id) event.detail.visit.headers['X-Socket-ID'] = id;
+    });
 
 export const deleteLine = (factoryId: number, lineId: number) => router.delete(lineUrl(factoryId, lineId));
 
