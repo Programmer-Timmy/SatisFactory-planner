@@ -29,6 +29,12 @@ class ApplyLineChanges
                 }
 
                 foreach ($changes[$kind]['add'] ?? [] as $row) {
+                    if ($kind === 'imports' && ! ProductionLine::whereKey($row['exporting_line_id'])->exists()) {
+                        $skipped[$kind][] = Arr::only($row, $keys) + ['deleted' => true];
+
+                        continue;
+                    }
+
                     $position = in_array($kind, ['goals', 'steps']) ? ['position' => $line->$relation()->reorder()->max('position') + 1] : [];
                     $added = $line->$relation()->firstOrCreate(Arr::only($row, $keys), $row + $position)->wasRecentlyCreated;
                     $changed += $added;
@@ -75,7 +81,7 @@ class ApplyLineChanges
             if ($same($value)) {
                 continue;
             }
-            if ($live || $same($old)) {
+            if ($live || ($old !== null && $same($old))) {
                 $model->$field = $value;
             } else {
                 $skipped[] = ['field' => $field, 'current' => $model->$field];

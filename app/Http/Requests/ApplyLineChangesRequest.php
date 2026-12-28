@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Validation\Rule;
+
 class ApplyLineChangesRequest extends SaveProductionLineRequest
 {
     public function rules(): array
@@ -27,6 +29,13 @@ class ApplyLineChangesRequest extends SaveProductionLineRequest
                 $rules["$kind.add.*.$field"] = $value;
             }
         }
+
+        $rules['imports.add.*.exporting_line_id'] = [
+            'required',
+            'integer',
+            Rule::unique('production_lines', 'id')->where(fn ($query) => $query->where('factory_id', '!=', $this->route('factory')->id)),
+            Rule::notIn([$this->route('line')->id]),
+        ];
 
         return $rules;
     }

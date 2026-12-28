@@ -126,6 +126,32 @@ class LineChangesTest extends TestCase
         $this->assertSame([7.0], $rates());
     }
 
+    public function test_an_import_from_a_removed_line_is_skipped_and_the_rest_applies(): void
+    {
+        $source = $this->line->factory->lines()->create(['name' => 'Oil']);
+        $key = ['exporting_line_id' => $source->id, 'item_id' => Item::value('id')];
+        $source->delete();
+
+        $this->change(['name' => ['old' => 'Plastic', 'value' => 'Rubber'], 'imports' => ['add' => [$key + ['rate' => 5]]]])
+            ->assertOk()
+            ->assertJsonPath('skipped.imports', [$key + ['deleted' => true]]);
+
+        $this->assertSame('Rubber', $this->line->fresh()->name);
+        $this->assertSame(0, $this->line->imports()->count());
+    }
+
+    public function test_adding_an_existing_import_with_rate_zero_does_not_change_it(): void
+    {
+        $source = $this->line->factory->lines()->create(['name' => 'Oil']);
+        $import = $this->line->imports()->create(['exporting_line_id' => $source->id, 'item_id' => Item::value('id'), 'rate' => 0]);
+
+        $this->change(['imports' => ['add' => [['exporting_line_id' => $source->id, 'item_id' => $import->item_id, 'rate' => 8]]]])
+            ->assertOk()
+            ->assertJsonPath('skipped.imports.0.field', 'rate');
+
+        $this->assertEquals(0, $import->fresh()->rate);
+    }
+
     public function test_the_rules_of_a_save_apply_to_single_changes(): void
     {
         $item = Item::value('id');
