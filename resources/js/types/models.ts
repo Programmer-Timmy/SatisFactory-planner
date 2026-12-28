@@ -3,13 +3,13 @@ import type { Purity } from '@/calc';
 export type RoleName = 'owner' | 'engineer' | 'supervisor' | 'factory_worker';
 
 export type GoalRow = {
-    id?: number;
+    uid?: string;
     item_id: number;
     rate: number;
 };
 
 export type StepRow = {
-    id?: number;
+    uid?: string;
     recipe_id: number;
     rate: number;
     clock_speed: number;
@@ -19,7 +19,7 @@ export type StepRow = {
 };
 
 export type ExtraPowerRow = {
-    id?: number;
+    uid?: string;
     building_id: number;
     count: number;
     clock_speed: number;
@@ -27,7 +27,7 @@ export type ExtraPowerRow = {
 };
 
 export type ExtractorRow = {
-    id?: number;
+    uid?: string;
     item_id: number;
     building_id: number;
     purity: Purity;

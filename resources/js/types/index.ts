@@ -24,6 +24,7 @@ export interface NavItem {
 export interface SharedData {
     name: string;
     umami: { src: string; id: string } | null;
+    reverbKey: string | null;
     quote: { message: string; author: string };
     auth: Auth;
     [key: string]: unknown;

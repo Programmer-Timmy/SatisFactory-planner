@@ -173,7 +173,7 @@ class FactoryTest extends TestCase
         $this->assertSame(0, ProductionLine::count());
     }
 
-    public function test_saving_a_line_keeps_step_ids_and_removes_missing_steps(): void
+    public function test_saving_a_line_keeps_step_keys_and_removes_missing_steps(): void
     {
         $this->artisan('game-data:import');
         $user = User::factory()->create();
@@ -186,7 +186,7 @@ class FactoryTest extends TestCase
         $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$line->id}", $payload([$step, $step]))->assertRedirect();
         $first = $line->steps()->first();
 
-        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$line->id}", $payload([['id' => $first->id, 'rate' => 60] + $step]))->assertRedirect();
+        $this->actingAs($user)->put("/factories/{$factory->id}/lines/{$line->id}", $payload([['uid' => $first->uid, 'rate' => 60] + $step]))->assertRedirect();
 
         $this->assertSame([$first->id], $line->steps()->pluck('id')->all());
         $this->assertEquals(60, $first->fresh()->rate);
@@ -258,12 +258,58 @@ class FactoryTest extends TestCase
         $url = "/factories/{$factory->id}/lines/{$line->id}";
 
         $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [$step]]);
-        $removed = $line->steps()->first()->id;
+        $removed = $line->steps()->first()->uid;
         $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => []]);
 
-        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [['id' => $removed] + $step]])->assertSessionHasNoErrors();
+        $this->actingAs($user)->put($url, ['name' => 'Plastic', 'steps' => [['uid' => $removed] + $step]])->assertSessionHasNoErrors();
 
-        $this->assertSame(1, $line->steps()->count());
+        $this->assertSame($removed, $line->steps()->sole()->uid);
+    }
+
+    public function test_new_rows_keep_the_key_of_the_browser_and_get_one_without(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Plastic']);
+        $item = Item::firstOrFail()->id;
+        $building = Building::firstOrFail()->id;
+        $rows = [
+            'goals' => ['item_id' => $item, 'rate' => 1],
+            'steps' => ['recipe_id' => Recipe::firstOrFail()->id, 'rate' => 1, 'clock_speed' => 100],
+            'extractors' => ['item_id' => $item, 'building_id' => $building, 'purity' => 'pure', 'count' => 1, 'clock_speed' => 100],
+            'extra_power' => ['building_id' => $building, 'count' => 1, 'clock_speed' => 100],
+        ];
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+        $payload = ['name' => 'Plastic'] + array_map(fn ($row) => [['uid' => 'mine'] + $row, $row], $rows);
+
+        $this->actingAs($user)->put($url, $payload)->assertSessionHasNoErrors();
+
+        foreach ([$line->goals(), $line->steps(), $line->extractors(), $line->extraPower()] as $relation) {
+            $keys = $relation->pluck('uid');
+            $this->assertContains('mine', $keys);
+            $this->assertCount(2, $keys->filter()->unique());
+        }
+    }
+
+    public function test_a_line_rejects_a_double_row_key_and_cannot_touch_rows_of_another_line(): void
+    {
+        $this->artisan('game-data:import');
+        $user = User::factory()->create();
+        $factory = $this->factoryFor($user);
+        $line = $factory->lines()->create(['name' => 'Mine']);
+        $other = $factory->lines()->create(['name' => 'Other']);
+        $recipe = Recipe::firstOrFail()->id;
+        $theirs = $other->steps()->create(['recipe_id' => $recipe, 'rate' => 5]);
+        $step = ['uid' => $theirs->uid, 'recipe_id' => $recipe, 'rate' => 9, 'clock_speed' => 100];
+        $url = "/factories/{$factory->id}/lines/{$line->id}";
+
+        $this->actingAs($user)->put($url, ['name' => 'Mine', 'steps' => [$step, ['uid' => strtoupper($theirs->uid)] + $step]])
+            ->assertSessionHasErrors('steps.0.uid');
+        $this->actingAs($user)->put($url, ['name' => 'Mine', 'steps' => [$step]])->assertSessionHasNoErrors();
+
+        $this->assertEquals(5, $theirs->fresh()->rate);
+        $this->assertSame($theirs->uid, $line->steps()->sole()->uid);
     }
 
     public function test_saving_rejects_invalid_clock_speed_and_imports_from_another_factory(): void

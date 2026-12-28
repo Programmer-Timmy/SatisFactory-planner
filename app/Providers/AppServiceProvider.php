@@ -26,6 +26,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        config(['broadcasting.connections.reverb.options.timeout' => 2]);
+
         $attempt = fn (string $email, bool $successful, ?int $userId) => LoginAttempt::create([
             'user_id' => $userId,
             'email' => $email,

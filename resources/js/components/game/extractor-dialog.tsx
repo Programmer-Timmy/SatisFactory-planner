@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { fmt } from '@/lib/format';
-import { toExtractors } from '@/lib/lines';
+import { keyed, toExtractors } from '@/lib/lines';
 import type { ExtractorRow } from '@/types/models';
 import { Plus, X } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -143,14 +143,7 @@ export function ExtractorDialog({
                     onClick={() =>
                         onChange([
                             ...rows,
-                            {
-                                uid: `extractor-${Date.now()}`,
-                                item_id: itemId,
-                                building_id: fallback!.id,
-                                purity: 'normal',
-                                count: 1,
-                                clock_speed: 100,
-                            },
+                            ...keyed<ExtractorRow>([{ item_id: itemId, building_id: fallback!.id, purity: 'normal', count: 1, clock_speed: 100 }]),
                         ])
                     }
                 >
