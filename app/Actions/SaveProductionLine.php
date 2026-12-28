@@ -11,12 +11,12 @@ class SaveProductionLine
     public function handle(ProductionLine $line, array $data): bool
     {
         return DB::transaction(function () use ($line, $data) {
-            $current = ProductionLine::lockForUpdate()->findOrFail($line->id)->updated_at?->toJSON();
-            if (array_key_exists('updated_at', $data) && $data['updated_at'] !== $current) {
+            $locked = ProductionLine::lockForUpdate()->findOrFail($line->id);
+            if (array_key_exists('updated_at', $data) && $data['updated_at'] !== $locked->updated_at?->toJSON()) {
                 return false;
             }
 
-            $line->fill(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true])->touch();
+            $line->fill(['name' => $data['name'], 'is_active' => $data['is_active'] ?? true, 'updated_at' => $locked->nextVersion()])->save();
 
             $this->sync($line->goals(), $data['goals'] ?? [], ['item_id', 'rate']);
             $this->sync($line->steps(), $data['steps'] ?? [], ['recipe_id', 'rate', 'clock_speed', 'somersloops', 'is_built', 'is_tested']);

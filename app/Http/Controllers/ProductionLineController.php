@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\ApplyLineChanges;
 use App\Actions\SaveProductionLine;
+use App\Http\Requests\ApplyLineChangesRequest;
 use App\Http\Requests\SaveFactoryRequest;
 use App\Http\Requests\SaveProductionLineRequest;
 use App\Models\Factory;
 use App\Models\ProductionLine;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -41,6 +44,11 @@ class ProductionLineController extends Controller
         $this->signal($line, 'LineSaved');
 
         return back();
+    }
+
+    public function changes(ApplyLineChangesRequest $request, ApplyLineChanges $apply, Factory $factory, ProductionLine $line): JsonResponse
+    {
+        return response()->json($apply->handle($line, $request->validated()));
     }
 
     public function destroy(Factory $factory, ProductionLine $line): RedirectResponse

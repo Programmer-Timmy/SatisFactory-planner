@@ -7,10 +7,21 @@ use Illuminate\Validation\Rule;
 
 class SaveProductionLineRequest extends FormRequest
 {
+    public const UID = ['string', 'max:36', 'alpha_dash:ascii', 'distinct:ignore_case'];
+
+    public const STEP = [
+        'recipe_id' => ['required', 'exists:recipes,id'],
+        'rate' => ['required', 'numeric', 'min:0', 'max:99999999'],
+        'clock_speed' => ['required', 'numeric', 'min:1', 'max:250'],
+        'somersloops' => ['integer', 'min:0', 'max:4'],
+        'is_built' => ['boolean'],
+        'is_tested' => ['boolean'],
+    ];
+
     public function rules(): array
     {
         $factory = $this->route('factory');
-        $uid = ['string', 'max:36', 'alpha_dash:ascii', 'distinct:ignore_case'];
+        $uid = self::UID;
 
         return [
             'updated_at' => ['nullable', 'string'],
@@ -22,12 +33,7 @@ class SaveProductionLineRequest extends FormRequest
             'goals.*.rate' => ['required', 'numeric', 'min:0', 'max:99999999'],
             'steps' => ['array'],
             'steps.*.uid' => $uid,
-            'steps.*.recipe_id' => ['required', 'exists:recipes,id'],
-            'steps.*.rate' => ['required', 'numeric', 'min:0', 'max:99999999'],
-            'steps.*.clock_speed' => ['required', 'numeric', 'min:1', 'max:250'],
-            'steps.*.somersloops' => ['integer', 'min:0', 'max:4'],
-            'steps.*.is_built' => ['boolean'],
-            'steps.*.is_tested' => ['boolean'],
+            ...collect(self::STEP)->mapWithKeys(fn ($rules, $field) => ["steps.*.$field" => $rules]),
             'extra_power' => ['array'],
             'extra_power.*.uid' => $uid,
             'extra_power.*.building_id' => ['required', 'exists:buildings,id'],
