@@ -4,7 +4,6 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Str;
 
 return new class extends Migration
 {
@@ -13,9 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::TABLES as $name) {
-            Schema::table($name, fn (Blueprint $table) => $table->string('uid', 36)->nullable());
-            DB::table($name)->lazyById()->each(fn ($row) => DB::table($name)->where('id', $row->id)->update(['uid' => (string) Str::uuid()]));
-            Schema::table($name, fn (Blueprint $table) => $table->unique(['uid', 'production_line_id']));
+            if (! Schema::hasColumn($name, 'uid')) {
+                Schema::table($name, fn (Blueprint $table) => $table->string('uid', 36)->nullable());
+            }
+            DB::table($name)->whereNull('uid')->update(['uid' => DB::raw('id')]);
+            if (! Schema::hasIndex($name, ['uid', 'production_line_id'], 'unique')) {
+                Schema::table($name, fn (Blueprint $table) => $table->unique(['uid', 'production_line_id']));
+            }
         }
     }
 

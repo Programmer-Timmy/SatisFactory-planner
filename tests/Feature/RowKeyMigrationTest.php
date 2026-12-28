@@ -22,7 +22,9 @@ class RowKeyMigrationTest extends TestCase
         DB::table('production_steps')->insert([$row, $row]);
 
         $migration->up();
+        DB::table('production_steps')->limit(1)->update(['uid' => null]);
+        $migration->up();
 
-        $this->assertCount(2, DB::table('production_steps')->pluck('uid')->filter()->unique());
+        DB::table('production_steps')->get()->each(fn ($step) => $this->assertSame((string) $step->id, $step->uid));
     }
 }
