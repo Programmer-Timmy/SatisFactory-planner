@@ -12,6 +12,8 @@ class ProductionLine extends Model
 {
     protected $guarded = [];
 
+    protected $dateFormat = 'Y-m-d H:i:s.u';
+
     protected function casts(): array
     {
         return ['is_active' => 'boolean'];
@@ -19,7 +21,7 @@ class ProductionLine extends Model
 
     public function nextVersion(): Carbon
     {
-        return max(now()->startOfSecond(), $this->updated_at?->copy()->addSecond());
+        return max(now(), $this->updated_at?->copy()->addMicrosecond());
     }
 
     public function scopeWithDetails(Builder $query): void

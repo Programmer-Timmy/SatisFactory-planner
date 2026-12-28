@@ -37,9 +37,9 @@ class LineChangesTest extends TestCase
         $this->url = "/factories/{$factory->id}/lines/{$this->line->id}";
     }
 
-    private function send(array $steps): TestResponse
+    private function send(array $steps, bool $live = false): TestResponse
     {
-        return $this->patchJson("{$this->url}/changes", ['steps' => $steps]);
+        return $this->patchJson("{$this->url}/changes", ['steps' => $steps, 'live' => $live]);
     }
 
     public function test_it_adds_updates_and_deletes_steps(): void
@@ -80,20 +80,31 @@ class LineChangesTest extends TestCase
         $this->send(['update' => [$change]])->assertOk()->assertJsonCount(1, 'skipped.steps');
     }
 
+    public function test_a_live_change_wins_over_a_stale_old_value(): void
+    {
+        $this->send(['update' => [['uid' => 'first', 'rate' => ['old' => 10, 'value' => 20]]]], live: true)
+            ->assertOk()
+            ->assertJsonPath('skipped.steps', []);
+
+        $this->assertEquals(20, $this->step->fresh()->rate);
+    }
+
     public function test_a_deleted_step_stays_deleted(): void
     {
         $this->step->delete();
 
-        $this->send(['update' => [['uid' => 'first', 'rate' => ['old' => 33.3333, 'value' => 20]]]])
-            ->assertOk()
-            ->assertJsonPath('skipped.steps', [['uid' => 'first', 'deleted' => true]]);
+        foreach ([false, true] as $live) {
+            $this->send(['update' => [['uid' => 'first', 'rate' => ['old' => 33.3333, 'value' => 20]]]], $live)
+                ->assertOk()
+                ->assertJsonPath('skipped.steps', [['uid' => 'first', 'deleted' => true]]);
+        }
 
         $this->assertSame(0, $this->line->steps()->count());
     }
 
     public function test_only_an_applied_change_makes_an_older_save_conflict(): void
     {
-        $this->freezeSecond();
+        $this->freezeTime();
         $loaded = $this->line->updated_at->toJSON();
 
         $this->send(['update' => [['uid' => 'first', 'rate' => ['old' => 1, 'value' => 2]]]])->assertJsonPath('updated_at', $loaded);
@@ -102,6 +113,17 @@ class LineChangesTest extends TestCase
         $this->assertNotSame($loaded, $version);
         $this->assertSame($version, $this->line->fresh()->updated_at->toJSON());
         $this->put($this->url, ['name' => 'Old', 'updated_at' => $loaded])->assertSessionHasErrors('updated_at');
+        $this->put($this->url, ['name' => 'New', 'updated_at' => $version])->assertSessionHasNoErrors();
+        $this->get($this->url)->assertInertia(fn ($page) => $page->where('line.updated_at', now()->addMicrosecond()->toJSON()));
+    }
+
+    public function test_a_recipe_id_that_is_no_number_is_rejected(): void
+    {
+        foreach ([[$this->step->recipe_id], '1abc'] as $recipe) {
+            $this->send(['add' => [['uid' => 'second', 'recipe_id' => $recipe, 'rate' => 5, 'clock_speed' => 100]]])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('steps.add.0.recipe_id');
+        }
     }
 
     public function test_invalid_changes_are_rejected_as_a_whole(): void

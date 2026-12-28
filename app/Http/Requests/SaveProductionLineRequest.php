@@ -10,7 +10,7 @@ class SaveProductionLineRequest extends FormRequest
     public const UID = ['string', 'max:36', 'alpha_dash:ascii', 'distinct:ignore_case'];
 
     public const STEP = [
-        'recipe_id' => ['required', 'exists:recipes,id'],
+        'recipe_id' => ['required', 'integer', 'exists:recipes,id'],
         'rate' => ['required', 'numeric', 'min:0', 'max:99999999'],
         'clock_speed' => ['required', 'numeric', 'min:1', 'max:250'],
         'somersloops' => ['integer', 'min:0', 'max:4'],

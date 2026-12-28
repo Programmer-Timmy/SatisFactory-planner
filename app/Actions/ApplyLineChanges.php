@@ -34,7 +34,7 @@ class ApplyLineChanges
                     if ($same($step->$field, $value)) {
                         continue;
                     }
-                    if ($same($step->$field, $old)) {
+                    if (($changes['live'] ?? false) || $same($step->$field, $old)) {
                         $step->$field = $value;
                     } else {
                         $skipped[] = ['uid' => $row['uid'], 'field' => $field, 'current' => $step->$field];

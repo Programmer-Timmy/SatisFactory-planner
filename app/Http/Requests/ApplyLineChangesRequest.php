@@ -10,6 +10,7 @@ class ApplyLineChangesRequest extends FormRequest
     {
         $uid = ['required', ...SaveProductionLineRequest::UID];
         $rules = [
+            'live' => ['boolean'],
             'steps' => ['array'],
             'steps.add' => ['array'],
             'steps.add.*.uid' => $uid,
