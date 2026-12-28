@@ -62,7 +62,7 @@ export function useLineSave({ demo, factoryId, lineId, updatedAt, payload, conte
         const untouched = () => !inFlight.current && savedKey.current === base && currentKey.current === base;
         if (!untouched()) return;
         reloadLine((line) => {
-            if (!untouched() || line.updated_at! < version.current!) return;
+            if (line?.id !== lineId || !untouched() || line.updated_at! < version.current!) return;
             version.current = line.updated_at;
             savedKey.current = currentKey.current = replaceLine(line);
             conflict.current = false;

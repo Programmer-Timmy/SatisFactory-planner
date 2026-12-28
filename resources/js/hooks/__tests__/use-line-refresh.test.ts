@@ -106,6 +106,16 @@ describe('refreshing a line someone else saved', () => {
         expect(result.current.steps[0].rate).toBe(20);
     });
 
+    it('ignores the answer for a page that was left', () => {
+        const { result } = setup();
+        act(() => result.current.refresh());
+
+        act(() => answer(undefined as unknown as LineData));
+        act(() => answer({ ...newer, id: 3 }));
+
+        expect(result.current.steps[0].rate).toBe(10);
+    });
+
     it('stops saving a deleted line', () => {
         const { result } = setup();
         act(() => result.current.setName('Mine'));
