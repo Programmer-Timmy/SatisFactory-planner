@@ -1,20 +1,14 @@
 import { useHistory } from '@/hooks/use-history';
-import { keyed, round, stripUid, withoutId } from '@/lib/lines';
+import { keyed, round } from '@/lib/lines';
 import type { LinePayload } from '@/services/lines';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 const toImport = (row: LineData['imports'][number]): ImportRow => ({
     exporting_line_id: row.exporting_line_id,
     item_id: row.item_id,
     rate: Number(row.rate),
 });
-
-const withIds = <T extends { id?: number }>(rows: T[], saved: { id?: number }[]) => {
-    const free = saved.map((row) => row.id).filter((id) => !rows.some((row) => row.id === id));
-
-    return rows.map((row) => (row.id ? row : { ...row, id: free.shift() }));
-};
 
 const fromLine = (line: LineData) => ({
     name: line.name,
@@ -31,24 +25,12 @@ type Content = ReturnType<typeof fromLine>;
 const toPayload = ({ name, isActive, goals, steps, extraPower, extractors, imports }: Content): LinePayload => ({
     name,
     is_active: isActive,
-    goals: goals.map(stripUid),
-    steps: steps.map(stripUid),
-    extra_power: extraPower.map(stripUid),
-    extractors: extractors.map(stripUid),
+    goals,
+    steps,
+    extra_power: extraPower,
+    extractors,
     imports,
 });
-
-const toKey = (payload: LinePayload) =>
-    JSON.stringify({
-        ...payload,
-        goals: payload.goals.map(withoutId),
-        steps: payload.steps.map(withoutId),
-        extra_power: payload.extra_power.map(withoutId),
-        extractors: payload.extractors.map(withoutId),
-    });
-
-const keepUids = <T extends { id?: number; uid: string }>(next: T[], previous: T[]) =>
-    next.map((row) => ({ ...row, uid: previous.find(({ id }) => id === row.id)?.uid ?? row.uid }));
 
 export function useLineState(line: LineData) {
     const [initial] = useState(() => fromLine(line));
@@ -65,12 +47,7 @@ export function useLineState(line: LineData) {
         [name, isActive, goals, steps, extraPower, extractors, imports],
     );
     const payload = useMemo(() => toPayload(content), [content]);
-    const contentKey = useMemo(() => toKey(payload), [payload]);
-
-    useEffect(() => {
-        setGoals((rows) => withIds(rows, line.goals));
-        setSteps((rows) => withIds(rows, line.steps));
-    }, [line.goals, line.steps]);
+    const contentKey = useMemo(() => JSON.stringify(payload), [payload]);
 
     const apply = (next: Content) => {
         setName(next.name);
@@ -86,11 +63,7 @@ export function useLineState(line: LineData) {
 
     const replaceLine = (nextLine: LineData) => {
         const next = fromLine(nextLine);
-        next.goals = keepUids(next.goals, goals);
-        next.steps = keepUids(next.steps, steps);
-        next.extraPower = keepUids(next.extraPower, extraPower);
-        next.extractors = keepUids(next.extractors, extractors);
-        const key = toKey(toPayload(next));
+        const key = JSON.stringify(toPayload(next));
         apply(next);
         history.reset(next, key);
 

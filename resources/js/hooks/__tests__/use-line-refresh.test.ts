@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('@/services/lines', () => ({ saveLine: vi.fn(), reloadLine: vi.fn(), guardLeaving: vi.fn() }));
 
-const step = { id: 5, recipe_id: 1, rate: 10, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false };
+const step = { uid: 'saved', recipe_id: 1, rate: 10, clock_speed: 100, somersloops: 0, is_built: false, is_tested: false };
 const line: LineData = {
     id: 2,
     name: 'Plates',
@@ -53,7 +53,6 @@ describe('refreshing a line someone else saved', () => {
 
     it('shows the new line without saving it back or offering an undo', () => {
         const { result } = setup();
-        const uid = result.current.steps[0].uid;
         act(() => result.current.setSteps((rows) => rows.map((row) => ({ ...row, rate: 15 }))));
         act(() => result.current.setSteps((rows) => rows.map((row) => ({ ...row, rate: 10 }))));
 
@@ -61,7 +60,7 @@ describe('refreshing a line someone else saved', () => {
         act(() => answer(newer));
         act(() => void vi.advanceTimersByTime(5000));
 
-        expect(result.current.steps[0]).toMatchObject({ rate: 20, uid });
+        expect(result.current.steps[0]).toMatchObject({ rate: 20, uid: 'saved' });
         expect(result.current.state).toBe('saved');
         expect(result.current.history.canUndo).toBe(false);
         expect(saveLine).not.toHaveBeenCalled();
@@ -70,6 +69,19 @@ describe('refreshing a line someone else saved', () => {
         act(() => result.current.save());
 
         expect(vi.mocked(saveLine).mock.calls[0][3]).toBe(newer.updated_at);
+    });
+
+    it('sends a lasting key with a new row', () => {
+        const { result } = setup();
+        act(() => result.current.addGoal(1));
+        const uid = result.current.goals[0].uid;
+
+        act(() => result.current.save());
+        act(() => vi.mocked(saveLine).mock.calls[0][4].onSuccess(newer.updated_at!));
+
+        expect(vi.mocked(saveLine).mock.calls[0][2].goals[0].uid).toBe(uid);
+        expect(result.current.goals[0].uid).toBe(uid);
+        expect(result.current.state).toBe('saved');
     });
 
     it('does not fetch with unsaved changes', () => {

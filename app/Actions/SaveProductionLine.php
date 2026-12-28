@@ -36,8 +36,8 @@ class SaveProductionLine
         $kept = [];
 
         foreach (array_values($rows) as $position => $row) {
-            $values = collect($row)->only($fields)->all() + ($positioned ? ['position' => $position] : []);
-            $model = isset($row['id']) ? $owned()->find($row['id']) : null;
+            $values = collect($row)->only([...$fields, 'uid'])->all() + ($positioned ? ['position' => $position] : []);
+            $model = isset($row['uid']) ? $owned()->firstWhere('uid', $row['uid']) : null;
 
             if ($model) {
                 $model->update($values);
