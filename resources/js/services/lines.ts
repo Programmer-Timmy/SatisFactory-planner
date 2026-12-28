@@ -58,8 +58,17 @@ export const fetchLine = (factoryId: number, lineId: number) => json<LinePage>(l
 export const sendChanges = (factoryId: number, lineId: number, changes: LineChanges) =>
     json<LinePage & { skipped: Skipped }>(`${lineUrl(factoryId, lineId)}/changes`, 'PATCH', changes);
 
-export const keepPage = ({ line, otherLines }: LinePage) =>
-    router.replace({ props: (props) => ({ ...props, line, otherLines }), preserveState: true, preserveScroll: true });
+let navigating = false;
+if (typeof window !== 'undefined') {
+    router.on('start', () => void (navigating = true));
+    router.on('finish', () => void (navigating = false));
+    router.on('navigate', () => void (navigating = false));
+    window.addEventListener('popstate', (event) => (navigating = !!event.state));
+}
+
+export const keepPage = ({ line, otherLines }: LinePage) => {
+    if (!navigating) router.replace({ props: (props) => ({ ...props, line, otherLines }), preserveState: true, preserveScroll: true });
+};
 
 export const sendSocketId = (getId: () => string | undefined) => {
     socketId = getId;
