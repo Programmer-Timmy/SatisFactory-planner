@@ -1,3 +1,4 @@
+import type { LineChanges, Skipped } from '@/lib/line-changes';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
 import { router } from '@inertiajs/react';
 
@@ -11,36 +12,60 @@ export type LinePayload = {
     imports: ImportRow[];
 };
 
-type SaveCallbacks = {
-    onSuccess: (updatedAt: string) => void;
-    onError: (errors: Record<string, string>) => void;
-    onFinish: () => void;
-};
+type Changed = { updated_at: string; skipped: Skipped };
+
+export class HttpError extends Error {
+    constructor(
+        readonly status: number,
+        message: string,
+    ) {
+        super(message);
+    }
+}
+
+const TIMEOUT_MS = 20000;
 
 const lineUrl = (factoryId: number, lineId: number) => `/factories/${factoryId}/lines/${lineId}`;
 
-export function saveLine(factoryId: number, lineId: number, payload: LinePayload, updatedAt: string | undefined, callbacks: SaveCallbacks) {
-    router.put(
-        lineUrl(factoryId, lineId),
-        { ...payload, updated_at: updatedAt },
-        {
-            preserveScroll: true,
-            preserveState: true,
-            onSuccess: (page) => callbacks.onSuccess((page.props as unknown as { line: { updated_at: string } }).line.updated_at),
-            onError: callbacks.onError,
-            onFinish: callbacks.onFinish,
+export const xsrfToken = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
+
+let socketId: () => string | undefined = () => undefined;
+
+async function json<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
+    const id = socketId();
+    const response = await fetch(url, {
+        method,
+        body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store',
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-XSRF-TOKEN': xsrfToken(),
+            ...(id ? { 'X-Socket-ID': id } : {}),
         },
-    );
+    });
+    if (!response.ok) {
+        const { message, errors } = await response.json().catch(() => ({}));
+        throw new HttpError(response.status, Object.values<string[]>(errors ?? {})[0]?.[0] ?? message);
+    }
+
+    return response.json();
 }
 
-export const reloadLine = (onSuccess: (line: LineData) => void) =>
-    router.reload({ only: ['line'], onSuccess: (page) => onSuccess((page.props as unknown as { line: LineData }).line) });
+export const fetchLine = (factoryId: number, lineId: number) => json<{ line: LineData }>(lineUrl(factoryId, lineId)).then(({ line }) => line);
 
-export const sendSocketId = (socketId: () => string | undefined) =>
-    router.on('before', (event) => {
-        const id = socketId();
+export const sendChanges = (factoryId: number, lineId: number, changes: LineChanges) =>
+    json<Changed>(`${lineUrl(factoryId, lineId)}/changes`, 'PATCH', changes);
+
+export const sendSocketId = (getId: () => string | undefined) => {
+    socketId = getId;
+
+    return router.on('before', (event) => {
+        const id = getId();
         if (id) event.detail.visit.headers['X-Socket-ID'] = id;
     });
+};
 
 export const deleteLine = (factoryId: number, lineId: number) => router.delete(lineUrl(factoryId, lineId));
 

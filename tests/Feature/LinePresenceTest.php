@@ -130,14 +130,15 @@ class LinePresenceTest extends TestCase
         $url = "/factories/{$this->factory->id}/lines/{$this->lineId}";
         $channel = "presence-factories.{$this->factory->id}.lines.{$this->lineId}";
         $pusher = $this->mock(Pusher::class);
-        foreach (['LineSaved', 'LineDeleted'] as $event) {
-            $pusher->shouldReceive('trigger')->once()
+        foreach (['LineSaved' => 2, 'LineDeleted' => 1] as $event => $times) {
+            $pusher->shouldReceive('trigger')->times($times)
                 ->withArgs(fn ($channels, $name, $data, $params) => (string) $channels[0] === $channel && $name === $event && $params === ['socket_id' => '1.2'])
                 ->andReturn((object) []);
         }
         Broadcast::driver()->setPusher($pusher);
 
         $this->withHeader('X-Socket-ID', '1.2')->put($url, ['name' => 'New'])->assertSessionHasNoErrors();
+        $this->withHeader('X-Socket-ID', '1.2')->patchJson("$url/changes", ['name' => ['old' => 'New', 'value' => 'Newer']])->assertOk();
         $this->withHeader('X-Socket-ID', '1.2')->delete($url)->assertRedirect();
     }
 

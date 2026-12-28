@@ -8,6 +8,7 @@ import { LinePresence } from '@/components/lines/line-presence';
 import { LineSummary } from '@/components/lines/line-summary';
 import { LineTitle } from '@/components/lines/line-title';
 import { LineToolbar } from '@/components/lines/line-toolbar';
+import { RefusedAlert } from '@/components/lines/refused-alert';
 import { StepsSection } from '@/components/lines/steps-section';
 import { Crumbs } from '@/components/panel';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -15,7 +16,7 @@ import { useGameData } from '@/hooks/use-game-data';
 import { useLineInputs } from '@/hooks/use-line-inputs';
 import { useLinePresence } from '@/hooks/use-line-presence';
 import { useLineSave } from '@/hooks/use-line-save';
-import { useLineState } from '@/hooks/use-line-state';
+import { payloadOf, useLineState } from '@/hooks/use-line-state';
 import { useLineSteps } from '@/hooks/use-line-steps';
 import { useLineViewPreference } from '@/hooks/use-line-view-preference';
 import { useShortcuts } from '@/hooks/use-shortcuts';
@@ -50,17 +51,20 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
     const [importOpen, setImportOpen] = useState(false);
     const [table, setTable] = useLineViewPreference();
 
-    const { state, saveError, save, refresh, markDeleted } = useLineSave({
+    const { state, saveError, refused, dismissRefused, save, refresh, markDeleted, onConnection } = useLineSave({
         demo,
         factoryId: factory.id,
         lineId: line.id,
         updatedAt: line.updated_at,
         payload: lineState.payload,
-        contentKey: lineState.contentKey,
-        replaceLine: lineState.replaceLine,
+        payloadOf,
+        replaceContent: lineState.replaceContent,
+        restores: lineState.restores,
     });
     const present = useLinePresence(demo ? null : reverbKey, factory.id, line.id, {
         onSaved: refresh,
+        onJoin: refresh,
+        onConnection,
         onDeleted: () => {
             const clean = markDeleted();
             alert('This line was deleted.');
@@ -129,6 +133,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                         <AlertDescription>You can only view this production line.</AlertDescription>
                     </Alert>
                 )}
+                {game && <RefusedAlert refused={refused} game={game} onDismiss={dismissRefused} />}
                 {error && (
                     <Alert variant="destructive" className="mb-4">
                         <AlertDescription>{error}</AlertDescription>

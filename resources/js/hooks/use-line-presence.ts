@@ -1,4 +1,4 @@
-import { sendSocketId } from '@/services/lines';
+import { sendSocketId, xsrfToken } from '@/services/lines';
 import type Echo from 'laravel-echo';
 import { useEffect, useRef, useState } from 'react';
 
@@ -7,9 +7,12 @@ export interface PresentUser {
     name: string;
 }
 
-const xsrfToken = () => decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? '');
-
-type Signals = { onSaved: () => void; onDeleted: () => void };
+type Signals = {
+    onSaved: () => void;
+    onDeleted: () => void;
+    onJoin: () => void;
+    onConnection: (connected: boolean) => void;
+};
 
 export function useLinePresence(key: string | null, factoryId: number, lineId: number, signals: Signals) {
     const [users, setUsers] = useState<PresentUser[]>([]);
@@ -41,9 +44,15 @@ export function useLinePresence(key: string | null, factoryId: number, lineId: n
                     headersProvider: () => ({ 'X-XSRF-TOKEN': xsrfToken() }),
                 },
             });
-            echo.connector.onConnectionChange((status) => status !== 'connected' && setUsers([]));
+            echo.connector.onConnectionChange((status) => {
+                latest.current.onConnection(status === 'connected');
+                if (status !== 'connected') setUsers([]);
+            });
             echo.join(`factories.${factoryId}.lines.${lineId}`)
-                .here(setUsers)
+                .here((all: PresentUser[]) => {
+                    setUsers(all);
+                    latest.current.onJoin();
+                })
                 .joining((user: PresentUser) => setUsers((all) => [...all, user]))
                 .leaving((user: PresentUser) => setUsers((all) => all.filter(({ id }) => id !== user.id)))
                 .listen('.LineSaved', () => latest.current.onSaved())

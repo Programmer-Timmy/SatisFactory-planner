@@ -2,7 +2,7 @@ import { useHistory } from '@/hooks/use-history';
 import { keyed, round } from '@/lib/lines';
 import type { LinePayload } from '@/services/lines';
 import type { ExtraPowerRow, ExtractorRow, GoalRow, ImportRow, LineData, StepRow } from '@/types/models';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 const toImport = (row: LineData['imports'][number]): ImportRow => ({
     exporting_line_id: row.exporting_line_id,
@@ -32,6 +32,18 @@ const toPayload = ({ name, isActive, goals, steps, extraPower, extractors, impor
     imports,
 });
 
+const fromPayload = ({ name, is_active, goals, steps, extra_power, extractors, imports }: LinePayload): Content => ({
+    name,
+    isActive: is_active,
+    goals: keyed(goals),
+    steps: keyed(steps),
+    extraPower: keyed(extra_power),
+    extractors: keyed(extractors),
+    imports,
+});
+
+export const payloadOf = (line: LineData) => toPayload(fromLine(line));
+
 export function useLineState(line: LineData) {
     const [initial] = useState(() => fromLine(line));
     const [name, setName] = useState(initial.name);
@@ -59,15 +71,16 @@ export function useLineState(line: LineData) {
         setImports(next.imports);
     };
 
-    const history = useHistory(content, contentKey, apply);
-
-    const replaceLine = (nextLine: LineData) => {
-        const next = fromLine(nextLine);
-        const key = JSON.stringify(toPayload(next));
+    const restores = useRef(0);
+    const history = useHistory(content, contentKey, (next) => {
+        restores.current++;
         apply(next);
-        history.reset(next, key);
+    });
 
-        return key;
+    const replaceContent = (nextPayload: LinePayload) => {
+        const next = fromPayload(nextPayload);
+        apply(next);
+        history.reset(next, JSON.stringify(toPayload(next)));
     };
 
     const addGoal = (item_id: number, rate = 0) => setGoals((rows) => [...rows, ...keyed<GoalRow>([{ item_id, rate: round(rate) }])]);
@@ -95,10 +108,10 @@ export function useLineState(line: LineData) {
         imports,
         setImports,
         payload,
-        contentKey,
         history,
+        restores,
         addGoal,
         replaceFile,
-        replaceLine,
+        replaceContent,
     };
 }

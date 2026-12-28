@@ -210,6 +210,15 @@ class LineChangesTest extends TestCase
         $this->assertSame(['second'], $this->line->steps()->pluck('uid')->all());
     }
 
+    public function test_the_line_can_be_loaded_as_json(): void
+    {
+        $this->getJson($this->url)
+            ->assertOk()
+            ->assertJsonPath('line.updated_at', $this->line->fresh()->updated_at->toJSON())
+            ->assertJsonPath('line.steps.0.uid', 'first')
+            ->assertJsonPath('line.extra_power', []);
+    }
+
     public function test_a_stale_old_value_is_skipped_and_the_rest_applies(): void
     {
         $change = ['uid' => 'first', 'rate' => ['old' => 10, 'value' => 20], 'clock_speed' => ['old' => 100, 'value' => 50]];
