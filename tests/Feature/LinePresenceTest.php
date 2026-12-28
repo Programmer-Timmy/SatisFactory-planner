@@ -2,11 +2,15 @@
 
 namespace Tests\Feature;
 
+use App\Actions\DeleteUser;
 use App\Enums\Role;
 use App\Models\Factory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Testing\TestResponse;
+use Pusher\Pusher;
+use RuntimeException;
 use Tests\TestCase;
 
 class LinePresenceTest extends TestCase
@@ -78,6 +82,35 @@ class LinePresenceTest extends TestCase
     public function test_guests_may_not_join(): void
     {
         $this->join($this->factory->id)->assertRedirect('/login');
+    }
+
+    public function test_removed_leaving_and_deleted_users_are_disconnected(): void
+    {
+        [$owner, $removed, $leaver] = [$this->member(Role::Owner), $this->member(Role::Engineer), $this->member(Role::FactoryWorker)];
+        $pusher = $this->mock(Pusher::class);
+        foreach ([$removed, $leaver, $owner] as $user) {
+            $pusher->shouldReceive('terminateUserConnections')->once()->with((string) $user->id);
+        }
+        Broadcast::driver()->setPusher($pusher);
+
+        $this->actingAs($owner)->delete("/factories/{$this->factory->id}/members/{$removed->id}")->assertRedirect();
+        $this->actingAs($leaver)->delete("/factories/{$this->factory->id}/members/{$leaver->id}")->assertRedirect();
+        app(DeleteUser::class)->handle($owner);
+    }
+
+    public function test_removing_a_member_works_without_a_reachable_reverb(): void
+    {
+        $owner = $this->member(Role::Owner);
+        $pusher = $this->mock(Pusher::class);
+        $pusher->shouldReceive('terminateUserConnections')->once()->andThrow(new RuntimeException('down'));
+        Broadcast::driver()->setPusher($pusher);
+        $url = fn (User $user) => "/factories/{$this->factory->id}/members/{$user->id}";
+
+        $this->actingAs($owner)->delete($url($this->member(Role::Engineer)))->assertRedirect();
+
+        config(['broadcasting.default' => 'log']);
+        $this->delete($url($this->member(Role::Engineer)))->assertRedirect();
+        $this->assertSame(1, $this->factory->members()->count());
     }
 
     public function test_the_page_only_gets_the_key_when_reverb_is_on(): void

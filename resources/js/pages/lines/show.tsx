@@ -115,7 +115,7 @@ export default function Show({ factory, role, line, otherLines, demo = false }: 
                     />
                 </div>
 
-                <LinePresence users={present} />
+                <LinePresence users={present} userId={user?.id} />
                 {!canEdit && (
                     <Alert className="mb-4">
                         <AlertDescription>You can only view this production line.</AlertDescription>
