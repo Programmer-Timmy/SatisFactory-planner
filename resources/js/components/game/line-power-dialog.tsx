@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import type { GameLookup } from '@/hooks/use-game-data';
 import { buildingIconUrl, fmt } from '@/lib/format';
+import { keyed } from '@/lib/lines';
 import type { ExtraPowerRow } from '@/types/models';
 import { Plus, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -118,7 +119,7 @@ export function LinePowerDialog({
                             variant="outline"
                             className="border-dashed"
                             onClick={() =>
-                                onChange([...rows, { uid: `extra-${Date.now()}`, building_id: consumers[0].id, count: 1, clock_speed: 100 }])
+                                onChange([...rows, ...keyed<ExtraPowerRow>([{ building_id: consumers[0].id, count: 1, clock_speed: 100 }])])
                             }
                         >
                             <Plus /> Add machines

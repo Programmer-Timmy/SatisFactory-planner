@@ -40,6 +40,7 @@ class MemberController extends Controller
     public function destroy(Request $request, Factory $factory, User $user): RedirectResponse
     {
         $factory->members()->detach($user);
+        $user->disconnectSockets();
 
         return $user->is($request->user()) ? to_route('factories.index') : back();
     }

@@ -19,6 +19,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Saving is a manual button, Ctrl+S and a 2.5 s debounced autosave through `router.put`.
 - A save sends the `updated_at` it loaded. The client takes the new one only from a successful save. After a conflict the line refuses to save until the page is reloaded, so a stale tab can never overwrite a newer save.
 - The browser Back button does not ask for confirmation and an edit made less than 2.5 s earlier is lost. Inertia does not fire an event we can cancel for history navigation.
+- Rows of goals, steps, extractors and extra power are identified by `uid`, never by the database id. The browser makes it for a new row (`keyed`), the server only when a row arrives without one, and it is unique per line. Rows from before this have their id as `uid`, so a `uid` is only unique within its own kind of row. So everyone editing knows a row by the same key, also after saving and after undo brings it back. Imports need none, the exporting line and item already identify them. A line file holds no `uid`.
 - Production lines are ordered by last update, newest first. Saving a line touches it, also when only its steps changed. `position` only breaks ties.
 - A line takes input from other lines of the same factory through `line_imports`. The free amount of a source is its left over minus what other lines already take.
 - "Left over" is the name in the UI for the engine's `exports`.
@@ -47,6 +48,22 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - A building can be overclocked when `mCanChangePotential` is True and it makes something (has recipes), extracts something or generates power. Everything else, like stations and the Drone Port, has `buildings.can_overclock` false. The game data has no Power Shard slot count, so this is inferred. Its clock field is hidden and the row is reset to 100% when it is chosen.
 - A step stores the number of Somersloops per machine, not a switch. The legacy import and old line files turn "on" into 4, which is clamped to the slots of the building. The Docs.json slot size is leading. The only exception is the Smelter, which has 0 there but one slot in the game, so the import makes it 1 when it is 0.
 - Direction icons: `ArrowDownToLine` for what comes in, `ArrowUpFromLine` for what goes out.
+
+## Live collaboration
+
+- Several people edit one production line at the same time through Laravel Reverb (#124). It is built in three phases that can each go live on their own: first presence on a line, then changes per field after about 0.3 s (also in the diagram and in imports from other lines of the factory), then live typing with a colored border and name on the field or step.
+- The server decides the order and the last change to a field wins. Deleting beats editing. No CRDT.
+- After a lost connection every change carries the old value. If someone else changed the field in the meantime, their value stays and the user is told what was not applied. A removed step stays removed.
+- Undo only reverts your own changes and skips fields that someone else changed afterwards.
+- Read-only members see everything live and are listed as present, but change nothing.
+- Without a connection saving still works over HTTP and the page says "not live". After reconnecting the line is loaded again.
+- Balance, Fill in the full chain and import arrive as one change with the name of who did it. Import first warns when someone else is on the line.
+- The Save button and Ctrl+S stay.
+- Out of scope: mouse cursors, a live factory overview and colored borders in the diagram.
+- A line has the presence channel `factories.{factory}.lines.{line}` for accepted members of any role (`routes/channels.php`). The browser gets the app key as the shared `reverbKey` prop, null when Reverb is off, so turning it on or off needs no build. It connects to the host of the page, on port 443 over https and on port 8080 over http (local). Removing or leaving a factory and deleting an account close that user's sockets (`User::disconnectSockets`), so a new join is authorized again.
+- Reverb is optional and off with `BROADCAST_CONNECTION=log`. The app publishes to it on `127.0.0.1` and the web server only passes `/app/` on, so the publish API is not public. The Reverb and broadcasting config of the packages is used unpublished.
+- After a save or delete the server sends `LineSaved` or `LineDeleted` without data to the others on the line (`X-Socket-ID` leaves out the own tab). It is sent in the request, not queued, so it needs no queue worker. It is rescued and times out after 2 s, so saving never depends on Reverb.
+- On `LineSaved` a page with nothing unsaved fetches only its `line` prop again, takes over the new save version and clears the undo history. A change made while that request runs wins and keeps the normal conflict behaviour. On `LineDeleted` the page stops saving and goes to the factory if nothing is unsaved.
 
 ## Site and admin
 
