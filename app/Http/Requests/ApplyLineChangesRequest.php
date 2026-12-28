@@ -2,29 +2,48 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Foundation\Http\FormRequest;
-
-class ApplyLineChangesRequest extends FormRequest
+class ApplyLineChangesRequest extends SaveProductionLineRequest
 {
     public function rules(): array
     {
-        $uid = ['required', ...SaveProductionLineRequest::UID];
-        $rules = [
-            'live' => ['boolean'],
-            'steps' => ['array'],
-            'steps.add' => ['array'],
-            'steps.add.*.uid' => $uid,
-            'steps.update' => ['array'],
-            'steps.update.*.uid' => $uid,
-            'steps.delete' => ['array'],
-            'steps.delete.*' => $uid,
-        ];
+        $uid = ['required', ...self::UID];
+        $rules = ['live' => ['boolean']] + $this->updateRules('', self::LINE);
 
-        foreach (SaveProductionLineRequest::STEP as $field => $value) {
-            $rules["steps.add.*.$field"] = $value;
-            $rules["steps.update.*.$field"] = ['required_array_keys:old,value'];
-            $rules["steps.update.*.$field.old"] = ['sometimes', 'required', in_array('boolean', $value) ? 'boolean' : 'numeric'];
-            $rules["steps.update.*.$field.value"] = ['sometimes', 'required', ...$value];
+        foreach ($this->rowRules() as $kind => $fields) {
+            $keys = $kind === 'imports'
+                ? ['exporting_line_id' => ['required', 'integer'], 'item_id' => ['required', 'integer']]
+                : ['uid' => $uid];
+
+            $rules += [$kind => ['array'], "$kind.add" => ['array'], "$kind.update" => ['array'], "$kind.delete" => ['array']];
+            $rules += $this->updateRules("$kind.update.*.", array_diff_key($fields, $keys));
+
+            foreach ($keys as $key => $keyRules) {
+                $rules["$kind.add.*.$key"] = $keyRules;
+                $rules["$kind.update.*.$key"] = $keyRules;
+                $rules[$kind === 'imports' ? "$kind.delete.*.$key" : "$kind.delete.*"] = $keyRules;
+            }
+
+            foreach ($fields as $field => $value) {
+                $rules["$kind.add.*.$field"] = $value;
+            }
+        }
+
+        return $rules;
+    }
+
+    private function updateRules(string $prefix, array $fields): array
+    {
+        $rules = [];
+
+        foreach ($fields as $field => $value) {
+            $type = match (true) {
+                in_array($field, self::TEXT) => 'string',
+                in_array('boolean', $value) => 'boolean',
+                default => 'numeric',
+            };
+            $rules["$prefix$field"] = ['required_array_keys:old,value'];
+            $rules["$prefix$field.old"] = ['sometimes', 'required', $type];
+            $rules["$prefix$field.value"] = ['sometimes', 'required', ...$value];
         }
 
         return $rules;

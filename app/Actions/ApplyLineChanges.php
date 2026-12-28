@@ -2,53 +2,86 @@
 
 namespace App\Actions;
 
+use App\Http\Requests\SaveProductionLineRequest;
 use App\Models\ProductionLine;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class ApplyLineChanges
 {
+    private const ROWS = ['goals' => 'goals', 'steps' => 'steps', 'extractors' => 'extractors', 'extra_power' => 'extraPower', 'imports' => 'imports'];
+
     public function handle(ProductionLine $line, array $changes): array
     {
         return DB::transaction(function () use ($line, $changes) {
             $line = ProductionLine::lockForUpdate()->findOrFail($line->id);
-            $changed = $line->steps()->whereIn('uid', $changes['steps']['delete'] ?? [])->delete();
-            $skipped = [];
+            $live = $changes['live'] ?? false;
+            $skipped = ['line' => $this->update($line, Arr::only($changes, ['name', 'is_active']), $live)];
+            $changed = (int) $line->isDirty();
 
-            foreach ($changes['steps']['add'] ?? [] as $row) {
-                $position = $line->steps()->reorder()->max('position') + 1;
-                $changed += $line->steps()->firstOrCreate(['uid' => $row['uid']], $row + ['position' => $position])->wasRecentlyCreated;
-            }
+            foreach (self::ROWS as $kind => $relation) {
+                $keys = $kind === 'imports' ? ['exporting_line_id', 'item_id'] : ['uid'];
+                $skipped[$kind] = [];
 
-            $same = fn ($a, $b) => round((float) $a, 4) === round((float) $b, 4);
-
-            foreach ($changes['steps']['update'] ?? [] as $row) {
-                $step = $line->steps()->firstWhere('uid', $row['uid']);
-                if (! $step) {
-                    $skipped[] = ['uid' => $row['uid'], 'deleted' => true];
-
-                    continue;
+                foreach ($changes[$kind]['delete'] ?? [] as $key) {
+                    $changed += $line->$relation()->where(is_array($key) ? $key : ['uid' => $key])->delete();
                 }
 
-                foreach (Arr::except($row, 'uid') as $field => ['old' => $old, 'value' => $value]) {
-                    if ($same($step->$field, $value)) {
+                foreach ($changes[$kind]['add'] ?? [] as $row) {
+                    $position = in_array($kind, ['goals', 'steps']) ? ['position' => $line->$relation()->reorder()->max('position') + 1] : [];
+                    $added = $line->$relation()->firstOrCreate(Arr::only($row, $keys), $row + $position)->wasRecentlyCreated;
+                    $changed += $added;
+
+                    if (! $added && $kind === 'imports') {
+                        $changes[$kind]['update'][] = ['rate' => ['old' => null, 'value' => $row['rate']]] + $row;
+                    }
+                }
+
+                foreach ($changes[$kind]['update'] ?? [] as $row) {
+                    $key = Arr::only($row, $keys);
+                    $model = $line->$relation()->where($key)->first();
+                    if (! $model) {
+                        $skipped[$kind][] = $key + ['deleted' => true];
+
                         continue;
                     }
-                    if (($changes['live'] ?? false) || $same($step->$field, $old)) {
-                        $step->$field = $value;
-                    } else {
-                        $skipped[] = ['uid' => $row['uid'], 'field' => $field, 'current' => $step->$field];
+
+                    foreach ($this->update($model, Arr::except($row, $keys), $live) as $field) {
+                        $skipped[$kind][] = $key + $field;
                     }
+                    $changed += $model->isDirty();
+                    $model->save();
                 }
-                $changed += $step->isDirty();
-                $step->save();
             }
 
             if ($changed) {
                 $line->update(['updated_at' => $line->nextVersion()]);
             }
 
-            return ['updated_at' => $line->updated_at?->toJSON(), 'skipped' => ['steps' => $skipped]];
+            return ['updated_at' => $line->updated_at?->toJSON(), 'skipped' => $skipped];
         });
+    }
+
+    private function update(Model $model, array $fields, bool $live): array
+    {
+        $skipped = [];
+
+        foreach ($fields as $field => ['old' => $old, 'value' => $value]) {
+            $same = fn ($other) => in_array($field, SaveProductionLineRequest::TEXT)
+                ? $other === $model->$field
+                : round((float) $model->$field, 4) === round((float) $other, 4);
+
+            if ($same($value)) {
+                continue;
+            }
+            if ($live || $same($old)) {
+                $model->$field = $value;
+            } else {
+                $skipped[] = ['field' => $field, 'current' => $model->$field];
+            }
+        }
+
+        return $skipped;
     }
 }

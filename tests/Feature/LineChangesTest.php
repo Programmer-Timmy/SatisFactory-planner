@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\Role;
+use App\Models\Building;
 use App\Models\Factory;
+use App\Models\Item;
 use App\Models\ProductionLine;
 use App\Models\ProductionStep;
 use App\Models\Recipe;
@@ -40,6 +42,123 @@ class LineChangesTest extends TestCase
     private function send(array $steps, bool $live = false): TestResponse
     {
         return $this->patchJson("{$this->url}/changes", ['steps' => $steps, 'live' => $live]);
+    }
+
+    private function change(array $changes): TestResponse
+    {
+        return $this->patchJson("{$this->url}/changes", $changes);
+    }
+
+    public function test_it_changes_the_name_and_active_state(): void
+    {
+        $this->change(['name' => ['old' => 'Plastic', 'value' => '1.0'], 'is_active' => ['old' => true, 'value' => false]])
+            ->assertOk()
+            ->assertJsonPath('skipped.line', []);
+
+        $this->assertSame(['1.0', false], [$this->line->fresh()->name, $this->line->fresh()->is_active]);
+
+        $this->change(['name' => ['old' => '1.00', 'value' => 'Rubber']])
+            ->assertOk()
+            ->assertJsonPath('skipped.line', [['field' => 'name', 'current' => '1.0']]);
+        $this->change(['name' => ['old' => 'Old', 'value' => 'Rubber'], 'live' => true])->assertOk();
+
+        $this->assertSame('Rubber', $this->line->fresh()->name);
+    }
+
+    public function test_it_adds_updates_and_deletes_the_other_rows(): void
+    {
+        $item = Item::value('id');
+        $building = Building::value('id');
+        $rows = [
+            'goals' => ['item_id' => $item, 'rate' => 10],
+            'extractors' => ['item_id' => $item, 'building_id' => $building, 'purity' => 'normal', 'count' => 1, 'clock_speed' => 100],
+            'extra_power' => ['building_id' => $building, 'count' => 1, 'clock_speed' => 100],
+        ];
+
+        $this->change(array_map(fn ($row) => ['add' => [['uid' => 'first'] + $row]], $rows))->assertOk();
+        $this->change([
+            'goals' => ['update' => [['uid' => 'first', 'rate' => ['old' => 10, 'value' => 20]]]],
+            'extractors' => ['update' => [['uid' => 'first', 'purity' => ['old' => 'normal', 'value' => 'pure'], 'count' => ['old' => 9, 'value' => 3]]]],
+            'extra_power' => ['update' => [['uid' => 'first', 'count' => ['old' => 1, 'value' => 4]]]],
+        ])->assertOk()
+            ->assertJsonPath('skipped.goals', [])
+            ->assertJsonPath('skipped.extractors', [['uid' => 'first', 'field' => 'count', 'current' => 1]])
+            ->assertJsonPath('skipped.extra_power', []);
+
+        $line = $this->line->fresh();
+        $this->assertEquals(20, $line->goals->sole()->rate);
+        $this->assertSame(['pure', 1], [$line->extractors->sole()->purity, (int) $line->extractors->sole()->count]);
+        $this->assertEquals(4, $line->extraPower->sole()->count);
+
+        $this->change(array_map(fn () => ['delete' => ['first']], $rows))->assertOk();
+        $this->change(['goals' => ['update' => [['uid' => 'first', 'rate' => ['old' => 20, 'value' => 30]]]]])
+            ->assertJsonPath('skipped.goals', [['uid' => 'first', 'deleted' => true]]);
+
+        $line = $this->line->fresh();
+        $this->assertSame([0, 0, 0, 1], [$line->goals->count(), $line->extractors->count(), $line->extraPower->count(), $line->steps->count()]);
+    }
+
+    public function test_it_adds_updates_and_deletes_imports(): void
+    {
+        $source = $this->line->factory->lines()->create(['name' => 'Oil']);
+        [$item, $other] = Item::limit(2)->pluck('id')->all();
+        $key = ['exporting_line_id' => $source->id, 'item_id' => $item];
+        $rates = fn () => $this->line->imports()->orderBy('item_id')->pluck('rate')->map(fn ($rate) => (float) $rate)->all();
+
+        $this->change(['imports' => ['add' => [$key + ['rate' => 5], ['item_id' => $other, 'rate' => 6] + $key]]])->assertOk();
+        $this->change(['imports' => ['add' => [$key + ['rate' => 5]]]])->assertJsonPath('skipped.imports', []);
+        $this->change(['imports' => ['add' => [$key + ['rate' => 8]]]])
+            ->assertOk()
+            ->assertJsonPath('skipped.imports.0.current', fn ($current) => (float) $current === 5.0);
+
+        $this->assertSame([5.0, 6.0], $rates());
+
+        $this->change(['imports' => ['add' => [$key + ['rate' => 8]]], 'live' => true])->assertOk();
+        $this->change(['imports' => ['update' => [['item_id' => $other, 'rate' => ['old' => 6, 'value' => 7]] + $key]]])->assertOk();
+
+        $this->assertSame([8.0, 7.0], $rates());
+
+        $this->change(['imports' => ['delete' => [$key]]])->assertOk();
+        $this->change(['imports' => ['update' => [$key + ['rate' => ['old' => 8, 'value' => 9]]]]])
+            ->assertOk()
+            ->assertJsonPath('skipped.imports', [$key + ['deleted' => true]]);
+
+        $this->assertSame([7.0], $rates());
+    }
+
+    public function test_the_rules_of_a_save_apply_to_single_changes(): void
+    {
+        $item = Item::value('id');
+        $foreign = Factory::create(['name' => 'Other'])->lines()->create(['name' => 'Theirs']);
+
+        foreach ([$foreign->id, $this->line->id] as $source) {
+            $this->change(['imports' => ['add' => [['exporting_line_id' => $source, 'item_id' => $item, 'rate' => 1]]]])
+                ->assertUnprocessable()
+                ->assertJsonValidationErrors('imports.add.0.exporting_line_id');
+        }
+
+        $this->change([
+            'name' => ['old' => 'Plastic', 'value' => str_repeat('a', 101)],
+            'is_active' => false,
+            'goals' => ['add' => [['uid' => 'goal', 'item_id' => '1abc', 'rate' => -1]]],
+            'extractors' => ['update' => [['uid' => 'x', 'purity' => ['old' => 'normal', 'value' => 'rich'], 'building_id' => ['old' => 1, 'value' => 0]]]],
+            'extra_power' => ['add' => [['uid' => 'power', 'building_id' => 0, 'count' => 0, 'clock_speed' => 100]]],
+            'imports' => ['delete' => [['item_id' => $item]], 'update' => [['item_id' => $item, 'rate' => 2]]],
+        ])->assertUnprocessable()->assertJsonValidationErrors([
+            'name.value',
+            'is_active',
+            'goals.add.0.item_id',
+            'goals.add.0.rate',
+            'extractors.update.0.purity.value',
+            'extractors.update.0.building_id.value',
+            'extra_power.add.0.building_id',
+            'extra_power.add.0.count',
+            'imports.delete.0.exporting_line_id',
+            'imports.update.0.exporting_line_id',
+            'imports.update.0.rate',
+        ]);
+
+        $this->assertSame(0, $this->line->imports()->count());
     }
 
     public function test_it_adds_updates_and_deletes_steps(): void
