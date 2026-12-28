@@ -59,6 +59,7 @@ Read this before changing code. Add a line here when a choice is made, so the ne
 - Balance, Fill in the full chain and import arrive as one change with the name of who did it. Import first warns when someone else is on the line.
 - The Save button and Ctrl+S stay.
 - Out of scope: mouse cursors, a live factory overview and colored borders in the diagram.
+- A line has the presence channel `factories.{factory}.lines.{line}` for accepted members of any role (`routes/channels.php`). The browser gets the app key as the shared `reverbKey` prop, null when Reverb is off, so turning it on or off needs no build. It connects to the host of the page, on port 443 over https and on port 8080 over http (local).
 - Reverb is optional and off with `BROADCAST_CONNECTION=log`. The app publishes to it on `127.0.0.1` and the web server only passes `/app/` on, so the publish API is not public. The Reverb and broadcasting config of the packages is used unpublished.
 
 ## Site and admin
