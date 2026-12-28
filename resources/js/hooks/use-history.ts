@@ -44,6 +44,13 @@ export function useHistory<T>(value: T, key: string, restore: (value: T) => void
     const undo = useCallback(() => move(past, future), [move]);
     const redo = useCallback(() => move(future, past), [move]);
 
+    const reset = useCallback((value: T, key: string) => {
+        past.current = [];
+        future.current = [];
+        current.current = { value, key };
+        update();
+    }, []);
+
     useEffect(() => {
         const onKey = (event: KeyboardEvent) => {
             if (!(event.ctrlKey || event.metaKey) || isEditing(event.target)) return;
@@ -59,5 +66,5 @@ export function useHistory<T>(value: T, key: string, restore: (value: T) => void
         return () => window.removeEventListener('keydown', onKey);
     }, [undo, redo]);
 
-    return { undo, redo, canUndo: past.current.length > 0, canRedo: future.current.length > 0 };
+    return { undo, redo, reset, canUndo: past.current.length > 0, canRedo: future.current.length > 0 };
 }

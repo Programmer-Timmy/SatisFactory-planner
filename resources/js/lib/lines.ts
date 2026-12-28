@@ -47,17 +47,8 @@ export const toPowerPlants = (plants: PlantRow[]) =>
 
 export type Keyed<T> = T & { uid: string };
 
-let counter = 0;
-export const keyed = <T>(rows: T[]): Keyed<T>[] => rows.map((row) => ({ ...row, uid: `row-${++counter}` }));
-
-const omit = <T extends object, K extends keyof T>(row: T, key: K): Omit<T, K> => {
-    const copy = { ...row };
-    delete copy[key];
-
-    return copy;
-};
-export const stripUid = <T extends { uid: string }>(row: T) => omit(row, 'uid');
-export const withoutId = <T extends { id?: number }>(row: T) => omit(row, 'id');
+const newUid = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (part) => part.toString(16).padStart(8, '0')).join('');
+export const keyed = <T extends { uid?: string }>(rows: T[]): Keyed<T>[] => rows.map((row) => ({ ...row, uid: row.uid ?? newUid() }));
 
 export const buildingCount = (build: { full: number; partialClock: number | null }) => build.full + (build.partialClock !== null ? 1 : 0);
 

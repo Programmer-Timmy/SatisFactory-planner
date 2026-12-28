@@ -42,6 +42,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'umami' => config('services.umami.id') ? config('services.umami') : null,
+            'reverbKey' => config('broadcasting.default') === 'reverb' ? config('broadcasting.connections.reverb.key') : null,
             'quote' => ['message' => trim($message), 'author' => trim($author)],
             'auth' => [
                 'user' => $request->user(),

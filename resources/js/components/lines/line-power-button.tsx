@@ -35,7 +35,7 @@ export function LinePowerButton({ game, result, steps, extractors, extraPower, c
         const building = game.building.get(row.building_id);
 
         return {
-            key: row.uid,
+            key: `mined:${row.uid}`,
             name: `${game.item.get(row.item_id)?.name}${building && hasPurity(building) ? ` (${row.purity})` : ''}`,
             building: building?.name ?? '',
             buildingClass: building?.class_name ?? '',

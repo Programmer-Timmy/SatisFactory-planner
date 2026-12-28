@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Broadcast;
 
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -22,6 +23,13 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->belongsToMany(Factory::class, 'factory_members')
             ->using(FactoryMember::class)
             ->withPivot('role', 'invited_by', 'accepted_at', 'hidden_at', 'last_visited_at', 'layout');
+    }
+
+    public function disconnectSockets(): void
+    {
+        if (config('broadcasting.default') === 'reverb') {
+            rescue(fn () => Broadcast::driver()->getPusher()->terminateUserConnections((string) $this->id));
+        }
     }
 
     public function sendEmailVerificationNotification(): void
