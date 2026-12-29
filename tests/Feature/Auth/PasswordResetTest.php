@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Notifications\QueuedResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Tests\TestCase;
 
 class PasswordResetTest extends TestCase
@@ -69,5 +70,20 @@ class PasswordResetTest extends TestCase
 
             return true;
         });
+    }
+
+    public function test_reset_unlinks_google_from_an_unverified_account()
+    {
+        $user = User::factory()->unverified()->create();
+        $user->forceFill(['google_id' => 'attacker'])->save();
+
+        $this->post('/reset-password', [
+            'token' => Password::createToken($user),
+            'email' => $user->email,
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertNull($user->refresh()->google_id);
     }
 }
