@@ -50,7 +50,7 @@ class NewPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($request->password),
                     'remember_token' => Str::random(60),
-                ])->save();
+                ] + ($user->email_verified_at ? [] : ['google_id' => null]))->save();
                 DB::table('sessions')->where('user_id', $user->id)->delete();
 
                 event(new PasswordReset($user));
