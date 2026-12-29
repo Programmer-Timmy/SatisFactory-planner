@@ -83,7 +83,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
     Route::delete('factories/{factory}', [FactoryController::class, 'destroy'])->middleware('can:delete,factory')->name('factories.destroy');
 
-    Route::post('factories/{factory}/members', [MemberController::class, 'store'])->middleware('can:invite,factory')->name('factories.members.store');
+    Route::post('factories/{factory}/members', [MemberController::class, 'store'])->middleware(['can:invite,factory', 'throttle:invite'])->name('factories.members.store');
     Route::patch('factories/{factory}/members/{user}', [MemberController::class, 'update'])->middleware('can:changeRole,factory,user')->name('factories.members.update');
     Route::delete('factories/{factory}/members/{user}', [MemberController::class, 'destroy'])->middleware('can:removeMember,factory,user')->name('factories.members.destroy');
     Route::post('invites/{factory}', [MemberController::class, 'accept'])->name('invites.accept');
